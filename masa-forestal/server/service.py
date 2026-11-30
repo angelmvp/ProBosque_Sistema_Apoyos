@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT / 'scripts'))
 from cdse_piloto import CDSEError, CDSEHTTPError, CDSEConnectionError, load_credentials
 from server.cartography import load_reference, attach_reference, reference_change, SOURCE
 from server.state_reference import load_state_reference
+from server.state_history import STATE_ID, state_record
 from server.operation import RequestControl, LocalLimit, configuration
 
 VERSION = 'api-local-v2'
@@ -94,10 +95,11 @@ def previous(period):
     return f'{year-1}-B6' if b == 1 else f'{year}-B{b-1}'
 
 
-def validate(params, municipalities, cutoff):
+def validate(params, municipalities, cutoff, allow_state=False):
     if not isinstance(params, dict) or set(params) != {'municipality', 'frequency', 'from', 'to'}:
         raise APIError(422, 'campos_invalidos', 'Envía municipio, frecuencia y los dos extremos del periodo.')
-    if not isinstance(params['municipality'], str) or params['municipality'] not in municipalities:
+    statewide = allow_state and params['municipality'] == STATE_ID and params['frequency'] == 'anual'
+    if not isinstance(params['municipality'], str) or (params['municipality'] not in municipalities and not statewide):
         raise APIError(422, 'municipio_invalido', 'Selecciona un municipio del catálogo del Estado de México.')
     if params['frequency'] not in ('anual', 'bimestral'):
         raise APIError(422, 'frecuencia_invalida', 'La frecuencia debe ser anual o bimestral.')
@@ -282,6 +284,8 @@ class ForestService:
                                  'publicAnnualCartography': bool(self.reference)}}
 
     def record(self, municipality, period):
+        if municipality == STATE_ID:
+            return state_record(self.reference, self.municipalities, period)
         row = self.store.get_record(self.namespace, municipality, period)
         if row:
             # This service publishes quality diagnostics only. A DB edit cannot enable hectares.
@@ -297,7 +301,7 @@ class ForestService:
         return attach_reference(row, self.reference, municipality)
 
     def history(self, params):
-        periods = validate(params, self.municipalities, self.cutoff())
+        periods = validate(params, self.municipalities, self.cutoff(), allow_state=True)
         rows = []
         for period in periods:
             row = self.record(params['municipality'], period)

@@ -1,6 +1,10 @@
 # Masa forestal · Historial municipal
 
-Entrega de avance de HU-MAF-01: consulta anual de superficie forestal y cambios para los 125 municipios del Estado de México. Incluye búsqueda municipal, mapa interactivo, tabla de superficies, línea de tiempo y fuentes. La interfaz utiliza únicamente datos reales.
+Entrega de avance de HU-MAF-01: consulta anual de superficie forestal y cambios por municipio o para todo el Estado de México. Incluye búsqueda municipal, mapa interactivo, tabla de superficies, línea de tiempo y fuentes. La interfaz utiliza únicamente datos reales.
+
+Selecciona **Consultar → Todo el Estado de México** para sumar el historial de los 125 municipios. Cada cambio compara el total con el año anterior; si falta un municipio o las fuentes no son compatibles, no se publica un total parcial. La serie disponible comprende 2017–2025.
+
+En **Colorear mapa por**, elige **Cambio anual (%)** para distinguir disminuciones en naranja, aumentos en azul y ausencia de cambio en blanco, o **Superficie forestal (%)** para ver la proporción municipal de amarillo claro a azul oscuro. Las escalas son fijas entre años; el gris indica ausencia de datos o de base porcentual. La actualización CDSE se ofrece solo en consultas municipales.
 
 Este módulo se ejecuta por separado del portal de apoyos. Sirve su propia interfaz HTML/CSS/JavaScript y una API Python en `http://127.0.0.1:4173/`. No necesita arrancar el Docker Compose del proyecto principal, instalar PostgreSQL ni compilar el frontend.
 
@@ -60,7 +64,7 @@ Para CDSE, crea `.env` a partir de `.env.example` y completa sus valores localme
 
 - **Superficie:** hectáreas de las clases bosque templado, tropical seco, tropical húmedo y manglar de MapBiomas México, Colección 1. Se excluyen cultivos y plantaciones. La serie visible comprende 2017–2025 e incluye internamente 2016 como referencia para el primer cambio.
 - **Cambios:** diferencias entre superficies cartografiadas de años consecutivos. No equivalen por sí solas a una medición validada de deforestación o recuperación.
-- **Mapa:** límites municipales INEGI de diciembre de 2025, simplificados para visualización. El color muestra una proporción municipal, no píxeles clasificados de bosque. El límite territorial de MapBiomas puede diferir del límite INEGI.
+- **Mapa:** límites municipales INEGI de diciembre de 2025, simplificados para visualización. El color muestra el cambio anual o la proporción forestal de cada municipio, no píxeles clasificados de bosque. El límite territorial de MapBiomas puede diferir del límite INEGI.
 - **Sentinel:** revisión de catálogo y calidad SCL mediante CDSE para los 125 municipios, en años completos desde 2017. No produce las hectáreas mostradas. El clasificador forestal propio permanece sin validación suficiente; las cifras conservan su atribución MapBiomas.
 - **Integridad:** se verifican origen, unidades, clases, sumas, municipios y huellas SHA-256. Esta comprobación técnica no certifica exactitud forestal local. No edites ni reformatees los archivos de datos incluidos; sus bytes se conservan mediante `.gitattributes`.
 

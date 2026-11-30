@@ -1,21 +1,22 @@
-import { normalize, periodLabel, parsePeriod, availablePeriods, validateFilters, buildHistory, getRecord, isReference, restrictReferences } from './domain.js';
+import { normalize, periodLabel, availablePeriods, validateFilters, buildHistory, isReference, restrictReferences, STATE, STATE_ID, MAP_SCALES, mapColor } from './domain.js';
 import { createApiClient, ServiceError } from './api-client.js';
 
 const local = window.MAF_RUNTIME?.mode === 'local';
 const api = createApiClient();
 
 const $ = id => document.getElementById(id);
-const state = { municipality: '15110', municipalities: [], features: [], snapshot: null, rows: [], selected: null, request: 0, controller: null, paths: new Map(), bounds: new Map(), view: [0, 0, 760, 660] };
+const state = { municipality: '15110', lastMunicipality: '15110', mapMetric: 'change', mapRows: new Map(), municipalities: [], features: [], snapshot: null, rows: [], selected: null, request: 0, controller: null, paths: new Map(), bounds: new Map(), view: [0, 0, 760, 660] };
 const number = new Intl.NumberFormat('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fmt = value => value == null ? '—' : number.format(value);
 const signed = value => value == null ? '—' : `${value > 0 ? '+' : ''}${fmt(value)}`;
 const element = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text != null) node.textContent = text; return node; };
 const svgNode = (tag, attrs) => { const node = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value); return node; };
-const municipality = () => state.municipalities.find(m => m.id === state.municipality);
+const statewide = () => state.municipality === STATE_ID;
+const municipality = () => statewide() ? STATE : state.municipalities.find(m => m.id === state.municipality);
 const filters = () => ({ municipality: state.municipality, frequency: 'anual', from: $('from-period').value, to: $('to-period').value });
 const dateText = value => value ? new Date(value).toLocaleString('es-MX', { timeZone: 'America/Mexico_City', dateStyle: 'medium', timeStyle: 'short' }).replace(/\.$/, '') : 'Sin actualización';
 function localControls(busy = false) {
-  $('local-controls').hidden = !local;
+  $('local-controls').hidden = !local || statewide();
   if (!local || !state.backend) return;
   let supported = false;
   try { supported = state.backend.processingMunicipalities?.includes(state.municipality) && validateFilters(filters(), state.municipalities, state.snapshot.cutoff).every(p => state.backend.supportedPeriods.includes(p)); } catch {}
@@ -62,7 +63,8 @@ async function query({ update = false } = {}) {
       } }) : await api.history(params, signal);
       if (request !== state.request) return;
       state.rows = result.rows;
-      state.snapshot = { ...state.snapshot, cutoff: result.cutoff, municipality: params.municipality, records: result.rows };
+      const otherYears = (state.snapshot.municipalRecords?.[params.municipality] || []).filter(r => !result.rows.some(row => row.period === r.period));
+      state.snapshot = { ...state.snapshot, cutoff: result.cutoff, municipality: params.municipality, records: [...result.rows, ...otherYears] };
     } else {
       const response = await fetch('./data/piloto.json', { cache: 'no-store', signal: state.controller.signal });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -74,17 +76,18 @@ async function query({ update = false } = {}) {
       state.rows = buildHistory('real', params, state.municipalities, snapshot);
     }
     state.selected = state.rows.at(-1).period;
-    $('result-context').textContent = `${municipality().name} · Anual`;
+    $('result-context').textContent = `${municipality().name} · ${statewide() ? '125 municipios · ' : ''}Anual`;
     $('result-count').textContent = `${state.rows.length} periodo${state.rows.length === 1 ? '' : 's'}`;
     const pending = state.rows.some(r => r.status === 'pendiente_validacion');
     const numeric = state.rows.some(r => r.forestHa != null);
     if (local && state.backend.referenceError) message('La cartografía guardada no pasó las comprobaciones de integridad. No se muestran sus superficies. Revisa los archivos de referencia.', 'error');
     else if (pending) message('Hay observaciones CDSE. La estimación de bosque de estos periodos requiere referencias revisadas y evaluación del clasificador; aún no se publican hectáreas.', 'warning');
+    else if (statewide() && state.rows.some(r => r.status === 'cartografia_parcial')) message('Hay años sin información completa para los 125 municipios. El total y su cambio se muestran solo cuando todos los municipios son comparables.', 'warning');
     else if (state.rows.some(r => r.status === 'referencia_invalida')) message('La referencia de este municipio no pasó las comprobaciones de integridad. No se muestran sus superficies.', 'error');
     else if (state.rows.some(r => r.status === 'no_habilitado')) message('No hay superficies disponibles para estos años. La cartografía pública disponible comprende 2017–2025.', 'warning');
     else if (state.rows.some(r => r.status === 'sin_procesar')) message('Hay periodos sin procesar. Actualiza CDSE para revisar su disponibilidad.', 'warning');
     else if (!numeric) message('No hay registros históricos disponibles para este municipio y los periodos seleccionados.', 'warning');
-    else if (state.rows.some(isReference)) message('Superficie anual de la cartografía pública MapBiomas. Exactitud local sin evaluar; los cambios son diferencias entre mapas.', '');
+    else if (state.rows.some(isReference)) message(statewide() ? 'Suma anual de los 125 municipios · MapBiomas. Cada cambio compara el total con el año inmediatamente anterior.' : 'Superficie anual de la cartografía pública MapBiomas. Exactitud local sin evaluar; los cambios son diferencias entre mapas.', '');
     else message('');
     renderHistory(); selectPeriod(state.selected);
     $('announcement').textContent = `Consulta completada: ${state.rows.length} periodos para ${municipality().name}.`;
@@ -122,7 +125,7 @@ function selectPeriod(period) {
   $('detail-status').replaceChildren(badge(record));
   const grid = element('div', 'detail-grid');
   const item = (title, value, note) => { const dl = element('dl', 'detail-item'); const dd = element('dd', '', value); if (note) dd.append(element('small', '', note)); dl.append(element('dt', '', title), dd); return dl; };
-  grid.append(item(isReference(record) ? 'Bosque cartografiado' : 'Superficie forestal', record.forestHa == null ? 'No disponible' : `${fmt(record.forestHa)} ha`, record.status === 'en_curso' || record.provisional ? `Periodo en curso · corte ${state.snapshot.cutoff}` : isReference(record) ? record.sourceLabel : 'Clasificación CDSE no validada'));
+  grid.append(item(statewide() ? 'Total forestal estatal' : isReference(record) ? 'Bosque cartografiado' : 'Superficie forestal', record.forestHa == null ? 'No disponible' : `${fmt(record.forestHa)} ha`, record.status === 'en_curso' || record.provisional ? `Periodo en curso · corte ${state.snapshot.cutoff}` : isReference(record) ? record.sourceLabel : 'Clasificación CDSE no validada'));
   grid.append(item(isReference(record) ? 'Cambio cartográfico neto' : 'Cambio neto', record.change.ha == null ? 'No disponible' : `${signed(record.change.ha)} ha`, record.change.pct == null ? record.referenceHa === 0 ? 'Porcentaje: base cero' : 'Porcentaje no disponible' : `${signed(record.change.pct)} %`));
   grid.append(item('Periodo de referencia', periodLabel(record.reference), record.referenceHa == null ? 'Superficie no disponible' : `${fmt(record.referenceHa)} ha`));
   const note = element('p', 'detail-note', `${record.reason} ${record.changeReason}`);
@@ -130,10 +133,10 @@ function selectPeriod(period) {
   if (record.observationPct != null) quality.append(document.createTextNode(` Diagnóstico SCL: ${fmt(record.observationPct)} % de los píxeles observados al menos un día cumple el mínimo temporal. No es porcentaje de bosque, no está ponderado por área y no aplica el margen de nubes de 40 m.`));
   $('detail-content').replaceChildren(grid, note, quality);
   if (isReference(record)) {
-    quality.textContent = `Área municipal de la fuente: ${fmt(record.referenceAreaHa)} ha. Cobertura cartográfica: ${fmt(record.mappedCoveragePct)} %. Incluye relleno temporal; no mide disponibilidad de observaciones sin nubes.`;
+    quality.textContent = `${statewide() ? `Municipios incluidos: ${record.includedMunicipalities} de 125. Área de los municipios de la fuente` : 'Área municipal de la fuente'}: ${fmt(record.referenceAreaHa)} ha. Cobertura cartográfica: ${fmt(record.mappedCoveragePct)} %. Incluye relleno temporal; no mide disponibilidad de observaciones sin nubes.`;
     const source = element('p', 'detail-observation');
     const link = element('a', '', 'MapBiomas México · Colección 1'); link.href = 'https://mexico.mapbiomas.org/'; link.target = '_blank'; link.rel = 'noopener';
-    source.append(link, document.createTextNode(` · Consulta: ${dateText(record.sourceUpdatedAt)}. Límite: ${record.geometryVersion}. El mapa INEGI de esta página sirve para localizar el municipio; tiene un límite diferente.`));
+    source.append(link, document.createTextNode(` · Consulta: ${dateText(record.sourceUpdatedAt)}. Límite: ${record.geometryVersion || 'No disponible'}. El mapa INEGI de esta página sirve para localizar los municipios; tiene límites diferentes.`));
     $('detail-content').append(source);
     const classes = element('p', 'detail-observation', record.forestClasses.map(c => `${c.name}: ${fmt(c.ha)} ha`).join(' · '));
     $('detail-content').append(classes);
@@ -170,8 +173,8 @@ function createMap() {
     path.addEventListener('click', () => { chooseMunicipality(m.id); query(); });
     path.addEventListener('keydown', e => { if (['Enter', ' '].includes(e.key)) { e.preventDefault(); chooseMunicipality(m.id); query(); } });
     const showTip = () => {
-      const rec = state.selected ? getRecord('real', m, state.selected, state.snapshot) : null;
-      $('map-tooltip').textContent = `${m.name} · ${isReference(rec) && rec.forestHa != null ? `${fmt(rec.forestHa)} ha cartografiadas · MapBiomas` : rec?.status === 'sin_registros' ? 'Sin datos' : 'Sin estimación disponible'}`;
+      const rec = state.mapRows.get(m.id);
+      $('map-tooltip').textContent = `${m.name} · ${isReference(rec) && rec.forestHa != null ? `${fmt(rec.forestHa)} ha · Cambio ${signed(rec.change.ha)} ha (${signed(rec.change.pct)} %) respecto a ${rec.reference}` : 'Sin resultado disponible'}`;
       $('map-tooltip').hidden = false;
     };
     path.addEventListener('pointerenter', showTip); path.addEventListener('focus', showTip);
@@ -180,31 +183,39 @@ function createMap() {
   }
   $('municipal-shapes').replaceChildren(...paths); updateMap(); updateScale();
 }
-function color(fraction) { const a = [220,238,196], b = [46,129,86]; return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * fraction)).join(',')})`; }
+function mapValue(record) {
+  return state.mapMetric === 'change' ? record?.change?.pct : isReference(record) && record.forestHa != null && record.referenceAreaHa > 0 ? record.forestHa / record.referenceAreaHa * 100 : null;
+}
 function updateMap() {
   const chosen = municipality();
-  const current = state.rows.find(r => r.period === state.selected);
+  $('map-tooltip').hidden = true;
   $('map-title').textContent = chosen?.name || 'Estado de México';
-  $('map-kicker').textContent = isReference(current) ? 'CARTOGRAFÍA ANUAL · MAPBIOMAS' : 'VISTA MUNICIPAL · CDSE';
-  $('map-subtitle').textContent = state.selected ? `${periodLabel(state.selected)} · ${isReference(current) ? 'Localización municipal · límite INEGI' : 'Sin estimación forestal validada'}` : 'Selecciona un municipio y consulta un periodo';
+  $('map-kicker').textContent = state.mapMetric === 'change' ? 'CAMBIO ANUAL · MAPBIOMAS' : 'SUPERFICIE FORESTAL · MAPBIOMAS';
+  $('map-subtitle').textContent = state.selected ? state.mapMetric === 'change' ? `${state.selected} respecto a ${Number(state.selected) - 1} · por municipio` : `${state.selected} · porcentaje de la superficie municipal` : 'Selecciona el territorio y consulta un periodo';
+  $('fit-municipality').textContent = statewide() ? 'Ver todo el estado' : 'Ver municipio';
+  $('fit-municipality').title = statewide() ? 'Restablecer vista del estado' : 'Acercar al municipio seleccionado';
+  state.mapRows.clear();
   for (const m of state.municipalities) {
     const path = state.paths.get(m.id); if (!path) continue;
-    const selected = m.id === state.municipality; const record = state.selected ? getRecord('real', m, state.selected, state.snapshot) : null;
+    const selected = m.id === state.municipality;
+    const record = state.selected ? buildHistory('real', { municipality: m.id, frequency: 'anual', from: state.selected, to: state.selected }, state.municipalities, state.snapshot)[0] : null;
+    state.mapRows.set(m.id, record);
     path.classList.toggle('selected', selected); path.setAttribute('aria-pressed', String(selected));
-    path.setAttribute('fill', isReference(record) && record.forestHa != null ? color(record.forestHa / record.referenceAreaHa) : selected ? 'url(#pending-pattern)' : '#cedacb');
+    path.setAttribute('fill', mapColor(state.mapMetric, mapValue(record)));
+    path.setAttribute('aria-label', `Consultar ${m.name}${record ? ` · ${state.selected}: ${fmt(record.forestHa)} ha; cambio ${signed(record.change.ha)} ha, ${signed(record.change.pct)} %` : ''}`);
   }
   const selectedPath = state.paths.get(state.municipality); if (selectedPath) $('municipal-shapes').append(selectedPath);
   const legend = $('legend'); legend.replaceChildren();
-  if (isReference(current) && state.selected) {
-    legend.append(element('strong', '', 'Bosque cartografiado'), element('div', 'gradient'));
-    const ticks = element('div', 'gradient-labels'); ticks.append(element('span', '', '0 %'), element('span', '', '100 %')); legend.append(ticks);
-    legend.append(element('span', '', 'Proporción municipal · MapBiomas'));
-  } else legend.append(element('strong', '', 'Disponibilidad de resultados'));
-  const neutral = element('span'); neutral.append(element('i', 'swatch neutral'), document.createTextNode('Sin resultado disponible'));
+  legend.append(element('strong', '', state.mapMetric === 'change' ? 'Cambio frente al año anterior' : 'Superficie forestal municipal'));
+  for (const band of MAP_SCALES[state.mapMetric]) {
+    const row = element('span'); const swatch = element('i', 'swatch'); swatch.style.background = band.color;
+    row.append(swatch, document.createTextNode(band.label)); legend.append(row);
+  }
+  const neutral = element('span'); neutral.append(element('i', 'swatch neutral'), document.createTextNode(state.mapMetric === 'change' ? 'Sin datos o sin base porcentual' : 'Sin resultado disponible'));
   const selected = element('span'); const selectedSwatch = element('i', 'swatch selected');
-  const selectedRecord = chosen && state.selected ? getRecord('real', chosen, state.selected, state.snapshot) : null;
-  if (isReference(selectedRecord) && selectedRecord.forestHa != null) selectedSwatch.style.background = color(selectedRecord.forestHa / selectedRecord.referenceAreaHa);
-  selected.append(selectedSwatch, document.createTextNode('Municipio seleccionado')); legend.append(neutral, selected);
+  selectedSwatch.style.background = 'transparent';
+  selected.append(selectedSwatch, document.createTextNode('Municipio seleccionado')); legend.append(neutral);
+  if (!statewide()) legend.append(selected);
   $('selection-label').replaceChildren();
   if (chosen) {
     const bounds = state.bounds.get(chosen.id);
@@ -241,8 +252,18 @@ function showOptions(all = false) {
   $('municipality-options').hidden = false; $('municipality-input').setAttribute('aria-expanded','true');
 }
 function chooseMunicipality(id) {
-  state.municipality=id; $('municipality-input').value=municipality().name; closeOptions(); clearResults();
+  state.municipality=id; state.lastMunicipality=id; $('consultation-scope').value='municipio'; $('municipality-field').hidden=false;
+  $('municipality-input').value=municipality().name; closeOptions(); clearResults();
 }
+ $('consultation-scope').addEventListener('change', () => {
+  closeOptions();
+  if ($('consultation-scope').value === 'estado') {
+    if (state.municipality && !statewide()) state.lastMunicipality = state.municipality;
+    state.municipality = STATE_ID; setView([0, 0, 760, 660]);
+  } else { state.municipality = state.lastMunicipality; $('municipality-input').value = municipality().name; }
+  $('municipality-field').hidden = statewide(); clearResults(); query();
+ });
+ $('map-metric').addEventListener('change', () => { state.mapMetric = $('map-metric').value; updateMap(); });
 $('municipality-input').addEventListener('focus',()=>showOptions(true));
 $('municipality-input').addEventListener('input',()=>{ state.municipality=state.municipalities.find(m=>normalize(m.name)===normalize($('municipality-input').value))?.id || ''; clearResults(); showOptions(); });
 $('municipality-input').addEventListener('blur',closeOptions);
@@ -259,7 +280,7 @@ for(const id of ['from-period','to-period']) $(id).addEventListener('change',()=
 $('query-form').addEventListener('submit',e=>{e.preventDefault();closeOptions();query();});
 $('refresh-cdse').addEventListener('click',()=>query({update:true}));
 $('zoom-in').addEventListener('click',()=>zoom(.7));$('zoom-out').addEventListener('click',()=>zoom(1/.7));$('reset-map').addEventListener('click',()=>setView([0,0,760,660]));
-$('fit-municipality').addEventListener('click',()=>{const b=state.bounds.get(state.municipality);if(b){const w=Math.max(45,(b[2]-b[0])*1.9),h=Math.max(45,(b[3]-b[1])*1.9);setView([(b[0]+b[2]-w)/2,(b[1]+b[3]-h)/2,w,h]);}});
+$('fit-municipality').addEventListener('click',()=>{if(statewide()){setView([0,0,760,660]);return;}const b=state.bounds.get(state.municipality);if(b){const w=Math.max(45,(b[2]-b[0])*1.9),h=Math.max(45,(b[3]-b[1])*1.9);setView([(b[0]+b[2]-w)/2,(b[1]+b[3]-h)/2,w,h]);}});
 new ResizeObserver(updateScale).observe($('map-stage'));
 $('help-button').addEventListener('click',()=>$('help-dialog').showModal());
 for(const id of ['close-help','accept-help'])$(id).addEventListener('click',()=>$('help-dialog').close());
@@ -273,7 +294,7 @@ async function initialize(){
       state.backend=await api.status();state.snapshot=restrictReferences(state.snapshot,state.backend);
       $('source-cutoff').textContent=`Corte de consulta: ${state.backend.cutoff}. El servidor local consulta CDSE y conserva el historial. La fecha de cada auditoría se muestra en el detalle del periodo.`;
     }
-    createMap();populatePeriods();loading(false);await query();
+    createMap();populatePeriods();$('consultation-scope').disabled=false;loading(false);await query();
   }catch(error){$('fatal-error').querySelector('span').textContent='No fue posible cargar el catálogo y los datos municipales. Revisa la conexión e intenta de nuevo.';$('fatal-error').hidden=false;$('result-context').textContent='Carga pendiente';}
 }
 $('reload').addEventListener('click',initialize);initialize();
