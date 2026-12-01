@@ -9,17 +9,23 @@ from app.nucleo import base_datos
 from app.servicios.bitacora.modelos import Bitacora
 
 MENU_ESPERADO = {
-    "solicitante": {"inicio"},
-    "delegacion.toluca": {"inicio", "expedientes"},
+    "solicitante": {"inicio", "mis_solicitudes"},
+    "delegacion.toluca": {"inicio", "expedientes", "recepcion", "plazos", "visitas", "poligonos"},
     "direccion.general": {"inicio", "publicaciones", "expedientes_todos"},
     "direccion.restauracion": {"inicio", "dictamenes", "expedientes_todos"},
+    "coordinador.tecnico": {"inicio", "visitas", "expedientes_todos"},
+    "tecnico.campo": {"inicio", "visitas", "poligonos", "expedientes_todos"},
+    "tecnico.dictaminador": {"inicio", "dictamenes", "visitas", "poligonos", "expedientes_todos"},
 }
 
 BLOQUES_ESPERADOS = {
-    "solicitante": {"consultar_convocatorias", "perfil"},
-    "delegacion.toluca": {"expedientes_delegacion", "perfil"},
+    "solicitante": {"consultar_convocatorias", "perfil", "mis_solicitudes"},
+    "delegacion.toluca": {"expedientes_delegacion", "perfil", "recepcion", "plazos", "visitas", "poligonos"},
     "direccion.general": {"publicaciones", "expedientes_todos", "perfil"},
     "direccion.restauracion": {"dictamenes", "expedientes_todos", "perfil"},
+    "coordinador.tecnico": {"visitas", "expedientes_todos", "perfil"},
+    "tecnico.campo": {"visitas", "poligonos", "expedientes_todos", "perfil"},
+    "tecnico.dictaminador": {"dictamenes", "visitas", "poligonos", "expedientes_todos", "perfil"},
 }
 
 
