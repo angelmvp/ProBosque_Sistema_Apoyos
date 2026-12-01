@@ -8,13 +8,23 @@ from sqlalchemy.orm import Session
 
 from app.servicios.catalogo.modelos import Municipio, Programa, Region
 
+# Claves cortas de folio. SAH, MFS y PEG son propuesta, por confirmar con el equipo.
+CLAVES_CORTAS = {
+    "capturando_carbono": "CC",
+    "plantaciones_sustentables": "PS",
+    "restauracion_hidrologico_forestal": "RHF",
+    "servicios_ambientales_hidrologicos": "SAH",
+    "manejo_forestal_sustentable": "MFS",
+    "guardabosques": "PEG",
+}
+
 PROGRAMAS = [
-    ("capturando_carbono", "Capturando Carbono"),
-    ("manejo_forestal_sustentable", "Manejo Forestal Sustentable"),
-    ("restauracion_hidrologico_forestal", "Restauración Hidrológico-Forestal"),
-    ("servicios_ambientales_hidrologicos", "Servicios Ambientales Hidrológicos"),
-    ("plantaciones_sustentables", "Plantaciones Sustentables"),
-    ("guardabosques", "Programa Estatal de Guardabosques"),
+    ("capturando_carbono", "Capturando Carbono", True),
+    ("manejo_forestal_sustentable", "Manejo Forestal Sustentable", False),
+    ("restauracion_hidrologico_forestal", "Restauración Hidrológico-Forestal", True),
+    ("servicios_ambientales_hidrologicos", "Servicios Ambientales Hidrológicos", False),
+    ("plantaciones_sustentables", "Plantaciones Sustentables", True),
+    ("guardabosques", "Programa Estatal de Guardabosques", False),
 ]
 
 REGIONES = [
@@ -41,9 +51,15 @@ REGIONES = [
 
 def cargar(sesion: Session) -> None:
     existentes = {p.clave for p in sesion.scalars(select(Programa))}
-    for orden, (clave, nombre) in enumerate(PROGRAMAS, start=1):
+    for orden, (clave, nombre, solicitud_en_linea) in enumerate(PROGRAMAS, start=1):
         if clave not in existentes:
-            sesion.add(Programa(clave=clave, nombre=nombre, orden=orden))
+            sesion.add(Programa(clave=clave, nombre=nombre, orden=orden,
+                                solicitud_en_linea=solicitud_en_linea,
+                                clave_corta=CLAVES_CORTAS.get(clave)))
+        else:
+            existente = sesion.scalar(select(Programa).where(Programa.clave == clave))
+            existente.solicitud_en_linea = solicitud_en_linea
+            existente.clave_corta = existente.clave_corta or CLAVES_CORTAS.get(clave)
     regiones = {r.clave: r for r in sesion.scalars(select(Region))}
     municipios = {m.nombre for m in sesion.scalars(select(Municipio))}
     for clave, nombre, descripcion, lista in REGIONES:
