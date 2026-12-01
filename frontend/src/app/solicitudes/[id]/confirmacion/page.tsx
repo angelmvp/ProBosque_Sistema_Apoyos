@@ -1,0 +1,67 @@
+"use client";
+
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { api } from "@/compartido/api";
+import type { Solicitud } from "@/compartido/tipos";
+import { ProtegidaPorSesion } from "@/compartido/ProtegidaPorSesion";
+import { VisorPdf } from "@/compartido/VisorPdf";
+import { PanelFaltantes } from "./PanelFaltantes";
+
+const ETIQUETA_ESTADO: Record<string, string> = {
+  con_faltantes: "Con documentos faltantes", desechada: "Desechada por vencer el plazo",
+  no_procedente: "No procedente", dictaminada: "Dictaminada",
+};
+
+function Contenido() {
+  const { id } = useParams<{ id: string }>();
+  const [solicitud, setSolicitud] = useState<Solicitud | null>(null);
+  const [error, setError] = useState("");
+
+  const cargar = () => api.obtener<Solicitud>(`/api/solicitudes/${id}`).then(setSolicitud).catch((e) => setError(e.message));
+  useEffect(() => { cargar(); }, [id]);
+
+  if (!solicitud) return <div className="sprint2-page"><p>{error || "Cargando acuse…"}</p></div>;
+  const recibida = solicitud.estado === "recibida";
+  return (
+    <div className="sprint2-page s2-confirmacion">
+      <p className="eyebrow">HU-06 · HU-07 · Rol: persona solicitante</p>
+      <article className="s2-tarjeta-acuse">
+        <span className="s2-etiqueta s2-exito">Solicitud enviada</span>
+        <h1>{recibida ? "Acuse de recepción" : "Acuse de envío"}</h1>
+        <p className="nota">Prefolio</p>
+        <strong className="s2-folio">{solicitud.prefolio ?? "—"}</strong>
+        <p className="nota">Folio definitivo</p>
+        <strong className="s2-folio" data-prueba="folio">
+          {solicitud.folio ?? "Se asignará cuando la Delegación reciba tu solicitud"}
+        </strong>
+        <dl className="s2-datos-acuse">
+          <div><dt>Programa</dt><dd>{solicitud.programa}</dd></div>
+          <div><dt>Solicitante</dt><dd>{solicitud.nombre_solicitante}</dd></div>
+          <div><dt>Fecha de envío</dt><dd>{solicitud.enviada_en ? new Date(solicitud.enviada_en).toLocaleString("es-MX") : "—"}</dd></div>
+          <div><dt>Estado del trámite</dt><dd>{recibida ? "Recibida por la Delegación" : ETIQUETA_ESTADO[solicitud.estado] ?? "En revisión documental"}</dd></div>
+        </dl>
+        {["con_faltantes", "desechada", "no_procedente"].includes(solicitud.estado) &&
+          <PanelFaltantes id={id} alCambiar={cargar} />}
+        {recibida && solicitud.acuse_disponible && <>
+          <h2>Acuse de recepción (folio {solicitud.folio})</h2>
+          <VisorPdf ruta={`/api/solicitudes/${id}/acuse`} titulo="Acuse de recepción"
+            nombreDescarga={`acuse-recepcion-${solicitud.folio}.pdf`} alto="50vh" />
+        </>}
+        {solicitud.acuse_envio_disponible && <>
+          <h2>Acuse de envío (prefolio {solicitud.prefolio})</h2>
+          <VisorPdf ruta={`/api/solicitudes/${id}/acuse-envio`} titulo="Acuse de envío"
+            nombreDescarga={`acuse-envio-${solicitud.prefolio}.pdf`} alto={recibida ? "30vh" : "50vh"} />
+        </>}
+        <div className="acciones">
+          <Link className="s2-boton secundario" href="/solicitudes">Mis solicitudes</Link>
+        </div>
+      </article>
+    </div>
+  );
+}
+
+export default function ConfirmacionSolicitud() {
+  return <ProtegidaPorSesion><Contenido /></ProtegidaPorSesion>;
+}
