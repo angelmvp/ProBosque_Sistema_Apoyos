@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/compartido/api";
+import { useSesion } from "@/modulos/acceso/ContextoSesion";
 import { ETIQUETA_ESTADO, fechaCorta } from "@/compartido/formato";
 import type { DetallePrograma } from "@/compartido/tipos";
 import { ListaArchivosPublicacion } from "@/modulos/convocatorias/ListaArchivosPublicacion";
@@ -11,6 +12,7 @@ import { ListaArchivosPublicacion } from "@/modulos/convocatorias/ListaArchivosP
 export default function PaginaPrograma() {
   const { clave } = useParams<{ clave: string }>();
   const municipio = useSearchParams().get("municipio");
+  const { sesion, tiene } = useSesion();
   const [d, setD] = useState<DetallePrograma | null>(null);
   const [error, setError] = useState("");
 
@@ -28,6 +30,16 @@ export default function PaginaPrograma() {
       <p><Link href="/">← Volver a convocatorias</Link></p>
       <h1>{d.nombre}</h1>
       <span className={`etiqueta ${d.estado}`}>{ETIQUETA_ESTADO[d.estado]}</span>
+      {d.convocatoria_abierta && (!sesion || tiene("solicitudes.gestionar_propias")) && (
+        <p>
+          <Link className="boton" href={sesion
+            ? `/solicitudes/nueva?programa=${d.clave}${municipio ? `&municipio=${municipio}` : ""}`
+            : `/ingresar?siguiente=${encodeURIComponent(`/solicitudes/nueva?programa=${d.clave}`)}`}>
+            Aplicar a esta convocatoria
+          </Link>
+          {!sesion && <span className="nota"> Necesitas ingresar como persona solicitante.</span>}
+        </p>
+      )}
       <div className="dos-columnas">
         <section>
           {pub?.url_visor ? (
