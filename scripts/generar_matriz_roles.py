@@ -18,6 +18,9 @@ DESCRIPCIONES_ROLES = {
     "delegacion_regional": "Consulta expedientes correspondientes a su delegación regional.",
     "direccion_general": "Administra publicaciones y consulta todos los expedientes.",
     "direccion_restauracion": "Consulta dictámenes y expedientes de todas las delegaciones.",
+    "coordinador_tecnico": "Programa visitas de campo y asigna a la persona técnica (HU-09).",
+    "tecnico_campo": "Registra el diagnóstico de las visitas y captura el polígono del predio (HU-09, HU-10).",
+    "tecnico_dictaminador": "Emite el dictamen técnico de elegibilidad (HU-11).",
 }
 
 
