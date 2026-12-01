@@ -34,3 +34,31 @@ Documentación interactiva: <http://localhost:8000/docs>. Errores: `{"codigo": "
 
 ## Otros
 `GET /api/expedientes` (alcance por permiso) · `GET /api/dictamenes` (`dictamenes.ver`) · `GET /api/salud`.
+## Solicitudes y recepción (Sprint 2)
+
+- `GET/POST /api/solicitudes`: lista solicitudes propias / crea borrador con `programa_id` y `municipio_id`. Exige convocatoria vigente (409) y un solo borrador por usuario (409 con `campos:[{campo:"borrador_id", mensaje:"<id>"}]`). La respuesta incluye `prefolio`, `convocatoria`, `anio_convocatoria` y `anios_refrendo`.
+- `GET /api/solicitudes/borrador`: el borrador en curso (o `null`). `DELETE /api/solicitudes/{id}`: descarta un borrador (409 si ya no lo es).
+- `GET/PUT /api/solicitudes/{id}`: consulta propia / guarda bloques parciales `datos_501`, `datos_502` y `aviso_privacidad`. El servidor limpia lo que no aplica (tipo de persona, PMF/certificado) y estampa fecha, lugar y nombre del 502.
+- `GET /api/solicitudes/catalogos/programas` (con `convocatoria_vigente`), `/municipios`, `/conceptos?programa=&anio=`: opciones del asistente.
+- `GET /api/solicitudes/configuracion`: `{autollenado}`. `POST /api/solicitudes/{id}/autollenar/{1..4}`: SOLO PRUEBAS, 404 si `HABILITAR_AUTOLLENADO` es false.
+- `POST /api/solicitudes/{id}/pasos/{1..5}/validar`: valida el paso antes de avanzar.
+- `GET /api/solicitudes/{id}/resumen`, `GET /api/solicitudes/{id}/requisitos`: estado de pasos y checklist (con `resultado` de la revisión).
+- `POST /api/solicitudes/{id}/documentos`, `DELETE .../documentos/{requisito}`, `GET .../documentos/{requisito}/archivo`.
+- `POST /api/solicitudes/{id}/enviar`: revalida, registra envío y genera el acuse de envío.
+- `GET /api/solicitudes/{id}/acuse-envio` y `GET /api/solicitudes/{id}/acuse` (recepción): PDF en línea; con `?descargar=true` como descarga.
+- `GET /api/recepcion/solicitudes?programa=&estado=&municipio=&fecha_desde=&fecha_hasta=`: bandeja de la región autenticada.
+- `GET /api/recepcion/solicitudes/{id}`: datos 501/502, documentos con `resultado`, `puede_generar_folio` y `pendientes_revision`.
+- `PUT /api/recepcion/solicitudes/{id}/documentos/{requisito}/revision`: `{resultado:"cumple"|"no_cumple", observacion}` (observación obligatoria con `no_cumple`).
+- `POST /api/recepcion/solicitudes/{id}/recibir`: `{observacion}`. Con todos los obligatorios en ✓: folio, expediente y acuse; si no, `con_faltantes` sin folio ni acuse.
+- `GET /api/recepcion/solicitudes/{id}/acuse/archivo`, `.../acuse-envio/archivo` (`?descargar=true`), `.../documentos/{requisito}/archivo`: vista en línea o descarga.
+- `GET /api/expedientes`, `GET /api/expedientes/{id}` (solo lectura, con convocatoria y documentos) y `GET /api/expedientes/{id}/documentos/{doc}/archivo`.
+
+### HU-08 a HU-11
+- `GET /api/seguimiento/plazos` (Delegación): requerimientos con `dias_restantes` y `situacion` (`en_plazo|por_vencer|vencido|cumplido`). `POST /api/seguimiento/vencimientos`: desecha solicitudes con plazo vencido.
+- `GET /api/seguimiento/solicitudes/{id}/requerimiento` y `POST .../reenviar` (persona solicitante). `GET /api/seguimiento/notificaciones`: mis correos.
+- `GET|PUT /api/seguimiento/dias-inhabiles`, `DELETE .../{fecha}` (el cambio requiere `publicaciones.gestionar`).
+- `GET /api/visitas`, `GET /api/visitas/programables`, `POST /api/visitas {solicitud_id,tecnico_id,fecha}`, `GET /api/visitas/{id}`, `PUT .../diagnostico`, `POST .../evidencias`, `GET .../evidencias/{archivo}`, `POST .../cerrar`, `POST .../no-realizada {causa}`.
+- `GET /api/poligonos/pendientes`, `GET|PUT /api/poligonos/solicitudes/{id}` (`{vertices:[{lat,lon}]}`), `POST /api/poligonos/coordenadas` (archivo CSV/TXT → vértices).
+- `GET /api/dictamenes` (bandeja), `GET /api/dictamenes/solicitudes/{id}`, `PUT .../borrador`, `POST .../emitir`, `GET .../archivo` (PDF; `?descargar=true`).
+
+Todos los errores 422 incluyen `{"codigo":"datos_invalidos","mensaje":"...","campos":[{"campo":"...","mensaje":"..."}]}`. Las rutas privadas verifican propietario o región en backend.

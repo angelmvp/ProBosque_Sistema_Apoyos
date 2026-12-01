@@ -15,6 +15,15 @@ erDiagram
     ARCHIVO ||--o{ PUBLICACION_ARCHIVO : asociado
     USUARIO ||--o{ PUBLICACION : crea_publica
     USUARIO ||--o{ BITACORA : genera
+    USUARIO ||--o{ SOLICITUD : inicia
+    SOLICITUD ||--o{ DOCUMENTO_SOLICITUD : checklist
+    REQUISITO ||--o{ DOCUMENTO_SOLICITUD : define
+    ARCHIVO ||--o{ DOCUMENTO_SOLICITUD : adjunto
+    SOLICITUD ||--o{ SUPERFICIE_SOLICITUD : captura
+    CONCEPTO_SUPERFICIE ||--o{ SUPERFICIE_SOLICITUD : catálogo
+    SOLICITUD ||--o| FOLIO : recibe
+    SOLICITUD ||--o| RECEPCION : revisa
+    SOLICITUD ||--o| ACUSE : genera
 ```
 
 - **Región = Delegación Regional Forestal** (9 regiones, I a IX). Domicilio, teléfono y horario están vacíos: *por confirmar*.
@@ -31,3 +40,36 @@ Nueva migración tras cambiar un modelo:
 docker compose exec backend alembic revision --autogenerate -m "descripcion"
 docker compose exec backend alembic upgrade head
 ```
+## Sprint 2
+
+Las entidades nuevas son `solicitudes`, `requisitos`, `documentos_solicitud`, `recepciones`,
+`folios` y `acuses`. `programas.solicitud_en_linea` controla los programas disponibles para
+el asistente. Los archivos siguen centralizados en `archivos`; un acuse es un archivo inmutable
+relacionado con una solicitud.
+
+La migración `0005` añade a `requisitos` número, grupo y condiciones de programa/tipo de persona; agrega `conceptos_superficie` y `superficies_solicitud` para guardar hectáreas por clave; `contadores_folio` conserva el consecutivo anual bajo actualización atómica; y las tres marcas del checklist se guardan en `recepciones`. Los datos JSON `solicitudes.datos_501` y `datos_502` mantienen los campos del formulario con su estructura anidada.
+
+Documentos de solicitud conservan metadatos en `archivos` y asociación en `documentos_solicitud`. El tamaño máximo predeterminado es 10 MB, configurable con `TAMANO_MAXIMO_DOCUMENTO_MB`; los documentos aceptan PDF/JPG/PNG. Los adjuntos de publicaciones mantienen la política de tipos propia del módulo de publicaciones.
+
+### Ajustes de la revisión (migración `0006`)
+
+- `programas.clave_corta` (CC, PS, RHF; SAH, MFS y PEG por confirmar).
+- `solicitudes.prefolio` (único) y `solicitudes.publicacion_id` (convocatoria a la que aplica).
+- `contadores_folio(programa_id, anio, tipo, consecutivo)`: `tipo` = `pre` (prefolio) o `folio`; incremento atómico por programa y año. `folios` agrega `programa_id` y su unicidad pasa a `(programa_id, anio, consecutivo)`; los folios globales de 5 dígitos existentes conservan su valor.
+- `recepciones` ya no tiene `solicitud_completa`, `documentos_legibles` ni `corresponden_al_programa`. `documentos_solicitud` agrega `resultado` (`cumple`/`no_cumple`), `revisado_por_id` y `revisado_en`; la observación del ✗ usa `observacion`.
+- `acuses.tipo` (`envio`/`recepcion`), único por `(solicitud_id, tipo)`.
+- `grupos_prioritarios(nombre, orden, peso NULL, excluyente)` y `solicitud_grupos(solicitud_id, grupo_id)`: cada grupo marcado es un registro independiente.
+- `expedientes.solicitud_id` (único), `publicacion_id` y `estado`; `expediente_documentos(expediente_id, archivo_id, origen presentado|generado, tipo, etiqueta)`.
+
+```text
+programas 1─* publicaciones 1─* solicitudes *─1 usuarios
+solicitudes 1─1 folios · 1─* acuses(tipo) · 1─* documentos_solicitud(resultado) · *─* grupos_prioritarios
+solicitudes 1─1 expedientes 1─* expediente_documentos *─1 archivos
+```
+
+## HU-08 a HU-11 (migración 0007)
+- `dias_inhabiles(fecha, descripcion)`; `requerimientos(solicitud_id, faltantes JSON, mensaje, plazo_dias_habiles, fecha_limite, estado abierto|cumplido|vencido, creado_por_id, cerrado_en)`; `notificaciones(solicitud_id, destinatario, tipo, asunto, cuerpo, enviada, error)` (bandeja de salida de correos).
+- `visitas(solicitud_id, fecha_programada, tecnico_id, programada_por_id, estado, causa_no_realizada, diagnostico JSON, evidencias JSON, cerrada_en, cerrada_por_id)`.
+- `poligonos(solicitud_id único, vertices JSON, superficie_calculada_ha, superficie_declarada_ha, diferencia_porcentaje, elegible, motivo)`.
+- `dictamenes_tecnicos(solicitud_id único, criterios JSON, resultado, fundamento, observaciones, restriccion, estado borrador|emitido, emitido_en, archivo_id)`.
+- Estados nuevos: `solicitudes.estado` ∈ `desechada`, `no_procedente`, `dictaminada`; `expedientes.estado` ∈ `abierto`, `en_visita`, `en_espera`, `diagnosticado`, `poligono_registrado`, `no_elegible`, `dictaminado`.
