@@ -15,7 +15,11 @@ export default function PaginaIngresar() {
   async function enviar(e: FormEvent) {
     e.preventDefault();
     setEnviando(true); setError("");
-    try { await ingresar(correo, contrasena); router.push("/inicio"); }
+    try {
+      await ingresar(correo, contrasena);
+      const siguiente = new URLSearchParams(window.location.search).get("siguiente");
+      router.push(siguiente && siguiente.startsWith("/") && !siguiente.startsWith("//") ? siguiente : "/inicio");
+    }
     catch (err) { setError((err as Error).message); }
     finally { setEnviando(false); }
   }

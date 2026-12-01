@@ -19,12 +19,22 @@ class Configuracion(BaseSettings):
     directorio_archivos: Path = RAIZ_BACKEND / "almacenamiento"
     directorio_formatos: Path = RAIZ_BACKEND.parent / "docs" / "formatos"
     tamano_maximo_pdf_mb: int = 20
+    tamano_maximo_documento_mb: int = 10
     tamano_maximo_archivo_mb: int = Field(
         default=20,
         validation_alias=AliasChoices("tamano_maximo_archivo_mb", "TAMANO_MAXIMO_ARCHIVO_MB",
                                       "tamano_maximo_pdf_mb", "TAMANO_MAXIMO_PDF_MB"),
     )
     cargar_datos_demo: bool = True
+    habilitar_autollenado: bool = False
+    # HU-08: plazo para completar documentos (días hábiles; por confirmar con el área) y correo.
+    plazo_subsanacion_dias_habiles: int = 10
+    dias_aviso_por_vencer: int = 2
+    smtp_servidor: str = ""
+    smtp_puerto: int = 587
+    smtp_usuario: str = ""
+    smtp_contrasena: str = ""
+    smtp_remitente: str = "no-responder@probosque.test"
     entorno: str = "desarrollo"
 
 

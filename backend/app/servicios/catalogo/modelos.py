@@ -11,6 +11,9 @@ class Programa(Base):
     clave: Mapped[str] = mapped_column(String(60), unique=True)
     nombre: Mapped[str] = mapped_column(String(160))
     orden: Mapped[int] = mapped_column(Integer, default=0)
+    solicitud_en_linea: Mapped[bool] = mapped_column(default=False)
+    # Clave corta usada en prefolios y folios (p. ej. CC2026-01).
+    clave_corta: Mapped[str | None] = mapped_column(String(10), nullable=True)
 
 
 class Region(Base):

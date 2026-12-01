@@ -1,0 +1,411 @@
+"""HU-08 a HU-11: faltantes con plazo, visitas y diagnóstico, polígono y dictamen técnico."""
+import io
+import math
+from datetime import date, timedelta
+
+import pytest
+from sqlalchemy import select
+
+from app.nucleo import base_datos
+from app.servicios.catalogo.modelos import Programa
+from app.servicios.solicitudes.modelos import Solicitud
+from pruebas.ayudas import borrador, enviar, revisar_todo
+
+FOTO = b"\x89PNG\r\n\x1a\n" + b"0" * 64
+LAT, LON = 19.29, -99.65
+
+
+def cuadro(hectareas: float, lat=LAT, lon=LON):
+    """Vértices de un cuadrado de la superficie pedida (≈)."""
+    lado = math.sqrt(hectareas * 10_000)
+    dlat = lado / 111_195
+    dlon = lado / (111_195 * math.cos(math.radians(lat)))
+    return [{"lat": lat, "lon": lon}, {"lat": lat, "lon": lon + dlon},
+            {"lat": lat + dlat, "lon": lon + dlon}, {"lat": lat + dlat, "lon": lon}]
+
+
+def _recibida(como, pdf, programa="capturando_carbono"):
+    cliente, solicitud_id = borrador(como, programa)
+    enviar(cliente, solicitud_id, pdf)
+    delegacion = como("delegacion.toluca")
+    revisar_todo(delegacion, solicitud_id)
+    r = delegacion.post(f"/api/recepcion/solicitudes/{solicitud_id}/recibir", json={})
+    assert r.status_code == 200, r.text
+    return cliente, solicitud_id
+
+
+def _con_faltante(como, pdf):
+    """Solicitud enviada donde la Delegación rechaza un documento (✗) y registra faltantes."""
+    cliente, solicitud_id = borrador(como)
+    enviar(cliente, solicitud_id, pdf)
+    delegacion = como("delegacion.toluca")
+    revisar_todo(delegacion, solicitud_id)
+    r = delegacion.put(f"/api/recepcion/solicitudes/{solicitud_id}/documentos/identificacion/revision",
+                       json={"resultado": "no_cumple", "observacion": "Ilegible"})
+    assert r.status_code == 200, r.text
+    r = delegacion.post(f"/api/recepcion/solicitudes/{solicitud_id}/recibir", json={"observacion": "Reponer"})
+    assert r.status_code == 200 and r.json()["estado"] == "con_faltantes", r.text
+    return cliente, delegacion, solicitud_id
+
+
+def _subir(cliente, solicitud_id, requisito, pdf):
+    return cliente.post(f"/api/solicitudes/{solicitud_id}/documentos", data={"requisito": requisito},
+                        files={"archivo": ("nuevo.pdf", io.BytesIO(pdf), "application/pdf")})
+
+
+# ===================== HU-08 =====================
+
+def test_dias_habiles_omiten_fines_de_semana_e_inhabiles():
+    from app.servicios.seguimiento.plazos import dias_habiles_restantes, sumar_dias_habiles
+    viernes = date(2026, 12, 4)
+    assert sumar_dias_habiles(viernes, 1, set()) == date(2026, 12, 7)  # lunes
+    assert sumar_dias_habiles(viernes, 1, {date(2026, 12, 7)}) == date(2026, 12, 8)
+    assert sumar_dias_habiles(viernes, 10, set()) == date(2026, 12, 18)
+    assert dias_habiles_restantes(viernes, date(2026, 12, 8), set()) == 2
+    assert dias_habiles_restantes(date(2026, 12, 9), date(2026, 12, 8), set()) == -1
+
+
+def test_hu08_ca1_faltantes_con_fecha_limite_y_correo(como, pdf_valido):
+    cliente, delegacion, solicitud_id = _con_faltante(como, pdf_valido)
+    detalle = cliente.get(f"/api/seguimiento/solicitudes/{solicitud_id}/requerimiento").json()
+    req = detalle["requerimiento"]
+    assert req["estado"] == "abierto" and req["plazo_dias_habiles"] == 10
+    assert [f["clave"] for f in req["faltantes"]] == ["identificacion"]
+    assert req["faltantes"][0]["motivo"] == "Ilegible"
+    assert date.fromisoformat(req["fecha_limite"]) > date.today()
+    assert date.fromisoformat(req["fecha_limite"]).weekday() < 5  # cae en día hábil
+    avisos = cliente.get("/api/seguimiento/notificaciones").json()
+    aviso = next(a for a in avisos if a["tipo"] == "faltantes")
+    assert "Identificación" in aviso["cuerpo"] or "identificación" in aviso["cuerpo"].lower()
+    assert req["fecha_limite"][8:10] in aviso["cuerpo"]
+    assert aviso["cuerpo"].count("/") >= 2  # trae la fecha límite dd/mm/aaaa
+
+
+def test_hu08_el_calendario_de_inhabiles_mueve_la_fecha_limite(como, pdf_valido):
+    director = como("direccion.general")
+    for dia in range(1, 40):
+        fecha = date.today() + timedelta(days=dia)
+        if fecha.weekday() < 5:
+            assert director.put("/api/seguimiento/dias-inhabiles",
+                                json={"fecha": fecha.isoformat(), "descripcion": "Puente"}).status_code == 200
+    cliente, _, solicitud_id = _con_faltante(como, pdf_valido)
+    req = cliente.get(f"/api/seguimiento/solicitudes/{solicitud_id}/requerimiento").json()["requerimiento"]
+    # todos los días hábiles próximos están bloqueados: la fecha límite se va más allá de 40 días
+    assert date.fromisoformat(req["fecha_limite"]) > date.today() + timedelta(days=39)
+
+
+def test_hu08_reponer_documentos_y_reenviar(como, pdf_valido):
+    cliente, delegacion, solicitud_id = _con_faltante(como, pdf_valido)
+    # sin reponer no se puede reenviar
+    r = cliente.post(f"/api/seguimiento/solicitudes/{solicitud_id}/reenviar")
+    assert r.status_code == 422
+    # un documento ya aceptado (✓) no se puede cambiar
+    assert _subir(cliente, solicitud_id, "curp", pdf_valido).status_code == 409
+    assert _subir(cliente, solicitud_id, "identificacion", pdf_valido).status_code == 200
+    r = cliente.post(f"/api/seguimiento/solicitudes/{solicitud_id}/reenviar")
+    assert r.status_code == 200 and r.json()["estado_solicitud"] == "enviada"
+    detalle = delegacion.get(f"/api/recepcion/solicitudes/{solicitud_id}").json()
+    ident = next(d for d in detalle["documentos"] if d["clave"] == "identificacion")
+    assert ident["resultado"] is None  # el documento nuevo vuelve a revisarse
+    assert detalle["requerimiento"]["estado"] == "cumplido"
+    # la delegación revisa y ya puede dar folio
+    revisar_todo(delegacion, solicitud_id)
+    r = delegacion.post(f"/api/recepcion/solicitudes/{solicitud_id}/recibir", json={})
+    assert r.json()["estado"] == "recibida" and r.json()["folio"]
+
+
+def test_hu08_ca2_plazo_vencido_desecha_la_solicitud(como, pdf_valido, monkeypatch):
+    cliente, delegacion, solicitud_id = _con_faltante(como, pdf_valido)
+    fila = delegacion.get("/api/seguimiento/plazos").json()[0]
+    assert fila["situacion"] in {"en_plazo", "por_vencer"} and fila["dias_restantes"] >= 1
+    limite = date.fromisoformat(fila["fecha_limite"])
+    from app.servicios.seguimiento import requerimientos
+    monkeypatch.setattr(requerimientos, "fecha_hoy", lambda: limite + timedelta(days=1))
+    r = delegacion.post("/api/seguimiento/vencimientos")
+    assert r.status_code == 200 and r.json()["desechadas"][0]["estado"] == "desechada"
+    assert cliente.get(f"/api/solicitudes/{solicitud_id}").json()["estado"] == "desechada"
+    assert _subir(cliente, solicitud_id, "identificacion", pdf_valido).status_code == 409
+    assert cliente.post(f"/api/seguimiento/solicitudes/{solicitud_id}/reenviar").status_code == 409
+    assert delegacion.get("/api/seguimiento/plazos").json()[0]["situacion"] == "vencido"
+    assert any(a["tipo"] == "vencimiento" for a in cliente.get("/api/seguimiento/notificaciones").json())
+
+
+def test_hu08_el_vencimiento_se_aplica_al_consultar_aunque_nadie_lo_procese(como, pdf_valido, monkeypatch):
+    cliente, delegacion, solicitud_id = _con_faltante(como, pdf_valido)
+    limite = date.fromisoformat(
+        cliente.get(f"/api/seguimiento/solicitudes/{solicitud_id}/requerimiento").json()["requerimiento"]["fecha_limite"])
+    from app.servicios.seguimiento import requerimientos
+    monkeypatch.setattr(requerimientos, "fecha_hoy", lambda: limite + timedelta(days=3))
+    estado = cliente.get(f"/api/seguimiento/solicitudes/{solicitud_id}/requerimiento").json()
+    assert estado["estado_solicitud"] == "desechada" and estado["requerimiento"]["situacion"] == "vencido"
+
+
+def test_hu08_permisos(como, pdf_valido):
+    cliente, delegacion, solicitud_id = _con_faltante(como, pdf_valido)
+    assert cliente.get("/api/seguimiento/plazos").status_code == 403
+    assert delegacion.get(f"/api/seguimiento/solicitudes/{solicitud_id}/requerimiento").status_code == 403
+    assert delegacion.put("/api/seguimiento/dias-inhabiles",
+                          json={"fecha": "2026-12-25"}).status_code == 403
+
+
+# ===================== HU-09 =====================
+
+def _programar(como, solicitud_id, dias=2):
+    coordinador = como("coordinador.tecnico")
+    info = coordinador.get("/api/visitas/programables").json()
+    tecnico = info["tecnicos"][0]["id"]
+    r = coordinador.post("/api/visitas", json={
+        "solicitud_id": solicitud_id, "tecnico_id": tecnico,
+        "fecha": (date.today() + timedelta(days=dias)).isoformat()})
+    return coordinador, r
+
+
+def test_hu09_ca1_programar_diagnosticar_y_ligar_al_expediente(como, pdf_valido):
+    cliente, solicitud_id = _recibida(como, pdf_valido)
+    coordinador, r = _programar(como, solicitud_id)
+    assert r.status_code == 201, r.text
+    visita = r.json()
+    assert visita["estado"] == "programada" and visita["tecnico"].startswith("Tomás")
+    assert any(a["tipo"] == "visita" for a in cliente.get("/api/seguimiento/notificaciones").json())
+    tecnico = como("tecnico.campo")
+    assert [v["id"] for v in tecnico.get("/api/visitas").json()] == [visita["id"]]
+    # sin diagnóstico ni evidencia no se puede cerrar
+    assert tecnico.post(f"/api/visitas/{visita['id']}/cerrar").status_code == 422
+    r = tecnico.put(f"/api/visitas/{visita['id']}/diagnostico", json={
+        "cobertura": "Media", "accesibilidad": "Buena", "observaciones": "Sin novedad"})
+    assert r.status_code == 200
+    r = tecnico.post(f"/api/visitas/{visita['id']}/evidencias",
+                     files={"archivo": ("foto.png", io.BytesIO(FOTO), "image/png")})
+    assert r.status_code == 200 and len(r.json()["evidencias"]) == 1
+    r = tecnico.post(f"/api/visitas/{visita['id']}/cerrar")
+    assert r.status_code == 200 and r.json()["estado"] == "realizada" and r.json()["cerrada_en"]
+    expedientes = como("direccion.general").get("/api/expedientes").json()
+    detalle = como("direccion.general").get(f"/api/expedientes/{expedientes[0]['id']}").json()
+    tipos = [d["tipo"] for d in detalle["documentos"]]
+    assert "diagnostico_visita" in tipos and "evidencia_visita" in tipos
+    assert expedientes[0]["estado"] == "diagnosticado"
+    # una visita cerrada ya no se modifica
+    assert tecnico.put(f"/api/visitas/{visita['id']}/diagnostico",
+                       json={"cobertura": "Densa"}).status_code == 409
+
+
+def test_hu09_no_se_programa_sin_folio_ni_en_el_pasado_ni_doble(como, pdf_valido):
+    cliente, solicitud_id = borrador(como)
+    enviar(cliente, solicitud_id, pdf_valido)
+    coordinador = como("coordinador.tecnico")
+    tecnico_id = coordinador.get("/api/visitas/programables").json()["tecnicos"][0]["id"]
+    assert coordinador.post("/api/visitas", json={
+        "solicitud_id": solicitud_id, "tecnico_id": tecnico_id,
+        "fecha": date.today().isoformat()}).status_code == 409  # aún sin folio
+    delegacion = como("delegacion.toluca")
+    revisar_todo(delegacion, solicitud_id)
+    delegacion.post(f"/api/recepcion/solicitudes/{solicitud_id}/recibir", json={})
+    info = coordinador.get("/api/visitas/programables").json()
+    assert [s["solicitud_id"] for s in info["solicitudes"]] == [solicitud_id]
+    tecnico_id = info["tecnicos"][0]["id"]
+    ayer = (date.today() - timedelta(days=1)).isoformat()
+    assert coordinador.post("/api/visitas", json={
+        "solicitud_id": solicitud_id, "tecnico_id": tecnico_id, "fecha": ayer}).status_code == 422
+    manana = (date.today() + timedelta(days=1)).isoformat()
+    assert coordinador.post("/api/visitas", json={
+        "solicitud_id": solicitud_id, "tecnico_id": tecnico_id, "fecha": manana}).status_code == 201
+    assert coordinador.post("/api/visitas", json={
+        "solicitud_id": solicitud_id, "tecnico_id": tecnico_id, "fecha": manana}).status_code == 409
+    # el técnico asignado debe ser de campo
+    assert coordinador.post("/api/visitas", json={
+        "solicitud_id": solicitud_id, "tecnico_id": 1, "fecha": manana}).status_code in {409, 422}
+
+
+def test_hu09_ca2_visita_no_realizada_deja_en_espera_y_se_reprograma(como, pdf_valido):
+    cliente, solicitud_id = _recibida(como, pdf_valido)
+    coordinador, r = _programar(como, solicitud_id)
+    visita_id = r.json()["id"]
+    tecnico = como("tecnico.campo")
+    assert tecnico.post(f"/api/visitas/{visita_id}/no-realizada", json={"causa": " "}).status_code == 422
+    r = tecnico.post(f"/api/visitas/{visita_id}/no-realizada", json={"causa": "Lluvia intensa"})
+    assert r.status_code == 200 and r.json()["estado"] == "no_realizada"
+    director = como("direccion.general")
+    assert director.get("/api/expedientes").json()[0]["estado"] == "en_espera"
+    # reprogramar
+    info = coordinador.get("/api/visitas/programables").json()
+    assert [s["solicitud_id"] for s in info["solicitudes"]] == [solicitud_id]
+    _, r = _programar(como, solicitud_id, dias=5)
+    assert r.status_code == 201 and r.json()["id"] != visita_id
+    assert director.get("/api/expedientes").json()[0]["estado"] == "en_visita"
+
+
+def test_hu09_permisos_y_alcance(como, pdf_valido):
+    cliente, solicitud_id = _recibida(como, pdf_valido)
+    _, r = _programar(como, solicitud_id)
+    visita_id = r.json()["id"]
+    assert cliente.get("/api/visitas").status_code == 403
+    assert como("delegacion.toluca").post("/api/visitas", json={}).status_code == 403
+    assert como("tecnico.campo").post("/api/visitas", json={}).status_code == 403
+    assert como("coordinador.tecnico").put(f"/api/visitas/{visita_id}/diagnostico",
+                                           json={}).status_code == 403
+    # la delegación de la solicitud puede diagnosticar
+    r = como("delegacion.toluca").put(f"/api/visitas/{visita_id}/diagnostico",
+                                      json={"cobertura": "Baja", "accesibilidad": "Regular"})
+    assert r.status_code == 200
+    assert como("tecnico.campo").put(f"/api/visitas/{visita_id}/diagnostico",
+                                     json={"cobertura": "Inventada"}).status_code == 422
+
+
+# ===================== HU-10 =====================
+
+def test_hu10_ca1_guarda_poligono_y_superficie(como, pdf_valido):
+    cliente, solicitud_id = _recibida(como, pdf_valido)
+    tecnico = como("tecnico.campo")
+    r = tecnico.put(f"/api/poligonos/solicitudes/{solicitud_id}", json={"vertices": cuadro(5)})
+    assert r.status_code == 200, r.text
+    datos = r.json()
+    assert abs(datos["superficie_calculada_ha"] - 5) < 0.05
+    assert datos["elegible"] is True and datos["coincide_con_declarada"] is True
+    assert tecnico.get(f"/api/poligonos/solicitudes/{solicitud_id}").json()["poligono"]["elegible"]
+    assert como("direccion.general").get("/api/expedientes").json()[0]["estado"] == "poligono_registrado"
+    # se puede corregir (actualiza, no duplica)
+    r = tecnico.put(f"/api/poligonos/solicitudes/{solicitud_id}", json={"vertices": cuadro(4)})
+    assert abs(r.json()["superficie_calculada_ha"] - 4) < 0.05 and r.json()["coincide_con_declarada"] is False
+
+
+def test_hu10_ca2_menos_de_un_cuarto_de_hectarea_en_rhf_no_es_elegible(como, pdf_valido):
+    cliente, solicitud_id = _recibida(como, pdf_valido)
+    sesion = base_datos.nueva_sesion()
+    rhf = sesion.scalar(select(Programa).where(Programa.clave == "restauracion_hidrologico_forestal"))
+    sesion.get(Solicitud, solicitud_id).programa_id = rhf.id
+    sesion.commit()
+    sesion.close()
+    tecnico = como("tecnico.campo")
+    r = tecnico.put(f"/api/poligonos/solicitudes/{solicitud_id}", json={"vertices": cuadro(0.2)})
+    assert r.status_code == 200
+    assert r.json()["elegible"] is False and "0.25" in r.json()["motivo"]
+    assert como("direccion.general").get("/api/expedientes").json()[0]["estado"] == "no_elegible"
+    r = tecnico.put(f"/api/poligonos/solicitudes/{solicitud_id}", json={"vertices": cuadro(0.3)})
+    assert r.json()["elegible"] is True
+
+
+def test_hu10_validaciones_del_poligono(como, pdf_valido):
+    cliente, solicitud_id = _recibida(como, pdf_valido)
+    tecnico = como("tecnico.campo")
+    url = f"/api/poligonos/solicitudes/{solicitud_id}"
+    assert tecnico.put(url, json={"vertices": cuadro(5)[:2]}).status_code == 422
+    assert tecnico.put(url, json={"vertices": [{"lat": 40.0, "lon": -99.0}] * 3}).status_code == 422
+    corbata = [cuadro(5)[0], cuadro(5)[2], cuadro(5)[1], cuadro(5)[3]]
+    r = tecnico.put(url, json={"vertices": corbata})
+    assert r.status_code == 422 and "cruza" in r.json()["mensaje"]
+    assert tecnico.get(url).json()["poligono"] is None
+
+
+def test_hu10_carga_de_archivo_de_coordenadas(como, pdf_valido):
+    tecnico = como("tecnico.campo")
+    texto = "lat,lon\n19.29,-99.65\n19.29;-99.64\n19.30\t-99.64\n"
+    r = tecnico.post("/api/poligonos/coordenadas",
+                     files={"archivo": ("pred.csv", io.BytesIO(texto.encode()), "text/csv")})
+    assert r.status_code == 200 and len(r.json()["vertices"]) == 3
+    r = tecnico.post("/api/poligonos/coordenadas",
+                     files={"archivo": ("mal.csv", io.BytesIO(b"19.29,-99.65\nabc,def\n"), "text/csv")})
+    assert r.status_code == 422
+
+
+def test_hu10_requiere_folio_y_permiso(como, pdf_valido):
+    cliente, solicitud_id = borrador(como)
+    enviar(cliente, solicitud_id, pdf_valido)
+    tecnico = como("tecnico.campo")
+    assert tecnico.put(f"/api/poligonos/solicitudes/{solicitud_id}",
+                       json={"vertices": cuadro(5)}).status_code == 409
+    assert cliente.put(f"/api/poligonos/solicitudes/{solicitud_id}",
+                       json={"vertices": cuadro(5)}).status_code == 403
+    assert como("coordinador.tecnico").get("/api/poligonos/pendientes").status_code == 403
+
+
+# ===================== HU-11 =====================
+
+def _expediente_completo(como, pdf, hectareas=5):
+    cliente, solicitud_id = _recibida(como, pdf)
+    _, r = _programar(como, solicitud_id)
+    visita_id = r.json()["id"]
+    tecnico = como("tecnico.campo")
+    tecnico.put(f"/api/visitas/{visita_id}/diagnostico", json={"cobertura": "Media", "accesibilidad": "Buena"})
+    tecnico.post(f"/api/visitas/{visita_id}/evidencias",
+                 files={"archivo": ("foto.png", io.BytesIO(FOTO), "image/png")})
+    assert tecnico.post(f"/api/visitas/{visita_id}/cerrar").status_code == 200
+    assert tecnico.put(f"/api/poligonos/solicitudes/{solicitud_id}",
+                       json={"vertices": cuadro(hectareas)}).status_code == 200
+    return cliente, solicitud_id
+
+
+BUENOS = {"criterios": {"zona_elegible": True, "vegetacion_acorde": True},
+          "resultado": "procede", "fundamento": "Cumple los criterios técnicos de las reglas de operación."}
+
+
+def test_hu11_ca1_emite_dictamen_con_resultado_fundamento_y_fecha(como, pdf_valido):
+    cliente, solicitud_id = _expediente_completo(como, pdf_valido)
+    dictaminador = como("tecnico.dictaminador")
+    ctx = dictaminador.get(f"/api/dictamenes/solicitudes/{solicitud_id}").json()["contexto"]
+    assert ctx["expediente_completo"] and ctx["automaticos"] == {
+        "superficie_coincide": True, "evidencia_fotografica": True}
+    r = dictaminador.post(f"/api/dictamenes/solicitudes/{solicitud_id}/emitir", json=BUENOS)
+    assert r.status_code == 200, r.text
+    dictamen = r.json()["dictamen"]
+    assert dictamen["estado"] == "emitido" and dictamen["resultado"] == "procede"
+    assert dictamen["fundamento"] and dictamen["emitido_en"]
+    pdf = dictaminador.get(f"/api/dictamenes/solicitudes/{solicitud_id}/archivo")
+    assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF")
+    assert pdf.headers["content-disposition"].startswith("inline")
+    expediente = como("direccion.general").get("/api/expedientes").json()[0]
+    assert expediente["estado"] == "dictaminado"
+    assert cliente.get(f"/api/solicitudes/{solicitud_id}").json()["estado"] == "dictaminada"
+    # inmutable
+    assert dictaminador.post(f"/api/dictamenes/solicitudes/{solicitud_id}/emitir",
+                             json=BUENOS).status_code == 409
+    fila = como("direccion.restauracion").get("/api/dictamenes").json()["dictamenes"][0]
+    assert fila["estado"] == "emitido" and fila["resultado"] == "procede"
+
+
+def test_hu11_ca2_si_ya_recibe_otro_pago_ambiental_resultado_no_favorable(como, pdf_valido):
+    cliente, solicitud_id = _expediente_completo(como, pdf_valido)
+    dictaminador = como("tecnico.dictaminador")
+    entrada = {**BUENOS, "criterios": {**BUENOS["criterios"], "recibe_otro_pago_ambiental": True}}
+    r = dictaminador.post(f"/api/dictamenes/solicitudes/{solicitud_id}/emitir", json=entrada)
+    assert r.status_code == 200, r.text
+    dictamen = r.json()["dictamen"]
+    assert dictamen["resultado"] == "no_procede"  # aunque se eligió «procede»
+    assert "servicios ambientales" in dictamen["restriccion"]
+
+
+def test_hu11_no_emite_con_expediente_incompleto(como, pdf_valido):
+    cliente, solicitud_id = _recibida(como, pdf_valido)
+    dictaminador = como("tecnico.dictaminador")
+    ctx = dictaminador.get(f"/api/dictamenes/solicitudes/{solicitud_id}").json()["contexto"]
+    assert not ctx["expediente_completo"] and len(ctx["pendientes"]) == 2
+    r = dictaminador.post(f"/api/dictamenes/solicitudes/{solicitud_id}/emitir", json=BUENOS)
+    assert r.status_code == 409 and "visita" in r.json()["mensaje"]
+
+
+def test_hu11_validaciones_de_resultado_y_fundamento(como, pdf_valido):
+    cliente, solicitud_id = _expediente_completo(como, pdf_valido, hectareas=5)
+    dictaminador = como("tecnico.dictaminador")
+    url = f"/api/dictamenes/solicitudes/{solicitud_id}/emitir"
+    assert dictaminador.post(url, json={**BUENOS, "fundamento": ""}).status_code == 422
+    assert dictaminador.post(url, json={**BUENOS, "resultado": ""}).status_code == 422
+    # no procede si falla un criterio
+    r = dictaminador.post(url, json={**BUENOS, "criterios": {"zona_elegible": False,
+                                                            "vegetacion_acorde": True}})
+    assert r.status_code == 422 and "zona elegible" in r.json()["campos"][0]["mensaje"].lower()
+    # sí puede emitirse como «no procede» con fundamento
+    r = dictaminador.post(url, json={**BUENOS, "resultado": "no_procede",
+                                     "criterios": {"zona_elegible": False, "vegetacion_acorde": True}})
+    assert r.status_code == 200 and r.json()["dictamen"]["resultado"] == "no_procede"
+
+
+def test_hu11_borrador_y_permisos(como, pdf_valido):
+    cliente, solicitud_id = _expediente_completo(como, pdf_valido)
+    dictaminador = como("tecnico.dictaminador")
+    r = dictaminador.put(f"/api/dictamenes/solicitudes/{solicitud_id}/borrador", json={
+        "criterios": {"zona_elegible": True}, "observaciones": "Pendiente de revisar vegetación"})
+    assert r.status_code == 200 and r.json()["dictamen"]["estado"] == "borrador"
+    assert como("direccion.restauracion").get(f"/api/dictamenes/solicitudes/{solicitud_id}").status_code == 200
+    # la Dirección consulta pero no emite; el solicitante no entra
+    assert como("direccion.restauracion").post(
+        f"/api/dictamenes/solicitudes/{solicitud_id}/emitir", json=BUENOS).status_code == 403
+    assert cliente.get("/api/dictamenes").status_code == 403

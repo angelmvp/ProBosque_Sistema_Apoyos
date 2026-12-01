@@ -23,7 +23,8 @@ class Publicacion(Base):
     creada_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.now)
     programa: Mapped[Programa] = relationship(lazy="joined")
     archivos: Mapped[list["PublicacionArchivo"]] = relationship(
-        back_populates="publicacion", lazy="selectin", order_by="PublicacionArchivo.orden"
+        back_populates="publicacion", lazy="selectin", order_by="PublicacionArchivo.orden",
+        cascade="all, delete-orphan",
     )
 
 
