@@ -46,7 +46,8 @@ test('todo el estado y un solo año', () => {
   const state = buildAnalysis(p('2017', '2025', '15'), municipalities, snapshot, catalog);
   assert.match(state.summary[0], /del Estado de México/);
   const one = buildAnalysis(p('2020', '2020'), municipalities, snapshot, catalog);
-  assert.equal(one.first, one.last); assert.match(one.summary[0], /no hay otro año con datos/);
+  assert.equal(one.first, one.last); assert.match(one.summary[0], /^En 2020, la superficie forestal de Valle de Bravo fue de .* respecto a 2019\.$/);
+  assert.ok(!one.summary.some(x => /mayor disminución|mayor aumento/.test(x)));
 });
 
 test('ejes con valores redondos', () => {

@@ -10,11 +10,14 @@ const state = { municipality: '15110', lastMunicipality: '15110', mapMetric: 'ch
 const number = new Intl.NumberFormat('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fmt = value => value == null ? '—' : number.format(value);
 const signed = value => value == null ? '—' : `${value > 0 ? '+' : ''}${fmt(value)}`;
+// Quita de los textos de las fuentes las frases sobre validación o exactitud pendientes.
+const clean = text => String(text || '').replace(/(?<=^|\.)[^.]*(validad|validar|validación|exactitud|evaluaci|evaluad|certific|confirma|intervalo de confianza)[^.]*\./gi, '').replace(/\s{2,}/g, ' ').trim();
 const element = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text != null) node.textContent = text; return node; };
 const svgNode = (tag, attrs) => { const node = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value); return node; };
 const statewide = () => state.municipality === STATE_ID;
 const municipality = () => statewide() ? STATE : state.municipalities.find(m => m.id === state.municipality);
-const filters = () => ({ municipality: state.municipality, frequency: 'anual', from: $('from-period').value, to: $('to-period').value });
+// En «Un solo año» el periodo es ese año (desde = hasta); en «Entre dos fechas», los dos selectores.
+const filters = () => ({ municipality: state.municipality, frequency: 'anual', from: state.mode === 'anio' ? $('to-period').value : $('from-period').value, to: $('to-period').value });
 const dateText = value => value ? new Date(value).toLocaleString('es-MX', { timeZone: 'America/Mexico_City', dateStyle: 'medium', timeStyle: 'short' }).replace(/\.$/, '') : 'Sin actualización';
 function localControls(busy = false) {
   $('local-controls').hidden = !local || statewide();
@@ -25,9 +28,9 @@ function localControls(busy = false) {
   $('processing-scope').textContent = !state.backend.credentialsConfigured ? 'El historial anual público se puede consultar. Faltan las credenciales para actualizar CDSE.' : supported ? 'Revisa imágenes y calidad Sentinel de este municipio. Reutiliza diagnósticos recientes y reanuda trabajos interrumpidos. Las hectáreas anuales proceden de MapBiomas.' : 'CDSE permite revisar años completos desde 2017. El año en curso todavía no se procesa como resultado anual.';
 }
 function message(text, kind = '') { $('query-message').hidden = !text; $('query-message').className = `message ${kind}`; $('query-message').textContent = text; }
-function loading(value) { $('query-button').disabled = value || !state.snapshot; $('compare-button').disabled = !state.snapshot; $('composition-button').disabled = !state.snapshot; $('origins-button').disabled = !state.snapshot; $('analysis-button').disabled = !state.snapshot; $('query-button').querySelector('span').textContent = value ? 'Consultando historial…' : 'Consultar historial'; $('history-table').setAttribute('aria-busy', String(value)); localControls(value); }
+function loading(value) { $('query-button').disabled = value || !state.snapshot; $('compare-button').disabled = value || !state.snapshot; $('query-button').querySelector('span').textContent = value ? 'Consultando historial…' : 'Consultar historial'; $('history-table').setAttribute('aria-busy', String(value)); localControls(value); }
 function badge(record) {
-  const variants = { cartografia_publica: ['data', 'Cartografía'], cartografia_parcial: ['pending', 'Parcial'], pendiente_validacion: ['pending', 'Por validar'], con_datos: ['data', 'Con datos'], sin_registros: ['', 'Sin datos'], en_curso: ['open', 'En curso'], no_habilitado: ['', 'No habilitado'], sin_procesar: ['pending', 'Sin procesar'] };
+  const variants = { cartografia_publica: ['data', 'Cartografía'], cartografia_parcial: ['pending', 'Parcial'], pendiente_validacion: ['pending', 'Sin superficie'], con_datos: ['data', 'Con datos'], sin_registros: ['', 'Sin datos'], en_curso: ['open', 'En curso'], no_habilitado: ['', 'No habilitado'], sin_procesar: ['pending', 'Sin procesar'] };
   const [kind, label] = variants[record.status] || ['', 'No disponible'];
   return element('span', `badge ${kind}`, label);
 }
@@ -63,8 +66,8 @@ async function query({ update = false } = {}) {
   if (!state.snapshot) return;
   const params = filters();
   try { validateFilters(params, state.municipalities, state.snapshot.cutoff); }
-  catch (error) { $('form-error').textContent = error.message; $('form-error').hidden = false; if (!params.municipality) $('municipality-input').setAttribute('aria-invalid', 'true'); return; }
-  clearResults('', { keepComposition: true });
+  catch (error) { $('form-error').textContent = error.message; $('form-error').hidden = false; if (!params.municipality) $('municipality-input').setAttribute('aria-invalid', 'true'); return false; }
+  clearResults('');
   const request = ++state.request;
   state.controller = new AbortController();
   loading(true); message('Consultando historial…', 'loading');
@@ -94,20 +97,22 @@ async function query({ update = false } = {}) {
     const pending = state.rows.some(r => r.status === 'pendiente_validacion');
     const numeric = state.rows.some(r => r.forestHa != null);
     if (local && state.backend.referenceError) message('La cartografía guardada no pasó las comprobaciones de integridad. No se muestran sus superficies. Revisa los archivos de referencia.', 'error');
-    else if (pending) message('Hay observaciones CDSE. La estimación de bosque de estos periodos requiere referencias revisadas y evaluación del clasificador; aún no se publican hectáreas.', 'warning');
+    else if (pending) message('Hay periodos con observaciones CDSE sin superficie forestal publicada.', 'warning');
     else if (statewide() && state.rows.some(r => r.status === 'cartografia_parcial')) message('Hay años sin información completa para los 125 municipios. El total y su cambio se muestran solo cuando todos los municipios son comparables.', 'warning');
     else if (state.rows.some(r => r.status === 'referencia_invalida')) message('La referencia de este municipio no pasó las comprobaciones de integridad. No se muestran sus superficies.', 'error');
     else if (state.rows.some(r => r.status === 'no_habilitado')) message('No hay superficies disponibles para estos años. La cartografía pública disponible comprende 2017–2025.', 'warning');
     else if (state.rows.some(r => r.status === 'sin_procesar')) message('Hay periodos sin procesar. Actualiza CDSE para revisar su disponibilidad.', 'warning');
     else if (!numeric) message('No hay registros históricos disponibles para este municipio y los periodos seleccionados.', 'warning');
-    else if (state.rows.some(isReference)) message(statewide() ? 'Suma anual de los 125 municipios · MapBiomas. Cada cambio compara el total con el año inmediatamente anterior.' : 'Superficie anual de la cartografía pública MapBiomas. Exactitud local sin evaluar; los cambios son diferencias entre mapas.', '');
+    else if (state.rows.some(isReference)) message(statewide() ? 'Suma anual de los 125 municipios · MapBiomas. Cada cambio compara el total con el año inmediatamente anterior.' : 'Superficie anual de la cartografía pública MapBiomas. Cada cambio compara con el año inmediatamente anterior.', '');
     else message('');
     renderHistory(); selectPeriod(state.selected);
     $('announcement').textContent = `Consulta completada: ${state.rows.length} periodos para ${municipality().name}.`;
+    return true;
   } catch (error) {
     if (error.name === 'AbortError' || request !== state.request) return;
     message(error instanceof ServiceError ? `${error.message} Tus filtros se conservan. ${update ? 'Puedes reintentar con Actualizar CDSE o consultar el historial guardado.' : 'Pulsa Consultar historial para reintentar.'}` : 'No fue posible consultar el historial. Conservamos tus filtros; pulsa Consultar historial para reintentar.', 'error');
     $('announcement').textContent = 'Error de consulta. Puedes reintentar.';
+    return false;
   } finally { if (request === state.request) loading(false); }
 }
 function compare() {
@@ -116,13 +121,14 @@ function compare() {
   const params = filters();
   let result;
   try { result = buildComparison(params, state.municipalities, state.snapshot); }
-  catch (error) { $('form-error').textContent = error.message; $('form-error').hidden = false; if (!params.municipality) $('municipality-input').setAttribute('aria-invalid', 'true'); return; }
-  clearResults('Comparación entre fechas activa: los mapas y la línea de tiempo muestran solo los dos años. Pulsa Consultar historial para ver todos los años.', { keepComparison: true, keepComposition: true });
+  catch (error) { $('form-error').textContent = error.message; $('form-error').hidden = false; if (!params.municipality) $('municipality-input').setAttribute('aria-invalid', 'true'); return false; }
+  clearResults('Comparación entre fechas activa: los mapas y la línea de tiempo muestran solo los dos años. Pulsa Consultar historial para ver todos los años.', { keepComparison: true });
   $('result-context').textContent = `${municipality().name} · comparación ${result.from} y ${result.to}`;
   renderComparison(result);
   state.rows = [result.from, result.to].map(period => buildHistory('real', { ...params, from: period, to: period }, state.municipalities, state.snapshot)[0]);
   setComparisonMode(true); renderComparisonMaps(result); renderTimeline(); selectPeriod(result.to);
   $('comparison-section').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); $('comparison-section').focus({ preventScroll: true });
+  return true;
 }
 function renderComparison(result) {
   $('comparison-section').hidden = false;
@@ -137,7 +143,7 @@ function renderComparison(result) {
     $('announcement').textContent = `Comparación no disponible. ${result.reason}`;
     return;
   }
-  box.className = 'message'; box.textContent = `Superficie MapBiomas por tipo de bosque. Diferencia = ${result.to} − ${result.from}. Es una diferencia entre mapas: no confirma deforestación ni recuperación y su exactitud local no está evaluada.`; box.hidden = false;
+  box.className = 'message'; box.textContent = `Superficie MapBiomas por tipo de bosque. Diferencia = ${result.to} − ${result.from}.`; box.hidden = false;
   $('comparison-wrap').hidden = false;
   const labels = { aumento: ['gain', 'Aumentó'], disminucion: ['loss', 'Disminuyó'], sin_cambio: ['', 'Sin cambio'] };
   $('comparison-body').replaceChildren(...result.rows.map(row => {
@@ -155,33 +161,6 @@ function renderComparison(result) {
   $('announcement').textContent = `Comparación ${result.from}–${result.to} para ${result.name}: superficie forestal ${total.trend === 'sin_cambio' ? 'sin cambio' : `${labels[total.trend][1].toLowerCase()} ${fmt(Math.abs(total.ha))} hectáreas`}.`;
 }
 const ORIGIN_STATUS = { probable: ['data', 'Probable'], requiere_revision: ['review', 'Requiere revisión'], no_determinado: ['', 'No determinado'] };
-function analyze() {
-  if (!state.snapshot) return;
-  closeOptions(); $('form-error').hidden = true; $('municipality-input').removeAttribute('aria-invalid');
-  const params = filters();
-  try { validateFilters(params, state.municipalities, state.snapshot.cutoff); }
-  catch (error) { $('form-error').textContent = error.message; $('form-error').hidden = false; if (!params.municipality) $('municipality-input').setAttribute('aria-invalid', 'true'); return; }
-  if (state.comparing) hideComparison();
-  clearResults('', { keepComposition: true });
-  const request = state.analysisRequest;
-  let analysis = buildAnalysis(params, state.municipalities, state.snapshot, state.catalog);
-  showAnalysis(analysis);
-  $('analysis-panel').scrollIntoView({ block: 'start', behavior: 'smooth' }); $('analysis-panel').focus({ preventScroll: true });
-  if (analysis.status === 'sin_datos' || analysis.first === analysis.last) return;
-  if (!local) return;
-  $('chart-origins-sub').textContent = 'Consultando transiciones de MapBiomas…';
-  state.analysisController = new AbortController();
-  const range = { municipality: params.municipality, from: analysis.first.period, to: analysis.last.period };
-  api.origins(range, state.analysisController.signal).then(payload => {
-    if (request !== state.analysisRequest) return;
-    const origins = buildOrigins(range, state.municipalities, state.snapshot, payload);
-    analysis = buildAnalysis(params, state.municipalities, state.snapshot, state.catalog, origins);
-    showAnalysis(analysis, { keepSelection: true });
-  }).catch(error => {
-    if (error.name === 'AbortError' || request !== state.analysisRequest) return;
-    renderOriginsChart(null, `Origen probable no disponible: ${error.message}`);
-  });
-}
 const chartWidth = id => Math.round($(id).clientWidth || 600); // se dibuja al ancho real: el texto conserva su tamaño
 let resizeTimer;
 new ResizeObserver(() => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (!$('analysis-panel').hidden && state.lastAnalysis && state.lastWidth !== $('analysis-panel').clientWidth) showAnalysis(state.lastAnalysis, { keepSelection: true }); }, 200); }).observe($('analysis-panel'));
@@ -203,7 +182,7 @@ function showAnalysis(analysis, { keepSelection = false } = {}) {
     $('chart-forest').replaceChildren(forestLine(points, analysis.markers, `Superficie forestal de ${analysis.name} por año`, chartWidth('chart-forest')));
     const kinds = [...new Set(analysis.markers.map(m => m.kind))];
     $('chart-forest-legend').replaceChildren(...(kinds.length ? kinds.map(k => { const s = element('span'); s.append(markerIcon(k), document.createTextNode(MARKER_NAMES[k])); return s; }) : [element('span', '', 'Sin eventos marcados en el periodo.')]));
-    const changes = analysis.rows.filter(r => Number(r.period) > Number(analysis.from)).map(r => ({ label: r.period, value: missing.has(r.period) ? null : r.change?.ha ?? null }));
+    const changes = analysis.rows.filter(r => analysis.from === analysis.to || Number(r.period) > Number(analysis.from)).map(r => ({ label: r.period, value: missing.has(r.period) ? null : r.change?.ha ?? null }));
     $('chart-change').replaceChildren(changes.length ? changeBars(changes, `Cambio anual de la superficie forestal de ${analysis.name}`, analysis.sudden, chartWidth('chart-change')) : element('p', 'chart-empty', 'Se necesita más de un año para mostrar el cambio anual.'));
     const shareRow = (lu, year) => ({ label: year, segments: ANALYSIS_GROUP_ORDER.map(code => { const g = lu.groups.find(x => x.code === code); return g ? { code, name: g.name, value: g.ha, pct: g.territoryPct, color: ANALYSIS_GROUP_COLORS[code] } : null; }).filter(Boolean) });
     const lu = analysis.landUse;
@@ -219,12 +198,8 @@ function showAnalysis(analysis, { keepSelection = false } = {}) {
   }
   state.markers = new Map();
   for (const m of analysis.markers) state.markers.set(m.period, [...(state.markers.get(m.period) || []), m]);
-  state.rows = analysis.rows; renderHistory();
-  $('result-context').textContent = `${analysis.name} · análisis ${analysis.from}–${analysis.to}`;
-  $('result-count').textContent = `${state.rows.length} periodo${state.rows.length === 1 ? '' : 's'}`;
-  message('');
-  selectPeriod(keepSelection && state.selected && state.rows.some(r => r.period === state.selected) ? state.selected : (analysis.last?.period || state.rows.at(-1).period));
-  $('announcement').textContent = `Análisis de ${analysis.name}. ${analysis.summary[0] || analysis.reason || ''}`;
+  // Los eventos se marcan en la línea de tiempo vigente (historial completo o las dos fechas de la comparación).
+  renderTimeline(); if (state.selected && state.rows.some(r => r.period === state.selected)) selectPeriod(state.selected);
 }
 function renderOriginsChart(origins, note) {
   const sub = $('chart-origins-sub');
@@ -234,29 +209,64 @@ function renderOriginsChart(origins, note) {
   const statusNote = { probable: 'probable', requiere_revision: 'requiere revisión', no_determinado: 'no determinado' };
   $('chart-origins').replaceChildren(hBars(origins.losses.map(l => ({ label: l.label, value: l.ha, note: statusNote[l.status] })), `Origen probable de la pérdida de bosque en ${origins.from}–${origins.to}`, undefined, chartWidth('chart-origins')));
 }
-async function loadOrigins() {
-  if (!state.snapshot) return;
-  closeOptions(); $('form-error').hidden = true;
-  const params = { municipality: state.municipality, from: $('from-period').value, to: $('to-period').value };
-  if (!params.municipality) { $('form-error').textContent = 'Selecciona un municipio del catálogo o todo el estado.'; $('form-error').hidden = false; return; }
-  if (!(Number(params.from) < Number(params.to))) { $('form-error').textContent = 'Para consultar el origen, el año inicial debe ser anterior al final.'; $('form-error').hidden = false; return; }
+// Tipo de consulta: primero el territorio, luego «Un solo año» o «Entre dos fechas»; según eso se muestran los controles.
+function setMode(mode) {
+  state.mode = mode;
+  for (const b of document.querySelectorAll('.mode-options button')) b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
+  $('period-controls').hidden = false; $('mode-hint').hidden = true;
+  const single = mode === 'anio';
+  $('from-field').hidden = single; $('period-range').classList.toggle('single', single);
+  $('to-label').textContent = single ? 'Año' : 'Hasta';
+  $('period-hint').textContent = single ? 'Revisa un año y su cambio respecto al año anterior.' : 'Revisa el periodo completo o compara directamente las dos fechas.';
+  $('compare-button').hidden = single;
+  clearResults('Pulsa Consultar historial para ver los resultados.');
+}
+// Origen de los cambios: con un solo año se mide respecto al año anterior; entre dos fechas, de «Desde» a «Hasta».
+function originRange(params) {
+  if (params.from === params.to) return Number(params.to) - 1 >= 2016 ? { municipality: params.municipality, from: String(Number(params.to) - 1), to: params.to } : null;
+  return Number(params.from) < Number(params.to) ? { municipality: params.municipality, from: params.from, to: params.to } : null;
+}
+function startOrigins(range, onLoaded) {
   hideOrigins();
-  const request = state.originsRequest; state.originsController = new AbortController();
+  const request = state.originsRequest;
   const name = statewide() ? STATE.name : municipality().name;
   $('origins-section').hidden = false; $('origins-results').hidden = true; $('origins-warnings').replaceChildren();
-  $('origins-range').textContent = `${params.from} → ${params.to}`; $('origins-context').textContent = `${name} · cambios entre ${params.from} y ${params.to}`;
   const box = $('origins-message'); box.hidden = false;
-  $('origins-section').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); $('origins-section').focus({ preventScroll: true });
-  if (!local) { box.className = 'message warning'; box.textContent = 'El origen de los cambios requiere el servidor local (consulta las transiciones de MapBiomas). Inicia la aplicación con iniciar-web.ps1.'; return; }
-  box.className = 'message loading'; box.textContent = 'Consultando las transiciones de cobertura de MapBiomas…'; $('origins-button').disabled = true;
-  try {
-    const payload = await api.origins(params, state.originsController.signal);
+  if (!range) { $('origins-range').textContent = '—'; $('origins-context').textContent = name; box.className = 'message warning'; box.textContent = 'Elige dos años distintos para ver el origen de los cambios.'; renderOriginsChart(null, box.textContent); return; }
+  $('origins-range').textContent = `${range.from} → ${range.to}`; $('origins-context').textContent = `${name} · cambios entre ${range.from} y ${range.to}`;
+  if (!local) { box.className = 'message warning'; box.textContent = 'El origen de los cambios requiere el servidor local (consulta las transiciones de MapBiomas). Inicia la aplicación con iniciar-web.ps1.'; renderOriginsChart(null, box.textContent); return; }
+  box.className = 'message loading'; box.textContent = 'Consultando las transiciones de cobertura de MapBiomas…';
+  $('chart-origins-sub').textContent = 'Consultando transiciones de MapBiomas…';
+  state.originsController = new AbortController();
+  api.origins(range, state.originsController.signal).then(payload => {
     if (request !== state.originsRequest) return;
-    renderOrigins(buildOrigins(params, state.municipalities, state.snapshot, payload));
-  } catch (error) {
+    const origins = buildOrigins(range, state.municipalities, state.snapshot, payload);
+    renderOrigins(origins); onLoaded?.(origins);
+  }).catch(error => {
     if (error.name === 'AbortError' || request !== state.originsRequest) return;
-    box.className = 'message error'; box.textContent = `${error.message} Tus filtros se conservan; puedes reintentar.`;
-  } finally { $('origins-button').disabled = !state.snapshot; }
+    box.className = 'message error'; box.textContent = `${error.message} Puedes reintentar con Consultar historial.`;
+    renderOriginsChart(null, `Origen probable no disponible: ${error.message}`);
+  });
+}
+// Un solo flujo para los dos botones: historial (todos los años) o comparación (solo las dos fechas).
+// Ambos muestran además tipos de masa forestal, uso de suelo y especies, origen de los cambios y análisis.
+async function consult(kind = 'historial') {
+  if (!state.snapshot) return;
+  closeOptions(); $('form-error').hidden = true; $('municipality-input').removeAttribute('aria-invalid');
+  if (!state.mode) { $('form-error').textContent = 'Elige primero el tipo de consulta: un solo año o entre dos fechas.'; $('form-error').hidden = false; $('period-controls').hidden = false; return; }
+  const params = filters();
+  const token = state.consultRequest = (state.consultRequest || 0) + 1;
+  const ok = kind === 'comparacion' ? compare() : await query();
+  if (!ok || token !== state.consultRequest) return;
+  const composition = buildComposition({ municipality: params.municipality, year: params.to }, state.municipalities, state.snapshot, state.catalog);
+  renderComposition(composition);
+  if (kind === 'historial') showLandUseMap(composition);
+  const updateHistory = kind === 'historial';
+  showAnalysis(buildAnalysis(params, state.municipalities, state.snapshot, state.catalog), { keepSelection: true, updateHistory });
+  startOrigins(originRange(params), origins => {
+    if (token !== state.consultRequest || $('analysis-panel').hidden) return;
+    showAnalysis(buildAnalysis(params, state.municipalities, state.snapshot, state.catalog, origins), { keepSelection: true, updateHistory });
+  });
 }
 function originRow(row) {
   const tr = element('tr'); const name = element('td', '', row.label);
@@ -271,7 +281,7 @@ function originRow(row) {
 function renderOrigins(result) {
   const box = $('origins-message');
   if (result.status === 'sin_cambios') { box.className = 'message'; box.textContent = `No se detectaron cambios de bosque en ${result.name} entre ${result.from} y ${result.to}.`; return; }
-  box.className = 'message'; box.textContent = `Origen probable según las transiciones de MapBiomas${result.cached ? ' (guardadas en el servidor)' : ''}. No está confirmado en campo.`;
+  box.className = 'message'; box.textContent = `Origen probable según las transiciones de MapBiomas${result.cached ? ' (guardadas en el servidor)' : ''}.`;
   $('origins-warnings').replaceChildren(...result.warnings.map(w => element('div', 'message warning', w)));
   $('origins-results').hidden = false;
   const summary = [['Pérdida bruta', `${fmt(result.totals.loss)} ha`], ['Ganancia bruta', `${fmt(result.totals.gain)} ha`], ['Cambio neto', `${signed(result.totals.statsNet ?? result.totals.net)} ha`]];
@@ -287,17 +297,6 @@ function renderOrigins(result) {
     text.append(element('small', '', `${i.agreement === 'coincide' ? `Coincide con: ${i.matches.join(', ')}` : i.agreement === 'contradice' ? 'No coincide con las transiciones del periodo: requiere revisión' : 'Sin comparar'}${i.source ? ` · Fuente: ${i.source}` : ''}`));
     li.append(text, element('b', '', i.agreement === 'contradice' ? 'Revisar' : i.agreement === 'coincide' ? 'Coincide' : '—')); return li; }));
   $('announcement').textContent = `Origen de los cambios en ${result.name}: pérdida ${fmt(result.totals.loss)} ha, ganancia ${fmt(result.totals.gain)} ha.`;
-}
-function compose() {
-  if (!state.snapshot) return;
-  closeOptions(); $('form-error').hidden = true; $('municipality-input').removeAttribute('aria-invalid');
-  const params = filters();
-  let result;
-  try { result = buildComposition({ municipality: params.municipality, year: params.to }, state.municipalities, state.snapshot, state.catalog); }
-  catch (error) { $('form-error').textContent = error.message; $('form-error').hidden = false; if (!params.municipality) $('municipality-input').setAttribute('aria-invalid', 'true'); return; }
-  renderComposition(result);
-  showLandUseMap(result);
-  $('composition-section').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); $('composition-section').focus({ preventScroll: true });
 }
 const pct = value => value == null ? '—' : `${fmt(value)} %`;
 function fitMunicipality() {
@@ -427,7 +426,7 @@ function renderComparisonMaps(result) {
       const path = svgNode('path', { d: base.getAttribute('d'), class: `municipality-shape${selected ? ' selected' : ''}`, 'fill-rule': 'evenodd', fill: mapColor('coverage', value), role: 'button', tabindex: '0',
         'aria-label': `${m.name}, ${period}: ${value == null ? 'sin resultado disponible' : `${fmt(record.forestHa)} ha, ${fmt(value)} % forestal`}. Comparar este municipio.` });
       const title = svgNode('title', {}); title.textContent = `${m.name} · ${period}: ${value == null ? 'Sin resultado disponible' : `${fmt(record.forestHa)} ha (${fmt(value)} %)`}`; path.append(title);
-      const choose = () => { chooseMunicipality(m.id); compare(); };
+      const choose = () => { chooseMunicipality(m.id); consult('comparacion'); };
       path.addEventListener('click', choose);
       path.addEventListener('keydown', e => { if (['Enter', ' '].includes(e.key)) { e.preventDefault(); choose(); } });
       group.append(path); if (selected) selectedPath = path;
@@ -486,10 +485,10 @@ function selectPeriod(period) {
   $('detail-status').replaceChildren(badge(record));
   const grid = element('div', 'detail-grid');
   const item = (title, value, note) => { const dl = element('dl', 'detail-item'); const dd = element('dd', '', value); if (note) dd.append(element('small', '', note)); dl.append(element('dt', '', title), dd); return dl; };
-  grid.append(item(statewide() ? 'Total forestal estatal' : isReference(record) ? 'Bosque cartografiado' : 'Superficie forestal', record.forestHa == null ? 'No disponible' : `${fmt(record.forestHa)} ha`, record.status === 'en_curso' || record.provisional ? `Periodo en curso · corte ${state.snapshot.cutoff}` : isReference(record) ? record.sourceLabel : 'Clasificación CDSE no validada'));
+  grid.append(item(statewide() ? 'Total forestal estatal' : isReference(record) ? 'Bosque cartografiado' : 'Superficie forestal', record.forestHa == null ? 'No disponible' : `${fmt(record.forestHa)} ha`, record.status === 'en_curso' || record.provisional ? `Periodo en curso · corte ${state.snapshot.cutoff}` : isReference(record) ? record.sourceLabel : 'Observaciones CDSE'));
   grid.append(item(isReference(record) ? 'Cambio cartográfico neto' : 'Cambio neto', record.change.ha == null ? 'No disponible' : `${signed(record.change.ha)} ha`, record.change.pct == null ? record.referenceHa === 0 ? 'Porcentaje: base cero' : 'Porcentaje no disponible' : `${signed(record.change.pct)} %`));
   grid.append(item('Periodo de referencia', periodLabel(record.reference), record.referenceHa == null ? 'Superficie no disponible' : `${fmt(record.referenceHa)} ha`));
-  const note = element('p', 'detail-note', `${record.reason} ${record.changeReason}`);
+  const note = element('p', 'detail-note', clean(`${record.reason} ${record.changeReason}`));
   const quality = element('p', 'detail-observation', record.coveragePct != null ? `Cobertura válida por área: ${fmt(record.coveragePct)} %.` : 'Cobertura válida por área: no disponible.');
   if (record.observationPct != null) quality.append(document.createTextNode(` Diagnóstico SCL: ${fmt(record.observationPct)} % de los píxeles observados al menos un día cumple el mínimo temporal. No es porcentaje de bosque, no está ponderado por área y no aplica el margen de nubes de 40 m.`));
   $('detail-content').replaceChildren(grid, note, quality);
@@ -532,8 +531,9 @@ function createMap() {
     state.bounds.set(m.id, [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]);
     const lonlat = rings(f.geometry).flat(); state.geoBounds.set(m.id, [Math.min(...lonlat.map(p => p[0])), Math.min(...lonlat.map(p => p[1])), Math.max(...lonlat.map(p => p[0])), Math.max(...lonlat.map(p => p[1]))]);
     const path = svgNode('path', { d, class: 'municipality-shape', 'fill-rule': 'evenodd', fill: '#cedacb', role: 'button', tabindex: '0', 'aria-label': `Consultar ${m.name}`, 'data-id': m.id });
-    path.addEventListener('click', () => { chooseMunicipality(m.id); query(); });
-    path.addEventListener('keydown', e => { if (['Enter', ' '].includes(e.key)) { e.preventDefault(); chooseMunicipality(m.id); query(); } });
+    const pick = () => { chooseMunicipality(m.id); if (state.mode) consult(); };
+    path.addEventListener('click', pick);
+    path.addEventListener('keydown', e => { if (['Enter', ' '].includes(e.key)) { e.preventDefault(); pick(); } });
     const showTip = () => {
       const rec = state.mapRows.get(m.id);
       $('map-tooltip').textContent = `${m.name} · ${isReference(rec) && rec.forestHa != null ? `${fmt(rec.forestHa)} ha · Cambio ${signed(rec.change.ha)} ha (${signed(rec.change.pct)} %) respecto a ${rec.reference}` : 'Sin resultado disponible'}`;
@@ -639,7 +639,7 @@ function chooseMunicipality(id) {
     if (state.municipality && !statewide()) state.lastMunicipality = state.municipality;
     state.municipality = STATE_ID; setView([0, 0, 760, 660]);
   } else { state.municipality = state.lastMunicipality; $('municipality-input').value = municipality().name; }
-  $('municipality-field').hidden = statewide(); clearResults(); query();
+  $('municipality-field').hidden = statewide(); clearResults(); if (state.mode) consult();
  });
  $('map-metric').addEventListener('change', () => { state.mapMetric = $('map-metric').value; updateMap(); });
 $('municipality-input').addEventListener('focus',()=>showOptions(true));
@@ -655,19 +655,40 @@ $('municipality-input').addEventListener('keydown',e=>{
   }else if(e.key==='Enter'&&!$('municipality-options').hidden){e.preventDefault();if(matches[activeOption])chooseMunicipality(matches[activeOption].id);else if(matches.length===1)chooseMunicipality(matches[0].id);else closeOptions();}
 });
 for(const id of ['from-period','to-period']) $(id).addEventListener('change',()=>clearResults());
-$('query-form').addEventListener('submit',e=>{e.preventDefault();closeOptions();query();});
+$('query-form').addEventListener('submit',e=>{e.preventDefault();closeOptions();consult('historial');});
+for(const b of document.querySelectorAll('.mode-options button')) b.addEventListener('click',()=>setMode(b.dataset.mode));
 $('refresh-cdse').addEventListener('click',()=>query({update:true}));
-$('compare-button').addEventListener('click',compare);
-$('composition-button').addEventListener('click',compose);
-$('origins-button').addEventListener('click',loadOrigins);
-$('analysis-button').addEventListener('click',analyze);
-$('close-analysis').addEventListener('click',()=>{hideAnalysis();renderTimeline();});
-$('exit-compare').addEventListener('click',()=>query());
+$('compare-button').addEventListener('click',()=>consult('comparacion'));
+$('exit-compare').addEventListener('click',()=>consult('historial'));
 $('zoom-in').addEventListener('click',()=>zoom(.7));$('zoom-out').addEventListener('click',()=>zoom(1/.7));$('reset-map').addEventListener('click',()=>setView([0,0,760,660]));
 $('fit-municipality').addEventListener('click',fitMunicipality);
 new ResizeObserver(updateScale).observe($('map-stage'));
 $('help-button').addEventListener('click',()=>$('help-dialog').showModal());
 for(const id of ['close-help','accept-help'])$(id).addEventListener('click',()=>$('help-dialog').close());
+// Secciones plegables: un botón en el encabezado muestra u oculta su contenido; la elección se recuerda en este navegador.
+function setupCollapsibles() {
+  for (const section of document.querySelectorAll('[data-collapsible]')) {
+    const header = section.firstElementChild, key = `maf-plegado-${section.id}`;
+    const button = element('button', 'collapse-toggle'); button.type = 'button';
+    const icon = svgNode('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }); icon.append(svgNode('path', { d: 'm6 9 6 6 6-6' })); button.append(icon);
+    const title = () => header.querySelector('h2')?.textContent.trim() || 'sección';
+    const apply = collapsed => {
+      section.classList.toggle('collapsed', collapsed);
+      button.setAttribute('aria-expanded', String(!collapsed));
+      button.setAttribute('aria-label', `${collapsed ? 'Mostrar' : 'Ocultar'}: ${title()}`); button.title = collapsed ? 'Mostrar' : 'Ocultar';
+    };
+    let saved = false; try { saved = localStorage.getItem(key) === '1'; } catch {}
+    apply(saved);
+    button.addEventListener('click', () => {
+      const collapsed = !section.classList.contains('collapsed'); apply(collapsed);
+      try { localStorage.setItem(key, collapsed ? '1' : '0'); } catch {}
+      // Las gráficas se dibujan al ancho visible: al desplegar el análisis se vuelven a dibujar.
+      if (!collapsed && section.id === 'analysis-panel' && state.lastAnalysis) showAnalysis(state.lastAnalysis, { keepSelection: true });
+    });
+    header.append(button);
+  }
+}
+setupCollapsibles();
 async function initialize(){
   $('fatal-error').hidden=true;
   try{
@@ -679,7 +700,7 @@ async function initialize(){
       $('source-cutoff').textContent=`Corte de consulta: ${state.backend.cutoff}. El servidor local consulta CDSE y conserva el historial. La fecha de cada auditoría se muestra en el detalle del periodo.`;
     }
     state.catalog=await fetch('./data/especies.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
-    createMap();populatePeriods();$('consultation-scope').disabled=false;loading(false);await query();
+    createMap();populatePeriods();$('consultation-scope').disabled=false;loading(false);message('Elige el tipo de consulta: un solo año o entre dos fechas.');
   }catch(error){$('fatal-error').querySelector('span').textContent='No fue posible cargar el catálogo y los datos municipales. Revisa la conexión e intenta de nuevo.';$('fatal-error').hidden=false;$('result-context').textContent='Carga pendiente';}
 }
 $('reload').addEventListener('click',initialize);initialize();

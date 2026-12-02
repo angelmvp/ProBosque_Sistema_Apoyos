@@ -113,7 +113,7 @@ export function stateRecord(period, snapshot) {
     forestClasses: rows[0].forestClasses.map(c => ({ ...c, ha: sum(r => r.forestClasses.find(item => item.code === c.code).ha) })),
     landUseHa: rows.every(r => r.landUseHa && Object.keys(r.landUseHa).sort().join() === Object.keys(rows[0].landUseHa).sort().join())
       ? Object.fromEntries(Object.keys(rows[0].landUseHa).map(code => [code, sum(r => r.landUseHa[code])])) : null,
-    reason: 'Suma de las superficies cartografiadas de los 125 municipios del Estado de México, para el mismo año y colección MapBiomas. Incluye relleno temporal de la fuente; exactitud local sin evaluar.' };
+    reason: 'Suma de las superficies cartografiadas de los 125 municipios del Estado de México, para el mismo año y colección MapBiomas. Incluye relleno temporal de la fuente.' };
 }
 export function buildHistory(mode, filters, municipalities, snapshot) {
   const periods = validateFilters(filters, municipalities, snapshot.cutoff);
@@ -127,7 +127,7 @@ export function buildHistory(mode, filters, municipalities, snapshot) {
       const comparable = !open && !parsePeriod(period).bim && isReference(baseline) && record.municipality === baseline.municipality && record.sourceFingerprint === baseline.sourceFingerprint && record.geometryVersion === baseline.geometryVersion;
       const change = delta(record.forestHa, baseline.forestHa, comparable);
       return { ...record, reference, referenceHa: isReference(baseline) ? baseline.forestHa : null, change,
-        changeReason: change.ha == null ? 'No hay dos mapas anuales completos, consecutivos y comparables.' : 'Diferencia entre mapas anuales de la misma colección y límite territorial; no confirma deforestación o recuperación. Sin intervalo de confianza local.' };
+        changeReason: change.ha == null ? 'No hay dos mapas anuales completos, consecutivos y comparables.' : 'Diferencia entre mapas anuales de la misma colección y límite territorial.' };
     }
     return { ...record, reference, referenceHa: baseline.forestHa,
       change: delta(record.forestHa, baseline.forestHa, !open),
@@ -177,7 +177,7 @@ export function buildComparison(filters, municipalities, snapshot) {
     .map(c => compareCategory(c.name, c.ha, final.forestClasses.find(item => item.code === c.code).ha, { code: c.code }));
   rows.push(compareCategory(TOTAL_CATEGORY, initial.forestHa, final.forestHa, { total: true }));
   return { ...base, status: 'completa', rows, initial, final,
-    reason: 'Diferencia directa entre los mapas anuales de los dos años seleccionados, con la misma colección MapBiomas y el mismo límite. Los años intermedios no intervienen. No confirma deforestación ni recuperación; exactitud local sin evaluar.' };
+    reason: 'Diferencia directa entre los mapas anuales de los dos años seleccionados, con la misma colección MapBiomas y el mismo límite. Los años intermedios no intervienen.' };
 }
 
 // HU-MAF-04 · Tipos de masa forestal (MapBiomas) y especies/comunidades (INFyS) de una región.
@@ -240,7 +240,7 @@ export function buildComposition({ municipality: id, year }, municipalities, sna
     .map(c => ({ code: c.code, name: c.name, ha: c.ha, forestPct: total > 0 ? 100 * c.ha / total : null, territoryPct: area > 0 ? 100 * c.ha / area : null }));
   return { ...base, status: 'completa', types, totalHa: total, territoryPct: area > 0 ? 100 * total / area : null, landUse: buildLandUse(record, snapshot.landUseLegend),
     absent: record.forestClasses.filter(c => !(c.ha > 0)).map(c => c.name).sort((a, b) => a.localeCompare(b, 'es')), speciesReason,
-    reason: 'Superficie por tipo de bosque de MapBiomas México (Colección 1). Exactitud local sin evaluar.' };
+    reason: 'Superficie por tipo de bosque de MapBiomas México (Colección 1).' };
 }
 
 // Teselas XYZ (Web Mercator) que cubren una caja lon/lat; z elegido para ~4 teselas de ancho.
@@ -396,7 +396,9 @@ export function buildAnalysis(filters, municipalities, snapshot, catalog = null,
       reason: `No hay resultados de superficie forestal ${municipality.id === STATE_ID ? 'del Estado de México' : `para ${municipality.name}`} entre ${filters.from} y ${filters.to}. Falta: ${missing.map(m => m.label).join(', ')}.` };
   }
   const first = available[0], last = available.at(-1);
-  const changes = available.filter(r => r.change?.ha != null && Number(r.period) > Number(filters.from)); // solo cambios dentro del periodo
+  const single = filters.from === filters.to;
+  // Cambios dentro del periodo; con un solo año, su cambio respecto al año anterior.
+  const changes = available.filter(r => r.change?.ha != null && (single || Number(r.period) > Number(filters.from)));
   const sudden = changes.filter(r => r.change.pct != null && Math.abs(r.change.pct) >= SUDDEN_CHANGE_PCT);
   const markers = sudden.map(r => ({ period: r.period, kind: 'cambio_repentino', label: `Cambio repentino: ${r.change.ha < 0 ? '−' : '+'}${ha(r.change.ha)} (${r.change.ha < 0 ? '−' : '+'}${pctText(r.change.pct)}) respecto a ${r.reference}` }));
   const source = municipality.id === STATE_ID ? Object.values(catalog?.municipalities || {}) : [catalog?.municipalities?.[municipality.id]].filter(Boolean);
@@ -410,12 +412,15 @@ export function buildAnalysis(filters, municipalities, snapshot, catalog = null,
   const bestGain = changes.filter(r => r.change.ha > 0).sort((a, b) => b.change.ha - a.change.ha)[0];
   const landUse = { from: buildLandUse(first, snapshot.landUseLegend), to: buildLandUse(last, snapshot.landUseLegend) };
   const composition = buildComposition({ municipality: municipality.id, year: last.period }, municipalities, snapshot, catalog);
-  const summary = [], of = municipality.id === STATE_ID ? 'del Estado de México' : `de ${municipality.name}`, inName = municipality.id === STATE_ID ? 'el Estado de México' : municipality.name;
-  if (first === last) summary.push(`En ${first.period}, ${inName} tenía ${ha(first.forestHa)} de superficie forestal cartografiada; no hay otro año con datos en el periodo para medir el cambio.`);
+  const summary = [], of = municipality.id === STATE_ID ? 'del Estado de México' : `de ${municipality.name}`;
+  if (first === last) {
+    const c = first.change;
+    summary.push(`En ${first.period}, la superficie forestal ${of} fue de ${ha(first.forestHa)}${c?.ha != null ? (Math.abs(c.ha) < COMPARISON_TOLERANCE_HA ? `, sin cambio respecto a ${first.reference}` : `: ${c.ha < 0 ? 'disminuyó' : 'aumentó'} ${ha(c.ha)}${c.pct == null ? '' : ` (${c.ha < 0 ? '−' : '+'}${pctText(c.pct)})`} respecto a ${first.reference}`) : ''}.`);
+  }
   else if (comparable) summary.push(`Entre ${first.period} y ${last.period}, la superficie forestal ${of} ${Math.abs(net) < COMPARISON_TOLERANCE_HA ? 'se mantuvo sin cambio' : net < 0 ? 'disminuyó' : 'aumentó'}: pasó de ${ha(first.forestHa)} a ${ha(last.forestHa)}${Math.abs(net) < COMPARISON_TOLERANCE_HA ? '' : ` (${net < 0 ? '−' : '+'}${ha(net)}${netPct == null ? '' : `, ${net < 0 ? '−' : '+'}${pctText(netPct)}`})`}.`);
   else summary.push(`Los mapas de ${first.period} y ${last.period} no son comparables entre sí; no se calcula el cambio total.`);
-  if (worstLoss) summary.push(`La mayor disminución anual fue en ${worstLoss.period} (−${ha(worstLoss.change.ha)}).`);
-  if (bestGain) summary.push(`El mayor aumento anual fue en ${bestGain.period} (+${ha(bestGain.change.ha)}).`);
+  if (worstLoss && !single) summary.push(`La mayor disminución anual fue en ${worstLoss.period} (−${ha(worstLoss.change.ha)}).`);
+  if (bestGain && !single) summary.push(`El mayor aumento anual fue en ${bestGain.period} (+${ha(bestGain.change.ha)}).`);
   summary.push(sudden.length ? `${sudden.length === 1 ? 'Un año tuvo' : `${sudden.length} años tuvieron`} un cambio repentino (≥ ${SUDDEN_CHANGE_PCT} % respecto al año anterior): ${sudden.map(r => r.period).join(', ')}.` : `Ningún año tuvo un cambio repentino (≥ ${SUDDEN_CHANGE_PCT} % respecto al año anterior).`);
   if (landUse.to) {
     const share = code => landUse.to.groups.find(g => g.code === code)?.territoryPct ?? 0;

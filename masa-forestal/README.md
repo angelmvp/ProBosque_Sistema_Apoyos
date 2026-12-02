@@ -2,13 +2,20 @@
 
 Entrega del Sprint 3: las cinco historias de usuario del módulo (HU-MAF-01 a HU-MAF-05, según `MasaForestal_Modulo_v1.3.xlsx`) por municipio o para todo el Estado de México. La interfaz utiliza únicamente datos reales.
 
-| Historia | Botón | Qué muestra |
-| --- | --- | --- |
-| HU-MAF-01 | **Consultar historial** | Superficie forestal anual 2017–2025, cambio respecto al año anterior, mapa, tabla y línea de tiempo. |
-| HU-MAF-02 | **Hacer comparación entre fechas** | Comparación directa entre los años «Desde» y «Hasta» por tipo de bosque, con dos mapas (uno por año). |
-| HU-MAF-04 | **Consultar tipos de masa forestal y especies** | Tipos de bosque, uso de suelo del territorio, especies del INFyS y mapa de ubicación de cada uso (MapBiomas). |
-| HU-MAF-03 | **Consultar origen de los cambios** | Pérdida y ganancia de bosque con origen probable según las transiciones de MapBiomas y registros opcionales de incidentes. |
-| HU-MAF-05 | **Ver análisis en gráficas y texto** | Resumen textual, gráficas de evolución, cambio anual, uso de suelo y origen, con eventos marcados en la línea de tiempo. |
+**Cómo consultar:** elige el territorio (un municipio o todo el estado) y después el **tipo de consulta**:
+
+- **Un solo año:** el botón **Consultar historial** muestra la superficie forestal del año y su cambio respecto al anterior.
+- **Entre dos fechas:** **Consultar historial** muestra todos los años del periodo, y **Hacer comparación entre fechas** compara directamente los dos años, con los mapas de solo esas dos fechas.
+
+Los dos botones muestran además los tipos de masa forestal, el uso de suelo con su ubicación en el mapa (MapBiomas), las especies del INFyS, el origen probable de los cambios y el análisis en gráficas y texto, con eventos marcados en la línea de tiempo.
+
+| Historia | Dónde aparece |
+| --- | --- |
+| HU-MAF-01 | Tabla, mapa y línea de tiempo del historial. |
+| HU-MAF-02 | Comparación entre fechas y sus dos mapas. |
+| HU-MAF-03 | Sección «Origen de los cambios» (con un solo año, respecto al año anterior). |
+| HU-MAF-04 | Sección «Tipos de masa forestal y especies» y mapa de uso de suelo. |
+| HU-MAF-05 | Panel de análisis en gráficas y texto. |
 
 El cálculo de biomasa y CO2 (MAF-N-02) se pospuso por decisión del equipo. Los orígenes se presentan como probables; no están confirmados en campo.
 
