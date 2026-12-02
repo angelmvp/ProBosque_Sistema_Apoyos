@@ -39,6 +39,16 @@ export function createApiClient({ fetcher = fetch, wait = delay, interval = 1000
   };
   return {
     status: () => request('estado'),
+    origins: async (params, signal) => {
+      const result = await request(`origenes?${new URLSearchParams(params)}`, { signal });
+      if (!Array.isArray(result?.transitions?.items) || result.transitions.municipality !== params.municipality) throw new ServiceError('El servidor devolvió transiciones incompletas.', 'respuesta_invalida');
+      return result;
+    },
+    landUseTiles: async (municipality, year, signal) => {
+      const result = await request(`uso-suelo?${new URLSearchParams({ municipality, year })}`, { signal });
+      if (!/^https:\/\/earthengine\.googleapis\.com\/v1\/projects\/mapbiomas\/maps\/[A-Za-z0-9_-]+\/tiles\/\{z\}\/\{x\}\/\{y\}$/.test(result.tiles || '')) throw new ServiceError('El servidor devolvió un mapa no reconocido.', 'respuesta_invalida');
+      return result;
+    },
     history,
     async update(params, { signal, onProgress = () => {} } = {}) {
       let job = await request('consultas', { signal, body: params });

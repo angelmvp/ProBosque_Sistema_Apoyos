@@ -75,6 +75,7 @@ def validate_statistics(data, labels, territory, collection, *, municipality=MUN
                         'mappedCoveragePct': 100 * (total - missing) / total,
                         'referenceAreaHa': total, 'forestClasses': [
                             {'code': code, 'name': names[code], 'ha': areas[code]} for code in sorted(FOREST)],
+                        'landUseHa': {str(code): areas[code] for code in sorted(LEAVES)},
                         'status': 'cartografia_publica' if missing == 0 else 'cartografia_parcial',
                         'source': SOURCE, 'sourceUrl': SOURCE_URL,
                         'sourceLabel': 'MapBiomas México · Colección 1',
@@ -85,6 +86,18 @@ def validate_statistics(data, labels, territory, collection, *, municipality=MUN
     if len(records) != len(YEARS) or {int(row['period']) for row in records} != YEARS:
         raise ValueError('Serie anual incompleta o con años duplicados.')
     return sorted(records, key=lambda row: row['period']), max(errors)
+
+
+def land_use_legend(labels):
+    """Clases de cobertura y uso de suelo (nivel 2) con su grupo de nivel 1, en el orden de la leyenda."""
+    legend = []
+    for group in labels:
+        for item in group.get('children') or [group]:
+            legend.append({'code': item['pixelValue'], 'name': item['name']['es-ES'], 'color': item['color'],
+                           'group': group['pixelValue'], 'groupName': group['name']['es-ES'], 'groupColor': group['color']})
+    if {item['code'] for item in legend} != LEAVES:
+        raise ValueError('Leyenda de uso de suelo incompleta.')
+    return legend
 
 
 def load_reference(directory):

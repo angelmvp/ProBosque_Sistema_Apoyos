@@ -10,6 +10,8 @@ from urllib.parse import parse_qs, unquote, urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from server.service import APIError, ForestService, encode
+from server.land_use_tiles import LandUseTiles, TileError
+from server.change_origins import ChangeOrigins, OriginError
 
 
 class LocalServer(ThreadingHTTPServer):
@@ -18,6 +20,8 @@ class LocalServer(ThreadingHTTPServer):
 
     def __init__(self, address, service, static):
         self.service = service
+        self.tiles = LandUseTiles(ROOT / 'data/mapbiomas-edomex/manifest.json')
+        self.origins = ChangeOrigins(ROOT)
         self.static = Path(static).resolve()
         super().__init__(address, Handler)
 
@@ -41,7 +45,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('Referrer-Policy', 'no-referrer')
-        self.send_header('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
+        self.send_header('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://earthengine.googleapis.com; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
         self.end_headers()
         if self.command != 'HEAD':
             try:
@@ -77,6 +81,24 @@ class Handler(BaseHTTPRequestHandler):
                 if any(len(v) != 1 for v in query.values()):
                     raise APIError(422, 'parametro_duplicado', 'Cada filtro debe aparecer una sola vez.')
                 return self.json_response(200, service.history({key: values[0] for key, values in query.items()}))
+            if path == '/api/origenes':
+                query = parse_qs(parsed.query, keep_blank_values=True)
+                if set(query) != {'municipality', 'from', 'to'} or any(len(v) != 1 for v in query.values()):
+                    raise APIError(422, 'parametros_invalidos', 'Indica municipality, from y to una sola vez.')
+                try:
+                    result = self.server.origins.origins(query['municipality'][0], query['from'][0], query['to'][0])
+                except OriginError as exc:
+                    raise APIError(exc.status, exc.code, exc.message) from None
+                return self.json_response(200, result)
+            if path == '/api/uso-suelo':
+                query = parse_qs(parsed.query, keep_blank_values=True)
+                if set(query) != {'municipality', 'year'} or any(len(v) != 1 for v in query.values()):
+                    raise APIError(422, 'parametros_invalidos', 'Indica municipality y year una sola vez.')
+                try:
+                    result = self.server.tiles.template(query['municipality'][0], query['year'][0])
+                except TileError as exc:
+                    raise APIError(exc.status, exc.code, exc.message) from None
+                return self.json_response(200, {k: v for k, v in result.items() if k != 'fetchedAt'})
             if path.startswith('/api/trabajos/'):
                 return self.json_response(200, service.public_job(path.removeprefix('/api/trabajos/')))
             if path == '/runtime.js':
@@ -85,7 +107,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise APIError(404, 'ruta_inexistente', 'No existe ese recurso de la API.')
             relative = 'index.html' if path == '/' else path.lstrip('/')
             # Explicit public asset list. No directory listings, symlinks, dotenv or databases.
-            allowed = {'index.html', 'styles.css', 'app.js', 'domain.js', 'api-client.js', 'data/municipios.json', 'data/piloto.json'}
+            allowed = {'index.html', 'styles.css', 'app.js', 'domain.js', 'api-client.js', 'charts.js', 'data/municipios.json', 'data/piloto.json', 'data/especies.json'}
             candidate = self.server.static / relative
             if relative not in allowed or candidate.is_symlink() or not candidate.is_file() or not candidate.resolve().is_relative_to(self.server.static):
                 raise APIError(404, 'archivo_no_encontrado', 'No existe ese archivo público.')

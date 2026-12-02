@@ -1,6 +1,22 @@
-# Masa forestal · Historial municipal
+# Masa forestal · Módulo de análisis
 
-Entrega de avance de HU-MAF-01: consulta anual de superficie forestal y cambios por municipio o para todo el Estado de México. Incluye búsqueda municipal, mapa interactivo, tabla de superficies, línea de tiempo y fuentes. La interfaz utiliza únicamente datos reales.
+Entrega del Sprint 3: las cinco historias de usuario del módulo (HU-MAF-01 a HU-MAF-05, según `MasaForestal_Modulo_v1.3.xlsx`) por municipio o para todo el Estado de México. La interfaz utiliza únicamente datos reales.
+
+| Historia | Botón | Qué muestra |
+| --- | --- | --- |
+| HU-MAF-01 | **Consultar historial** | Superficie forestal anual 2017–2025, cambio respecto al año anterior, mapa, tabla y línea de tiempo. |
+| HU-MAF-02 | **Hacer comparación entre fechas** | Comparación directa entre los años «Desde» y «Hasta» por tipo de bosque, con dos mapas (uno por año). |
+| HU-MAF-04 | **Consultar tipos de masa forestal y especies** | Tipos de bosque, uso de suelo del territorio, especies del INFyS y mapa de ubicación de cada uso (MapBiomas). |
+| HU-MAF-03 | **Consultar origen de los cambios** | Pérdida y ganancia de bosque con origen probable según las transiciones de MapBiomas y registros opcionales de incidentes. |
+| HU-MAF-05 | **Ver análisis en gráficas y texto** | Resumen textual, gráficas de evolución, cambio anual, uso de suelo y origen, con eventos marcados en la línea de tiempo. |
+
+El cálculo de biomasa y CO2 (MAF-N-02) se pospuso por decisión del equipo. Los orígenes se presentan como probables; no están confirmados en campo.
+
+**Conexión a internet:** el mapa de ubicación de cada uso de suelo y las transiciones del origen de los cambios se consultan a la API pública de MapBiomas México desde el servidor local (no requiere cuenta). Las transiciones consultadas se guardan en `data/servidor/transiciones/` y después funcionan sin conexión. Sin internet, el mapa muestra franjas proporcionales y la consulta de origen informa el error; el resto funciona con los datos incluidos.
+
+**Registros de incidentes (opcional):** copia `data/origenes/plantilla-registros.csv` como `data/origenes/registros.csv` y agrega filas `municipio_cvegeo,anio,origen,superficie_ha,fuente,observaciones`. Orígenes válidos: `incendio`, `tala`, `plaga`, `cambio_uso_agropecuario`, `urbanizacion`, `infraestructura`, `reforestacion`, `regeneracion_natural`, `fenomeno_natural`, `otro`.
+
+**Especies:** `web/prototipo/dist/data/especies.json` contiene las comunidades vegetales y las especies registradas en sitios del INFyS 2015–2020 (CONAFOR). Se regenera con `scripts/preparar_especies.py --infys RUTA\INFyS_2015_2020_Mexico.xlsx` (libro descargable en https://idefor.cnf.gob.mx/documents/1078).
 
 Selecciona **Consultar → Todo el Estado de México** para sumar el historial de los 125 municipios. Cada cambio compara el total con el año anterior; si falta un municipio o las fuentes no son compatibles, no se publica un total parcial. La serie disponible comprende 2017–2025.
 
@@ -15,7 +31,7 @@ Requisitos: Git y Python **3.12** de [python.org](https://www.python.org/downloa
 Clona la rama y entra al módulo:
 
 ```powershell
-git clone --branch masa-forestal-sprint1 --single-branch https://github.com/angelmvp/ProBosque_Sistema_Apoyos.git
+git clone --branch masa-forestal-sprint3 --single-branch https://github.com/angelmvp/ProBosque_Sistema_Apoyos.git
 cd ProBosque_Sistema_Apoyos
 cd masa-forestal
 py -3.12 -m venv .venv
@@ -32,7 +48,7 @@ Abre **http://127.0.0.1:4173/**. Mantén la terminal abierta y detén el servido
 
 También puedes ejecutar `./iniciar-web.ps1` después de crear el entorno. Si PowerShell bloquea el script, utiliza el comando directo de Python anterior; no necesitas cambiar la política de ejecución.
 
-Si ya tienes una copia de este repositorio, con los cambios locales guardados, entra a su carpeta y ejecuta `git fetch origin`, `git switch masa-forestal-sprint1` y `git pull --ff-only origin masa-forestal-sprint1`; luego entra a `masa-forestal` y sigue la instalación del entorno.
+Si ya tienes una copia de este repositorio, con los cambios locales guardados, entra a su carpeta y ejecuta `git fetch origin`, `git switch masa-forestal-sprint3` y `git pull --ff-only origin masa-forestal-sprint3`; luego entra a `masa-forestal` y sigue la instalación del entorno.
 
 ## Credenciales CDSE (opcional para consultar el historial)
 
@@ -66,6 +82,8 @@ Para CDSE, crea `.env` a partir de `.env.example` y completa sus valores localme
 - **Cambios:** diferencias entre superficies cartografiadas de años consecutivos. No equivalen por sí solas a una medición validada de deforestación o recuperación.
 - **Mapa:** límites municipales INEGI de diciembre de 2025, simplificados para visualización. El color muestra el cambio anual o la proporción forestal de cada municipio, no píxeles clasificados de bosque. El límite territorial de MapBiomas puede diferir del límite INEGI.
 - **Sentinel:** revisión de catálogo y calidad SCL mediante CDSE para los 125 municipios, en años completos desde 2017. No produce las hectáreas mostradas. El clasificador forestal propio permanece sin validación suficiente; las cifras conservan su atribución MapBiomas.
+- **Uso de suelo, ubicación y transiciones:** clases de cobertura y uso de suelo de MapBiomas (17 clases) para el territorio, mapa anual de ubicación recortado al límite INEGI y transiciones entre clases para el origen probable de los cambios.
+- **Especies:** sitios de muestreo del INFyS 2015–2019; indican presencia registrada, no superficie. Los registros solo a nivel de género se señalan y los no identificados se excluyen.
 - **Integridad:** se verifican origen, unidades, clases, sumas, municipios y huellas SHA-256. Esta comprobación técnica no certifica exactitud forestal local. No edites ni reformatees los archivos de datos incluidos; sus bytes se conservan mediante `.gitattributes`.
 
 Fuentes: [Proyecto MapBiomas México](https://mexico.mapbiomas.org/) (Colección 1, CC-BY), [Marco Geoestadístico de INEGI](https://www.inegi.org.mx/temas/mg/) y [Sentinel-2 L2A de CDSE](https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/S2L2A.html). Se conservan procedencia, fechas de consulta y manifiestos junto a los datos. Los resultados del piloto incluidos son diagnósticos históricos, no una clasificación forestal validada.
@@ -89,8 +107,8 @@ Node.js solo se necesita para esas pruebas. El funcionamiento de la página usa 
 ## Archivos del módulo
 
 - `web/prototipo/dist/`: interfaz y copia pública de datos.
-- `server/`: API local, cartografía, trabajos, caché y control de solicitudes.
-- `scripts/`: cliente CDSE y cálculo de calidad temporal requeridos por el servidor.
+- `server/`: API local, cartografía, trabajos, caché, control de solicitudes, mapa de uso de suelo (`land_use_tiles.py`) y transiciones e incidentes (`change_origins.py`).
+- `scripts/`: cliente CDSE, cálculo de calidad temporal y preparación de especies (`preparar_especies.py`).
 - `config/`: metodología y límites operativos.
 - `data/`: fuentes públicas y diagnósticos históricos necesarios para el arranque y las comprobaciones.
 - `tests/`: pruebas de la aplicación incluida.

@@ -111,6 +111,8 @@ export function stateRecord(period, snapshot) {
     geometryVersion: `Suma de 125 municipios · ${rows[0].geometryVersion}`,
     sourceUpdatedAt: rows.map(r => r.sourceUpdatedAt).sort()[0], status: 'cartografia_publica',
     forestClasses: rows[0].forestClasses.map(c => ({ ...c, ha: sum(r => r.forestClasses.find(item => item.code === c.code).ha) })),
+    landUseHa: rows.every(r => r.landUseHa && Object.keys(r.landUseHa).sort().join() === Object.keys(rows[0].landUseHa).sort().join())
+      ? Object.fromEntries(Object.keys(rows[0].landUseHa).map(code => [code, sum(r => r.landUseHa[code])])) : null,
     reason: 'Suma de las superficies cartografiadas de los 125 municipios del Estado de México, para el mismo año y colección MapBiomas. Incluye relleno temporal de la fuente; exactitud local sin evaluar.' };
 }
 export function buildHistory(mode, filters, municipalities, snapshot) {
@@ -131,4 +133,304 @@ export function buildHistory(mode, filters, municipalities, snapshot) {
       change: delta(record.forestHa, baseline.forestHa, !open),
       changeReason: open ? 'Periodo en curso: no se compara con periodos completos.' : record.forestHa == null || baseline.forestHa == null ? 'Falta una estimación del periodo actual o del inmediatamente anterior.' : baseline.forestHa === 0 ? 'Porcentaje no calculable: base cero.' : 'Comparación con el periodo inmediatamente anterior.' };
   });
+}
+
+// HU-MAF-02 · Comparación directa entre dos años (sin usar los años intermedios).
+export const COMPARISON_TOLERANCE_HA = 0.005; // menor que la precisión mostrada (0.01 ha)
+const TOTAL_CATEGORY = 'Total forestal';
+const usableForComparison = record => isReference(record) && record.status === 'cartografia_publica'
+  && Number.isFinite(record.forestHa) && record.forestHa >= 0 && Array.isArray(record.forestClasses) && record.forestClasses.length > 0;
+export function compareCategory(name, initialHa, finalHa, extra = {}) {
+  let ha = finalHa - initialHa;
+  if (Math.abs(ha) < COMPARISON_TOLERANCE_HA) ha = 0;
+  const pct = ha === 0 ? 0 : initialHa > 0 ? 100 * ha / initialHa : null;
+  return { name, initialHa, finalHa, ha, pct, trend: ha > 0 ? 'aumento' : ha < 0 ? 'disminucion' : 'sin_cambio', ...extra };
+}
+function missingReason(period, record, cutoff) {
+  if (isOpen(period, cutoff)) return `${period} (año en curso)`;
+  if (record?.status === 'cartografia_parcial') return `${period} (cartografía incompleta)`;
+  return `${period} (sin cartografía disponible)`;
+}
+export function buildComparison(filters, municipalities, snapshot) {
+  if (filters.frequency !== 'anual') throw new Error('La comparación entre fechas es anual.');
+  validateFilters(filters, municipalities, snapshot.cutoff);
+  if (periodIndex(filters.from) >= periodIndex(filters.to)) throw new Error('Para comparar, selecciona dos años distintos: el año inicial debe ser anterior al final.');
+  const municipality = filters.municipality === STATE_ID ? STATE : municipalities.find(m => m.id === filters.municipality);
+  const initial = getRecord('real', municipality, filters.from, snapshot);
+  const final = getRecord('real', municipality, filters.to, snapshot);
+  const base = { municipality: municipality.id, name: municipality.name, from: filters.from, to: filters.to, rows: [], missing: [] };
+  const missing = [[filters.from, initial], [filters.to, final]]
+    .filter(([period, record]) => isOpen(period, snapshot.cutoff) || !usableForComparison(record));
+  if (missing.length) {
+    const detail = missing.map(([period, record]) => missingReason(period, record, snapshot.cutoff)).join(' y ');
+    return { ...base, status: 'incompleta', missing: missing.map(([period]) => period),
+      reason: `Falta información utilizable para ${detail}. No se presenta una comparación incompleta.` };
+  }
+  const codes = record => record.forestClasses.map(c => c.code).sort((a, b) => a - b).join(',');
+  if (initial.municipality !== final.municipality || initial.sourceFingerprint !== final.sourceFingerprint
+      || initial.geometryVersion !== final.geometryVersion || codes(initial) !== codes(final)) {
+    return { ...base, status: 'no_comparable',
+      reason: 'Los mapas de ambos años no usan la misma fuente, límite territorial o clases; no se comparan.' };
+  }
+  const rows = [...initial.forestClasses]
+    .sort((a, b) => b.ha - a.ha || a.name.localeCompare(b.name, 'es'))
+    .map(c => compareCategory(c.name, c.ha, final.forestClasses.find(item => item.code === c.code).ha, { code: c.code }));
+  rows.push(compareCategory(TOTAL_CATEGORY, initial.forestHa, final.forestHa, { total: true }));
+  return { ...base, status: 'completa', rows, initial, final,
+    reason: 'Diferencia directa entre los mapas anuales de los dos años seleccionados, con la misma colección MapBiomas y el mismo límite. Los años intermedios no intervienen. No confirma deforestación ni recuperación; exactitud local sin evaluar.' };
+}
+
+// HU-MAF-04 · Tipos de masa forestal (MapBiomas) y especies/comunidades (INFyS) de una región.
+const UNKNOWN_TAXON = /^zz\b|desconocid|no identificad|indetermin/i;
+export function taxonRank(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length || UNKNOWN_TAXON.test(name)) return 'desconocido';
+  return parts.length < 2 || /^(sp|spp)\.?$/i.test(parts[1]) ? 'genero' : 'especie';
+}
+function compositionSources(id, catalog) {
+  const all = catalog?.municipalities || {};
+  const entries = id === STATE_ID ? Object.values(all) : all[id] ? [all[id]] : [];
+  const communities = new Map(), species = new Map(), years = new Set();
+  let sites = 0, unidentifiedTrees = 0;
+  for (const entry of entries) {
+    sites += entry.sites || 0; for (const y of entry.years || []) years.add(y);
+    for (const c of entry.communities || []) { const item = communities.get(c.code) || { ...c, sites: 0 }; item.sites += c.sites; communities.set(c.code, item); }
+    for (const s of entry.species || []) {
+      const rank = taxonRank(s.name);
+      if (rank === 'desconocido') { unidentifiedTrees += s.trees; continue; }
+      const item = species.get(s.name) || { ...s, rank, trees: 0, sites: 0 }; item.trees += s.trees; item.sites += s.sites; species.set(s.name, item);
+    }
+  }
+  const order = (a, b) => (b.trees ?? b.sites) - (a.trees ?? a.sites) || a.name.localeCompare(b.name, 'es');
+  const ranked = (a, b) => (a.rank === b.rank ? 0 : a.rank === 'especie' ? -1 : 1) || order(a, b);
+  return { sites, years: [...years].sort(), communities: [...communities.values()].sort(order), species: [...species.values()].sort(ranked), unidentifiedTrees };
+}
+export function buildLandUse(record, legend) {
+  if (!record?.landUseHa || !Array.isArray(legend) || !legend.length || !(record.referenceAreaHa > 0)) return null;
+  if (legend.some(item => !Number.isFinite(record.landUseHa[String(item.code)]))) return null;
+  const area = record.referenceAreaHa, groups = new Map();
+  for (const item of legend) {
+    const ha = record.landUseHa[String(item.code)];
+    const group = groups.get(item.group) || { code: item.group, name: item.groupName, color: item.groupColor, ha: 0, classes: [] };
+    group.ha += ha;
+    if (ha > 0) group.classes.push({ code: item.code, name: item.name, color: item.color, ha, territoryPct: 100 * ha / area });
+    groups.set(item.group, group);
+  }
+  const rows = [...groups.values()].filter(g => g.ha > 0).map(g => ({ ...g, territoryPct: 100 * g.ha / area, classes: g.classes.sort((a, b) => b.ha - a.ha) }))
+    .sort((a, b) => b.ha - a.ha);
+  return { areaHa: area, groups: rows, totalHa: rows.reduce((n, g) => n + g.ha, 0) };
+}
+export function buildComposition({ municipality: id, year }, municipalities, snapshot, catalog) {
+  if (!availablePeriods('anual', snapshot.cutoff).includes(year)) throw new Error('Selecciona un año entre 2017 y la fecha de corte.');
+  const municipality = id === STATE_ID ? STATE : municipalities.find(m => m.id === id);
+  if (!municipality) throw new Error('Selecciona un municipio del catálogo o todo el estado.');
+  const record = getRecord('real', municipality, year, snapshot);
+  const sources = compositionSources(municipality.id, catalog);
+  const base = { municipality: municipality.id, name: municipality.name, year, record, ...sources, types: [], absent: [], totalHa: null, landUse: null,
+    catalogLoaded: Boolean(catalog?.municipalities), speciesLoaded: Boolean(catalog?.speciesSource?.loaded) };
+  const speciesReason = !base.catalogLoaded ? 'No se pudo cargar la información de inventario forestal.'
+    : !base.speciesLoaded ? 'Las imágenes satelitales de 30 m no permiten identificar especies y todavía no se ha cargado la tabla de arbolado del INFyS. Se muestran solo los datos que sí pueden identificarse.'
+    : sources.species.length ? '' : `No hay registros de arbolado del INFyS en ${municipality.name}. Se muestran solo los datos que sí pueden identificarse.`;
+  if (isOpen(year, snapshot.cutoff) || !usableForComparison(record)) {
+    return { ...base, status: 'sin_clasificacion', speciesReason,
+      reason: `No hay clasificación forestal disponible para ${municipality.name} en ${year}${isOpen(year, snapshot.cutoff) ? ' (año en curso)' : ''}.` };
+  }
+  const total = record.forestHa, area = record.referenceAreaHa;
+  const types = record.forestClasses.filter(c => c.ha > 0).sort((a, b) => b.ha - a.ha || a.name.localeCompare(b.name, 'es'))
+    .map(c => ({ code: c.code, name: c.name, ha: c.ha, forestPct: total > 0 ? 100 * c.ha / total : null, territoryPct: area > 0 ? 100 * c.ha / area : null }));
+  return { ...base, status: 'completa', types, totalHa: total, territoryPct: area > 0 ? 100 * total / area : null, landUse: buildLandUse(record, snapshot.landUseLegend),
+    absent: record.forestClasses.filter(c => !(c.ha > 0)).map(c => c.name).sort((a, b) => a.localeCompare(b, 'es')), speciesReason,
+    reason: 'Superficie por tipo de bosque de MapBiomas México (Colección 1). Exactitud local sin evaluar.' };
+}
+
+// Teselas XYZ (Web Mercator) que cubren una caja lon/lat; z elegido para ~4 teselas de ancho.
+export function tilesForBounds([west, south, east, north], { across = 4, minZoom = 9, maxZoom = 13, maxTiles = 64 } = {}) {
+  const lonToX = (lon, n) => Math.floor((lon + 180) / 360 * n);
+  const latToY = (lat, n) => { const r = lat * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n); };
+  const tileLat = (y, n) => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n))) * 180 / Math.PI;
+  let z = Math.max(minZoom, Math.min(maxZoom, Math.round(Math.log2(360 * across / Math.max(east - west, 1e-6)))));
+  for (; z >= minZoom; z--) {
+    const n = 2 ** z, x0 = lonToX(west, n), x1 = lonToX(east, n), y0 = latToY(north, n), y1 = latToY(south, n);
+    if ((x1 - x0 + 1) * (y1 - y0 + 1) > maxTiles && z > minZoom) continue;
+    const tiles = [];
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++)
+      tiles.push({ z, x, y, west: x / n * 360 - 180, east: (x + 1) / n * 360 - 180, north: tileLat(y, n), south: tileLat(y + 1, n) });
+    return tiles;
+  }
+  return [];
+}
+
+// Franjas horizontales cuya área dentro del polígono es proporcional a cada uso de suelo.
+// Representan proporciones, no la ubicación real de cada uso.
+export function parsePathRings(d) {
+  return String(d).split(/Z/i).map(part => [...part.matchAll(/[ML]\s*(-?[\d.]+)[ ,](-?[\d.]+)/gi)].map(m => [Number(m[1]), Number(m[2])])).filter(r => r.length >= 3);
+}
+function widthAt(rings, y) {
+  const xs = [];
+  for (const ring of rings) for (let i = 0; i < ring.length; i++) {
+    const [x1, y1] = ring[i], [x2, y2] = ring[(i + 1) % ring.length];
+    if ((y1 <= y) !== (y2 <= y)) xs.push(x1 + (y - y1) * (x2 - x1) / (y2 - y1));
+  }
+  xs.sort((a, b) => a - b);
+  let width = 0; for (let i = 0; i + 1 < xs.length; i += 2) width += xs[i + 1] - xs[i];
+  return width;
+}
+export function landUseBands(rings, parts, steps = 600) {
+  const ys = rings.flat().map(p => p[1]); const top = Math.min(...ys), bottom = Math.max(...ys);
+  const total = parts.reduce((n, p) => n + p.ha, 0);
+  if (!(bottom > top) || !(total > 0)) return [];
+  const dy = (bottom - top) / steps, cumulative = [0];
+  for (let i = 0; i < steps; i++) cumulative.push(cumulative[i] + widthAt(rings, top + (i + .5) * dy) * dy);
+  const area = cumulative[steps]; if (!(area > 0)) return [];
+  const yAt = fraction => {
+    const target = fraction * area;
+    let i = cumulative.findIndex(v => v >= target); if (i <= 0) return top;
+    const prev = cumulative[i - 1], span = cumulative[i] - prev;
+    return top + (i - 1 + (span > 0 ? (target - prev) / span : 0)) * dy;
+  };
+  let share = 0;
+  return parts.filter(p => p.ha > 0).map(p => { const y0 = yAt(share / total); share += p.ha; return { ...p, share: p.ha / total, y0, y1: share >= total ? bottom : yAt(share / total) }; });
+}
+
+// HU-MAF-03 · Origen probable de los cambios a partir de transiciones de cobertura (MapBiomas)
+// y, si existen, registros de incidentes. Las reglas son explícitas; nada se presenta como confirmado.
+export const FOREST_CODES = [88, 89, 3, 5];
+const ORIGIN_RULES = {
+  perdida: [
+    { key: 'agricola', codes: [19, 36, 21], label: 'Expansión agrícola', status: 'probable', detail: 'El bosque pasó a cultivos o a mosaico agropecuario.' },
+    { key: 'pastizal', codes: [15], label: 'Conversión a pastizal (ganadería)', status: 'probable', detail: 'El bosque pasó a pastizal cultivado o inducido.' },
+    { key: 'plantacion', codes: [9], label: 'Sustitución por plantación forestal', status: 'probable', detail: 'El bosque pasó a plantación forestal.' },
+    { key: 'urbano', codes: [24], label: 'Urbanización e infraestructura', status: 'probable', detail: 'El bosque pasó a área urbana o construida.' },
+    { key: 'agua', codes: [33, 34], label: 'Inundación o cuerpo de agua', status: 'probable', detail: 'El bosque pasó a río, lago o cuerpo de agua.' },
+    { key: 'sin_vegetacion', codes: [25], label: 'Pérdida de vegetación sin uso definido', status: 'requiere_revision', detail: 'El bosque pasó a área sin vegetación; el uso posterior no indica la causa.',
+      possible: ['incendio', 'tala', 'fenomeno_natural', 'infraestructura'] },
+    { key: 'degradacion', codes: [66, 45, 11], label: 'Degradación a vegetación no forestal', status: 'requiere_revision', detail: 'El bosque pasó a matorral, pastizal natural o vegetación inundable.',
+      possible: ['incendio', 'tala', 'plaga', 'fenomeno_natural'] },
+    { key: 'no_observado', codes: [27], label: 'Sin observación en el año final', status: 'no_determinado', detail: 'MapBiomas no tiene observación de esas áreas.' },
+  ],
+  ganancia: [
+    { key: 'recuperacion_agropecuaria', codes: [19, 36, 21, 15], label: 'Recuperación en terrenos agropecuarios', status: 'probable', detail: 'Cultivos o pastizales que pasaron a bosque (abandono de parcelas o reforestación).' },
+    { key: 'regeneracion', codes: [66, 45, 11], label: 'Sucesión o regeneración natural', status: 'probable', detail: 'Matorral, pastizal natural o vegetación inundable que pasó a bosque.' },
+    { key: 'plantacion_a_bosque', codes: [9], label: 'Plantación que pasó a bosque', status: 'requiere_revision', detail: 'Puede ser maduración de la plantación o una diferencia de clasificación.', possible: ['reforestacion', 'otro'] },
+    { key: 'revegetacion', codes: [24, 25, 33, 34], label: 'Revegetación de áreas sin vegetación, construidas o con agua', status: 'requiere_revision', detail: 'Cambio poco común; puede ser revegetación real o una diferencia de clasificación.', possible: ['reforestacion', 'regeneracion_natural', 'otro'] },
+    { key: 'no_observado', codes: [27], label: 'Sin observación en el año inicial', status: 'no_determinado', detail: 'MapBiomas no tenía observación de esas áreas.' },
+  ],
+};
+export const INCIDENT_LABELS = { incendio: 'Incendio', tala: 'Tala', plaga: 'Plaga o enfermedad', cambio_uso_agropecuario: 'Cambio de uso agropecuario', urbanizacion: 'Urbanización',
+  infraestructura: 'Infraestructura', reforestacion: 'Reforestación', regeneracion_natural: 'Regeneración natural', fenomeno_natural: 'Fenómeno natural', otro: 'Otro' };
+const INCIDENT_MATCH = { incendio: ['sin_vegetacion', 'degradacion'], tala: ['degradacion', 'sin_vegetacion', 'agricola', 'pastizal'], plaga: ['degradacion'],
+  cambio_uso_agropecuario: ['agricola', 'pastizal'], urbanizacion: ['urbano'], infraestructura: ['urbano', 'sin_vegetacion'],
+  reforestacion: ['recuperacion_agropecuaria', 'plantacion_a_bosque', 'revegetacion'], regeneracion_natural: ['regeneracion', 'recuperacion_agropecuaria', 'revegetacion'],
+  fenomeno_natural: ['degradacion', 'sin_vegetacion', 'agua'], otro: [] };
+export const UNEXPLAINED_TOLERANCE_HA = 0.5;
+
+export function buildOrigins({ municipality: id, from, to }, municipalities, snapshot, payload) {
+  const municipality = id === STATE_ID ? STATE : municipalities.find(m => m.id === id);
+  if (!municipality) throw new Error('Selecciona un municipio del catálogo o todo el estado.');
+  if (!(Number(from) < Number(to))) throw new Error('Para consultar el origen, el año inicial debe ser anterior al final.');
+  const names = Object.fromEntries((snapshot.landUseLegend || []).map(c => [c.code, c.name]));
+  const forest = new Set(FOREST_CODES);
+  const items = payload?.transitions?.items || [];
+  const rows = { perdida: [], ganancia: [] };
+  for (const kind of ['perdida', 'ganancia']) for (const rule of ORIGIN_RULES[kind]) {
+    const matched = items.filter(t => kind === 'perdida' ? forest.has(t.from) && rule.codes.includes(t.to) : rule.codes.includes(t.from) && forest.has(t.to));
+    const ha = matched.reduce((n, t) => n + t.ha, 0);
+    if (ha > 0) rows[kind].push({ kind, key: rule.key, label: rule.label, detail: rule.detail, status: rule.status, ha, possible: rule.possible || [], registered: [],
+      transitions: matched.map(t => ({ ...t, fromName: names[t.from] || String(t.from), toName: names[t.to] || String(t.to) })).sort((a, b) => b.ha - a.ha) });
+  }
+  const loss = rows.perdida.reduce((n, r) => n + r.ha, 0), gain = rows.ganancia.reduce((n, r) => n + r.ha, 0);
+  for (const kind of ['perdida', 'ganancia']) { const total = kind === 'perdida' ? loss : gain; for (const r of rows[kind]) r.pct = total > 0 ? 100 * r.ha / total : null; rows[kind].sort((a, b) => b.ha - a.ha); }
+  // Registros de incidentes: confirman una causa posible o advierten una contradicción.
+  const incidents = (payload?.incidents?.rows || []).map(incident => {
+    const candidates = INCIDENT_MATCH[incident.origin] || [];
+    const matches = [...rows.perdida, ...rows.ganancia].filter(r => candidates.includes(r.key));
+    for (const r of matches) r.registered.push(incident);
+    return { ...incident, label: INCIDENT_LABELS[incident.origin] || incident.origin, matches: matches.map(r => r.label),
+      agreement: incident.origin === 'otro' ? 'sin_comparar' : matches.length ? 'coincide' : 'contradice' };
+  });
+  for (const r of [...rows.perdida, ...rows.ganancia]) {
+    const origins = [...new Set(r.registered.map(i => i.origin))];
+    if (r.status === 'requiere_revision' && origins.length === 1 && r.possible.includes(origins[0])) {
+      r.status = 'probable'; r.label = `${r.label}: ${INCIDENT_LABELS[origins[0]].toLowerCase()} registrado`;
+    } else if (origins.length > 1) r.status = 'requiere_revision';
+    r.possibleLabels = r.possible.map(p => INCIDENT_LABELS[p]);
+  }
+  const initial = getRecord('real', municipality, String(from), snapshot), final = getRecord('real', municipality, String(to), snapshot);
+  const statsNet = isReference(initial) && isReference(final) && initial.forestHa != null && final.forestHa != null ? final.forestHa - initial.forestHa : null;
+  const transitionNet = gain - loss;
+  const difference = statsNet == null ? null : statsNet - transitionNet;
+  const unexplained = difference != null && Math.abs(difference) >= UNEXPLAINED_TOLERANCE_HA
+    ? { ha: difference, status: 'no_determinado', label: 'Cambio neto no explicado por las transiciones', detail: 'Diferencia entre el cambio de la estadística anual y el de las transiciones; puede deberse a redondeo o a cambios entre tipos de bosque.' } : null;
+  const contradictions = incidents.filter(i => i.agreement === 'contradice');
+  const warnings = [];
+  if (contradictions.length) warnings.push(`Hay ${contradictions.length} registro${contradictions.length === 1 ? '' : 's'} cuyo origen no coincide con las transiciones del periodo: el origen requiere revisión.`);
+  if (rows.perdida.some(r => r.status === 'requiere_revision') || rows.ganancia.some(r => r.status === 'requiere_revision')) warnings.push('Algunos cambios tienen más de un origen posible: se muestran las posibilidades y requieren revisión.');
+  const hasChange = loss > 0 || gain > 0 || (statsNet != null && Math.abs(statsNet) >= UNEXPLAINED_TOLERANCE_HA);
+  return { municipality: municipality.id, name: municipality.name, from: String(from), to: String(to),
+    status: !payload?.transitions ? 'sin_datos' : hasChange ? 'completa' : 'sin_cambios',
+    losses: rows.perdida, gains: rows.ganancia, unexplained, incidents, warnings,
+    totals: { loss, gain, net: transitionNet, statsNet, difference },
+    incidentsAvailable: Boolean(payload?.incidents?.available), invalidIncidentRows: payload?.incidents?.invalidRows || 0,
+    source: payload?.transitions?.source || '', cached: Boolean(payload?.transitions?.cached) };
+}
+
+// HU-MAF-05 · Análisis por región y periodo: series, eventos para la línea de tiempo y resumen textual.
+export const SUDDEN_CHANGE_PCT = 1; // |cambio anual| ≥ 1 % del año anterior se marca como cambio repentino
+export const ANALYSIS_GROUP_COLORS = { 1: '#1f8d49', 14: '#e0a526', 22: '#c8261c', 26: '#2f4fd8', 10: '#9c7f2e', 27: '#94a3b8' }; // validados (CVD) en orden fijo
+export const ANALYSIS_GROUP_ORDER = [1, 14, 22, 26, 10, 27];
+const ha = value => `${new Intl.NumberFormat('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.abs(value))} ha`;
+const pctText = value => `${new Intl.NumberFormat('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.abs(value))} %`;
+function missingLabel(row, cutoff) {
+  if (isOpen(row.period, cutoff)) return `${row.period} (año en curso)`;
+  if (row.status === 'cartografia_parcial') return `${row.period} (cartografía incompleta)`;
+  return `${row.period} (sin cartografía MapBiomas)`;
+}
+export function buildAnalysis(filters, municipalities, snapshot, catalog = null, origins = null) {
+  const rows = buildHistory('real', { ...filters, frequency: 'anual' }, municipalities, snapshot);
+  const municipality = filters.municipality === STATE_ID ? STATE : municipalities.find(m => m.id === filters.municipality);
+  const available = rows.filter(r => isReference(r) && r.forestHa != null && !isOpen(r.period, snapshot.cutoff));
+  const missing = rows.filter(r => !available.includes(r)).map(r => ({ period: r.period, label: missingLabel(r, snapshot.cutoff) }));
+  const base = { municipality: municipality.id, name: municipality.name, from: filters.from, to: filters.to, rows, missing, markers: [], summary: [] };
+  if (!available.length) {
+    return { ...base, status: 'sin_datos',
+      reason: `No hay resultados de superficie forestal ${municipality.id === STATE_ID ? 'del Estado de México' : `para ${municipality.name}`} entre ${filters.from} y ${filters.to}. Falta: ${missing.map(m => m.label).join(', ')}.` };
+  }
+  const first = available[0], last = available.at(-1);
+  const changes = available.filter(r => r.change?.ha != null && Number(r.period) > Number(filters.from)); // solo cambios dentro del periodo
+  const sudden = changes.filter(r => r.change.pct != null && Math.abs(r.change.pct) >= SUDDEN_CHANGE_PCT);
+  const markers = sudden.map(r => ({ period: r.period, kind: 'cambio_repentino', label: `Cambio repentino: ${r.change.ha < 0 ? '−' : '+'}${ha(r.change.ha)} (${r.change.ha < 0 ? '−' : '+'}${pctText(r.change.pct)}) respecto a ${r.reference}` }));
+  const source = municipality.id === STATE_ID ? Object.values(catalog?.municipalities || {}) : [catalog?.municipalities?.[municipality.id]].filter(Boolean);
+  const sampleYears = [...new Set(source.flatMap(m => m.years || []))].filter(y => y >= Number(filters.from) && y <= Number(filters.to));
+  for (const year of sampleYears) markers.push({ period: String(year), kind: 'muestreo', label: `Muestreo INFyS en ${year} (especies y comunidades vegetales)` });
+  for (const incident of origins?.incidents || []) markers.push({ period: String(incident.year), kind: 'incidente', label: `Incidente registrado: ${incident.label}${incident.areaHa != null ? ` (${ha(incident.areaHa)})` : ''}` });
+  markers.sort((a, b) => a.period.localeCompare(b.period));
+  const net = last.forestHa - first.forestHa, netPct = first.forestHa > 0 ? 100 * net / first.forestHa : null;
+  const comparable = first.sourceFingerprint === last.sourceFingerprint && first.geometryVersion === last.geometryVersion;
+  const worstLoss = changes.filter(r => r.change.ha < 0).sort((a, b) => a.change.ha - b.change.ha)[0];
+  const bestGain = changes.filter(r => r.change.ha > 0).sort((a, b) => b.change.ha - a.change.ha)[0];
+  const landUse = { from: buildLandUse(first, snapshot.landUseLegend), to: buildLandUse(last, snapshot.landUseLegend) };
+  const composition = buildComposition({ municipality: municipality.id, year: last.period }, municipalities, snapshot, catalog);
+  const summary = [], of = municipality.id === STATE_ID ? 'del Estado de México' : `de ${municipality.name}`, inName = municipality.id === STATE_ID ? 'el Estado de México' : municipality.name;
+  if (first === last) summary.push(`En ${first.period}, ${inName} tenía ${ha(first.forestHa)} de superficie forestal cartografiada; no hay otro año con datos en el periodo para medir el cambio.`);
+  else if (comparable) summary.push(`Entre ${first.period} y ${last.period}, la superficie forestal ${of} ${Math.abs(net) < COMPARISON_TOLERANCE_HA ? 'se mantuvo sin cambio' : net < 0 ? 'disminuyó' : 'aumentó'}: pasó de ${ha(first.forestHa)} a ${ha(last.forestHa)}${Math.abs(net) < COMPARISON_TOLERANCE_HA ? '' : ` (${net < 0 ? '−' : '+'}${ha(net)}${netPct == null ? '' : `, ${net < 0 ? '−' : '+'}${pctText(netPct)}`})`}.`);
+  else summary.push(`Los mapas de ${first.period} y ${last.period} no son comparables entre sí; no se calcula el cambio total.`);
+  if (worstLoss) summary.push(`La mayor disminución anual fue en ${worstLoss.period} (−${ha(worstLoss.change.ha)}).`);
+  if (bestGain) summary.push(`El mayor aumento anual fue en ${bestGain.period} (+${ha(bestGain.change.ha)}).`);
+  summary.push(sudden.length ? `${sudden.length === 1 ? 'Un año tuvo' : `${sudden.length} años tuvieron`} un cambio repentino (≥ ${SUDDEN_CHANGE_PCT} % respecto al año anterior): ${sudden.map(r => r.period).join(', ')}.` : `Ningún año tuvo un cambio repentino (≥ ${SUDDEN_CHANGE_PCT} % respecto al año anterior).`);
+  if (landUse.to) {
+    const share = code => landUse.to.groups.find(g => g.code === code)?.territoryPct ?? 0;
+    summary.push(`En ${last.period}, el bosque cubría ${pctText(share(1))} del territorio; el uso agropecuario, ${pctText(share(14))}, y el área no vegetada (urbana y sin vegetación), ${pctText(share(22))}.`);
+  }
+  if (composition.status === 'completa' && composition.types.length) summary.push(`Tipo de bosque predominante: ${composition.types[0].name.toLowerCase()} (${pctText(composition.types[0].forestPct)} del bosque).`);
+  const identified = composition.species.filter(s => s.rank === 'especie');
+  if (identified.length) summary.push(`Especies con más árboles registrados en el INFyS: ${identified.slice(0, 3).map(s => s.name).join(', ')} (${composition.sites} sitios de muestreo).`);
+  else summary.push('No hay especies identificadas en el inventario para esta región.');
+  if (origins?.status === 'completa' && origins.losses.length) {
+    const top = origins.losses[0];
+    summary.push(`Origen probable principal de la pérdida de bosque entre ${origins.from} y ${origins.to}: ${top.label.toLowerCase()} (${pctText(top.pct)} de la pérdida bruta)${top.status === 'requiere_revision' ? ', que requiere revisión' : ''}.`);
+  }
+  if (missing.length) summary.push(`Sin datos: ${missing.map(m => m.label).join(', ')}. Esos años no se interpolan.`);
+  return { ...base, status: missing.length ? 'parcial' : 'completa', first, last, net: comparable ? net : null, netPct: comparable ? netPct : null,
+    sudden: sudden.map(r => r.period), worstLoss: worstLoss?.period || null, bestGain: bestGain?.period || null,
+    markers, landUse, composition, origins, summary };
 }

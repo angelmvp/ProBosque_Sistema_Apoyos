@@ -47,6 +47,8 @@ def state_record(bundle, municipalities, period):
                   sourceUpdatedAt=min(r['sourceUpdatedAt'] for r in rows),
                   forestClasses=[{'code': c['code'], 'name': c['name'],
                                   'ha': math.fsum(next(item['ha'] for item in r['forestClasses'] if item['code'] == c['code']) for r in rows)} for c in classes],
+                  landUseHa=({code: math.fsum(r['landUseHa'][code] for r in rows) for code in rows[0]['landUseHa']}
+                             if all(r.get('landUseHa') and set(r['landUseHa']) == set(rows[0]['landUseHa']) for r in rows) else None),
                   status='cartografia_publica',
                   reason='Suma de las superficies cartografiadas de los 125 municipios del Estado de México, para el mismo año y colección MapBiomas. Incluye relleno temporal de la fuente; exactitud local sin evaluar.')
     return result

@@ -43,3 +43,107 @@
     .scale{position:absolute;right:0;bottom:245px}
   }
 }
+
+@layer components {
+  .comparison{padding:23px;border-top:1px solid var(--border)}
+  .comparison:focus{outline:none}
+  .comparison #comparison-context{margin-top:6px;margin-bottom:16px}
+  .comparison table{font-size:.8125rem}
+  .comparison thead th{font-size:.8125rem;padding:0 4px 10px}
+  .comparison td{padding:11px 4px}
+  .comparison .subvalue{font-size:.8125rem}
+  .comparison .badge{font-size:.8125rem;padding:3px 6px}
+  .comparison .total-row th{text-align:left;font-weight:650;padding:11px 4px;border-top:2px solid #c9d6cb;border-bottom:1px solid #e8eee7;background:#f6f9f4}
+  .comparison .total-row td{font-weight:650;border-top:2px solid #c9d6cb;background:#f6f9f4}
+  .badge.gain{background:#e0edf7;color:#075985}
+  .badge.loss{background:#fbe9df;color:#9a3412}
+  #compare-button{min-height:44px}
+  @media(max-width:1100px){.comparison{padding:20px 16px}}
+}
+
+@layer components {
+  .compare-maps{padding:21px 23px}
+  .compare-maps .section-heading{align-items:flex-start;margin-bottom:16px}
+  .compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .compare-map{margin:0;background:#edf2f5;border:1px solid var(--border);border-radius:10px;padding:12px;min-width:0}
+  .compare-map figcaption{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;font-size:.875rem;margin-bottom:6px}
+  .compare-map figcaption strong{font-size:1.2rem}
+  .compare-map svg{width:100%;height:auto;aspect-ratio:760/660}
+  .compare-legend{flex-direction:row;flex-wrap:wrap;gap:8px 16px;max-width:none;margin:14px 0 10px;box-shadow:none}
+  .compare-legend strong{width:100%}
+  @media(max-width:850px){.compare-grid{grid-template-columns:1fr}}
+  @media(max-width:450px){.compare-maps{padding:18px}}
+}
+
+@layer components {
+  .composition{padding:23px;border-top:1px solid var(--border)}
+  .composition:focus{outline:none}
+  .composition #composition-context{margin-top:6px;margin-bottom:16px}
+  .composition h3{font-size:.95rem;font-weight:650;margin:22px 0 10px}
+  .composition table{font-size:.8125rem}
+  .composition thead th{font-size:.8125rem;padding:0 4px 10px}
+  .composition td{padding:11px 4px}
+  .composition .total-row th{text-align:left;font-weight:650;padding:11px 4px;border-top:2px solid #c9d6cb;border-bottom:1px solid #e8eee7;background:#f6f9f4}
+  .composition .total-row td{font-weight:650;border-top:2px solid #c9d6cb;background:#f6f9f4}
+  .composition-absent{margin-top:10px}
+  .species-wrap{max-height:320px}
+  .land-use-wrap{max-height:none}
+  .land-use-group th,.land-use-group td{font-weight:650;background:#f6f9f4}
+  .land-use-group th{text-align:left;padding:10px 4px}
+  .land-use-class td:first-child{padding-left:26px}
+  .land-use-swatch{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid #64748b55;margin-right:8px;vertical-align:-1px}
+  .species-wrap td:first-child{font-style:italic}
+  .origins{padding:23px;border-top:1px solid var(--border)}
+  .origins:focus{outline:none}
+  .origins #origins-context{margin-top:6px;margin-bottom:16px}
+  .origins h3{font-size:.95rem;font-weight:650;margin:22px 0 10px}
+  .origins table{font-size:.8125rem}
+  .origins thead th{font-size:.8125rem;padding:0 4px 10px}
+  .origins td{padding:10px 4px;vertical-align:top}
+  .origins .table-wrap{max-height:none}
+  .origins td.numeric{white-space:nowrap}
+  .origins td small{display:block;color:var(--muted);font-size:.75rem;line-height:1.4;margin-top:4px}
+  .origins-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0}
+  .origins-summary div{background:#f6f9f4;border-radius:6px;padding:9px 10px}
+  .origins-summary dt{font-size:.75rem;color:var(--muted)}
+  .origins-summary dd{margin:3px 0 0;font-weight:650;font-variant-numeric:tabular-nums}
+  .badge.review{background:#f8edcd;color:#77571d}
+  .origins-empty{color:var(--muted);font-size:.875rem}
+  .analysis-panel{padding:21px 23px}
+  .analysis-panel:focus{outline:none}
+  .analysis-panel .section-heading{align-items:flex-start;margin-bottom:14px}
+  .analysis-summary h3{font-size:.95rem;font-weight:650;margin:0 0 8px}
+  .analysis-summary ul{margin:0 0 16px;padding-left:20px;line-height:1.6;font-size:.9375rem}
+  .analysis-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .analysis-figure{margin:0;border:1px solid var(--border);border-radius:10px;padding:12px 14px;min-width:0;background:#fff}
+  .analysis-wide{grid-column:1/-1}
+  .analysis-figure figcaption{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline;margin-bottom:6px;font-size:.875rem}
+  .chart{width:100%;height:auto;display:block;overflow:visible}
+  .chart-tick{font-size:12px;fill:#62746a;font-variant-numeric:tabular-nums}
+  .chart-label{font-size:12px;fill:#223c31;font-weight:600;font-variant-numeric:tabular-nums}
+  .chart-gap{font-size:11px;fill:#94a3b8}
+  .chart-hit:hover{fill:#f1f5ee}
+  .chart-bar:hover,.chart-marker:hover{opacity:.8}
+  .chart-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:6px 0 0;font-size:.8125rem;color:#4b5f52;align-items:center}
+  .chart-swatch{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .chart-legend span{display:inline-flex;align-items:center}
+  .chart-legend svg{display:inline-block;width:13px;height:13px;margin-right:5px;fill:#334155}
+  .chart-empty{color:var(--muted);font-size:.875rem;padding:10px 0}
+  .timeline-markers{display:flex;gap:3px;justify-content:center;margin-top:4px}
+  .timeline-markers svg{display:inline-block;width:11px;height:11px;fill:currentColor}
+  @media(max-width:850px){.analysis-grid{grid-template-columns:1fr}}
+  @media(max-width:450px){.analysis-panel{padding:18px}}
+  .land-use-tile{image-rendering:pixelated}
+  .land-use-outline-thin{stroke:#ffffffb0;stroke-width:.6;vector-effect:non-scaling-stroke}
+  .land-use-outline{stroke:#0f172a;stroke-width:2.5;vector-effect:non-scaling-stroke}
+  .legend.landuse-legend{max-width:330px}
+  .legend.landuse-legend .legend-note,.legend.landuse-legend strong{grid-column:1/-1}
+  @media(max-width:450px){.legend.landuse-legend{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;max-width:none;font-size:.75rem;padding:9px}.legend.landuse-legend .swatch{width:12px;height:12px}.map-footer:has(.landuse-legend) .scale{display:none}}
+  .legend-note{display:block;color:var(--muted);font-size:.75rem;line-height:1.35;max-width:260px;margin-top:2px}
+  .rank-note{display:block;font-style:normal;color:var(--muted);font-size:.75rem;margin-top:2px}
+  .community-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .community-list li{display:flex;justify-content:space-between;gap:12px;font-size:.875rem;line-height:1.4;padding:9px 11px;background:#f6f9f4;border-radius:6px}
+  .community-list small{display:block;color:var(--muted);font-size:.8125rem}
+  .community-list b{white-space:nowrap;font-weight:600}
+  @media(max-width:1100px){.composition{padding:20px 16px}}
+}
