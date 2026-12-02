@@ -291,11 +291,11 @@ function renderOrigins(result) {
   fill('origins-gains', result.gains, 'Sin ganancias de bosque en el periodo.');
   $('origins-unexplained').replaceChildren();
   if (result.unexplained) { const p = element('div', 'message'); p.textContent = `No determinado: ${signed(result.unexplained.ha)} ha del cambio neto no se explican con las transiciones. ${result.unexplained.detail}`; $('origins-unexplained').append(p); }
-  $('incidents-context').textContent = !result.incidentsAvailable ? 'No hay archivo de registros de incidentes (data/origenes/registros.csv). El origen se basa solo en las transiciones.'
+  $('incidents-context').textContent = !result.incidentsAvailable ? 'No hay registros de incidentes (data/origenes/incendios-conafor.csv o registros.csv). El origen se basa solo en las transiciones.'
     : result.incidents.length ? `${result.incidents.length} registro${result.incidents.length === 1 ? '' : 's'} en el periodo${result.invalidIncidentRows ? `; ${result.invalidIncidentRows} filas inválidas no se usaron` : ''}.` : `Sin registros de incidentes en el periodo${result.invalidIncidentRows ? `; ${result.invalidIncidentRows} filas inválidas no se usaron` : ''}.`;
   $('incidents-list').replaceChildren(...result.incidents.map(i => { const li = element('li'); const text = element('span', '', `${i.label} · ${i.year}${i.areaHa != null ? ` · ${fmt(i.areaHa)} ha` : ''}`);
-    text.append(element('small', '', `${i.agreement === 'coincide' ? `Coincide con: ${i.matches.join(', ')}` : i.agreement === 'contradice' ? 'No coincide con las transiciones del periodo: requiere revisión' : 'Sin comparar'}${i.source ? ` · Fuente: ${i.source}` : ''}`));
-    li.append(text, element('b', '', i.agreement === 'contradice' ? 'Revisar' : i.agreement === 'coincide' ? 'Coincide' : '—')); return li; }));
+    text.append(element('small', '', `${i.agreement === 'coincide' ? `Coincide con: ${i.matches.join(', ')}` : i.agreement === 'contradice' ? 'No coincide con las transiciones del periodo: requiere revisión' : i.agreement === 'sin_perdida_asociada' ? 'Sin pérdida de bosque asociada en las transiciones (por ejemplo, incendio superficial)' : 'Sin comparar'}${i.source ? ` · Fuente: ${i.source}` : ''}`));
+    li.append(text, element('b', '', i.agreement === 'contradice' ? 'Revisar' : i.agreement === 'coincide' ? 'Coincide' : i.agreement === 'sin_perdida_asociada' ? 'Sin pérdida' : '—')); return li; }));
   $('announcement').textContent = `Origen de los cambios en ${result.name}: pérdida ${fmt(result.totals.loss)} ha, ganancia ${fmt(result.totals.gain)} ha.`;
 }
 const pct = value => value == null ? '—' : `${fmt(value)} %`;

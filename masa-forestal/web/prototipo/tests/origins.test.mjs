@@ -54,3 +54,17 @@ test('sin cambios y validación de rango', () => {
   assert.throws(() => buildOrigins({ ...params, from: '2025', to: '2017' }, municipalities, snapshot, real));
   assert.throws(() => buildOrigins({ ...params, municipality: '99999' }, municipalities, snapshot, real));
 });
+
+test('incendio sin pérdida asociada no contradice; tala o urbanización sin coincidencia sí', () => {
+  const r = buildOrigins(params, municipalities, snapshot, payload([{ from: 88, to: 19, ha: 30 }], [{ year: 2021, origin: 'incendio', areaHa: 120 }, { year: 2022, origin: 'urbanizacion' }]));
+  assert.deepEqual(r.incidents.map(i => i.agreement), ['sin_perdida_asociada', 'contradice']);
+  assert.equal(r.warnings.filter(w => /no coincide/.test(w)).length, 1);
+  assert.match(r.warnings.find(w => /no coincide/.test(w)), /Hay 1 registro/);
+});
+
+test('todo el estado: los registros se agrupan por año y origen', () => {
+  const rows = [{ municipality: '15110', year: 2021, origin: 'incendio', areaHa: 10 }, { municipality: '15063', year: 2021, origin: 'incendio', areaHa: 5 },
+    { municipality: '15063', year: 2022, origin: 'incendio', areaHa: null }];
+  const r = buildOrigins({ municipality: '15', from: '2017', to: '2025' }, municipalities, snapshot, { transitions: { municipality: '15', items: [] }, incidents: { available: true, rows, invalidRows: 0 } });
+  assert.deepEqual(r.incidents.map(i => [i.year, i.areaHa, i.source]), [[2021, 15, '2 municipios'], [2022, null, '1 municipio']]);
+});

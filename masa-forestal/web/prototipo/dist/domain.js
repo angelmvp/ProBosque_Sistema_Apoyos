@@ -323,6 +323,7 @@ const INCIDENT_MATCH = { incendio: ['sin_vegetacion', 'degradacion'], tala: ['de
   reforestacion: ['recuperacion_agropecuaria', 'plantacion_a_bosque', 'revegetacion'], regeneracion_natural: ['regeneracion', 'recuperacion_agropecuaria', 'revegetacion'],
   fenomeno_natural: ['degradacion', 'sin_vegetacion', 'agua'], otro: [] };
 export const UNEXPLAINED_TOLERANCE_HA = 0.5;
+const NO_COVER_CHANGE = new Set(['incendio', 'plaga', 'fenomeno_natural']);
 
 export function buildOrigins({ municipality: id, from, to }, municipalities, snapshot, payload) {
   const municipality = id === STATE_ID ? STATE : municipalities.find(m => m.id === id);
@@ -341,12 +342,24 @@ export function buildOrigins({ municipality: id, from, to }, municipalities, sna
   const loss = rows.perdida.reduce((n, r) => n + r.ha, 0), gain = rows.ganancia.reduce((n, r) => n + r.ha, 0);
   for (const kind of ['perdida', 'ganancia']) { const total = kind === 'perdida' ? loss : gain; for (const r of rows[kind]) r.pct = total > 0 ? 100 * r.ha / total : null; rows[kind].sort((a, b) => b.ha - a.ha); }
   // Registros de incidentes: confirman una causa posible o advierten una contradicción.
-  const incidents = (payload?.incidents?.rows || []).map(incident => {
+  // Todo el estado: los registros se agrupan por año y origen (suma de superficie, número de municipios).
+  let incidentRows = payload?.incidents?.rows || [];
+  if (municipality.id === STATE_ID) {
+    const groups = new Map();
+    for (const r of incidentRows) {
+      const key = `${r.year}|${r.origin}`, g = groups.get(key) || { year: r.year, origin: r.origin, areaHa: null, municipalities: new Set() };
+      if (r.areaHa != null) g.areaHa = (g.areaHa || 0) + r.areaHa; g.municipalities.add(r.municipality); groups.set(key, g);
+    }
+    incidentRows = [...groups.values()].sort((a, b) => a.year - b.year || a.origin.localeCompare(b.origin))
+      .map(g => ({ year: g.year, origin: g.origin, areaHa: g.areaHa, municipality: STATE_ID, source: `${g.municipalities.size} municipio${g.municipalities.size === 1 ? '' : 's'}`, notes: '' }));
+  }
+  const incidents = incidentRows.map(incident => {
     const candidates = INCIDENT_MATCH[incident.origin] || [];
     const matches = [...rows.perdida, ...rows.ganancia].filter(r => candidates.includes(r.key));
     for (const r of matches) r.registered.push(incident);
     return { ...incident, label: INCIDENT_LABELS[incident.origin] || incident.origin, matches: matches.map(r => r.label),
-      agreement: incident.origin === 'otro' ? 'sin_comparar' : matches.length ? 'coincide' : 'contradice' };
+      // Un incendio, plaga o fenómeno natural sin pérdida de bosque asociada no contradice: puede no haber cambiado la cobertura (p. ej., incendio superficial).
+      agreement: incident.origin === 'otro' ? 'sin_comparar' : matches.length ? 'coincide' : NO_COVER_CHANGE.has(incident.origin) ? 'sin_perdida_asociada' : 'contradice' };
   });
   for (const r of [...rows.perdida, ...rows.ganancia]) {
     const origins = [...new Set(r.registered.map(i => i.origin))];
@@ -404,7 +417,11 @@ export function buildAnalysis(filters, municipalities, snapshot, catalog = null,
   const source = municipality.id === STATE_ID ? Object.values(catalog?.municipalities || {}) : [catalog?.municipalities?.[municipality.id]].filter(Boolean);
   const sampleYears = [...new Set(source.flatMap(m => m.years || []))].filter(y => y >= Number(filters.from) && y <= Number(filters.to));
   for (const year of sampleYears) markers.push({ period: String(year), kind: 'muestreo', label: `Muestreo INFyS en ${year} (especies y comunidades vegetales)` });
-  for (const incident of origins?.incidents || []) markers.push({ period: String(incident.year), kind: 'incidente', label: `Incidente registrado: ${incident.label}${incident.areaHa != null ? ` (${ha(incident.areaHa)})` : ''}` });
+  // Una marca por año con los incidentes registrados de ese año.
+  const byYear = new Map();
+  for (const incident of origins?.incidents || []) byYear.set(incident.year, [...(byYear.get(incident.year) || []), incident]);
+  for (const [year, list] of byYear) markers.push({ period: String(year), kind: 'incidente',
+    label: `Incidentes registrados en ${year}: ${list.map(i => `${i.label}${i.areaHa != null ? ` (${ha(i.areaHa)})` : ''}`).join(', ')}` });
   markers.sort((a, b) => a.period.localeCompare(b.period));
   const net = last.forestHa - first.forestHa, netPct = first.forestHa > 0 ? 100 * net / first.forestHa : null;
   const comparable = first.sourceFingerprint === last.sourceFingerprint && first.geometryVersion === last.geometryVersion;

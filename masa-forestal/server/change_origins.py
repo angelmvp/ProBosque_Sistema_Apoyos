@@ -67,7 +67,8 @@ class ChangeOrigins:
         self.index = territory_index(root / 'data/mapbiomas-edomex/manifest.json')
         self.index[STATE_ID] = STATE_TERRITORY
         self.cache_dir = root / 'data/servidor/transiciones'
-        self.records_path = root / 'data/origenes/registros.csv'
+        # Registros capturados por PROBOSQUE y registros oficiales de incendios de CONAFOR (mismo formato).
+        self.records_paths = [root / 'data/origenes/registros.csv', root / 'data/origenes/incendios-conafor.csv']
         self.fetch = fetch or self._fetch
         self.lock = threading.Lock()
 
@@ -118,26 +119,29 @@ class ChangeOrigins:
     def incidents(self, municipality, start, end):
         """Registros capturados (archivo opcional). Años en (inicio, fin]: el cambio ocurre después del año inicial."""
         start, end = self._check(municipality, start, end)
-        if not self.records_path.is_file():
-            return {'available': False, 'rows': [], 'invalidRows': 0}
+        files = [p for p in self.records_paths if p.is_file()]
+        if not files:
+            return {'available': False, 'files': [], 'rows': [], 'invalidRows': 0}
         rows, invalid = [], 0
-        with open(self.records_path, encoding='utf-8-sig', newline='') as handle:
-            reader = csv.DictReader(handle)
-            if [f.strip() for f in (reader.fieldnames or [])][:len(CSV_FIELDS)] != CSV_FIELDS:
-                raise OriginError(422, 'registros_invalidos', 'registros.csv no tiene las columnas esperadas: ' + ', '.join(CSV_FIELDS))
-            for row in reader:
-                try:
-                    code, year, origin = row['municipio_cvegeo'].strip(), int(row['anio']), row['origen'].strip().lower()
-                    area = float(row['superficie_ha']) if row['superficie_ha'].strip() else None
-                    if not re.fullmatch(r'15\d{3}', code) or code not in self.index or origin not in ORIGINS or (area is not None and area < 0):
-                        raise ValueError
-                except (ValueError, KeyError, AttributeError):
-                    invalid += 1
-                    continue
-                if (municipality == STATE_ID or code == municipality) and start < year <= end:
-                    rows.append({'municipality': code, 'year': year, 'origin': origin, 'areaHa': area,
-                                 'source': (row.get('fuente') or '').strip(), 'notes': (row.get('observaciones') or '').strip()})
-        return {'available': True, 'rows': sorted(rows, key=lambda r: (r['year'], r['municipality'])), 'invalidRows': invalid}
+        for path in files:
+            with open(path, encoding='utf-8-sig', newline='') as handle:
+                reader = csv.DictReader(handle)
+                if [f.strip() for f in (reader.fieldnames or [])][:len(CSV_FIELDS)] != CSV_FIELDS:
+                    raise OriginError(422, 'registros_invalidos', f'{path.name} no tiene las columnas esperadas: ' + ', '.join(CSV_FIELDS))
+                for row in reader:
+                    try:
+                        code, year, origin = row['municipio_cvegeo'].strip(), int(row['anio']), row['origen'].strip().lower()
+                        area = float(row['superficie_ha']) if row['superficie_ha'].strip() else None
+                        if not re.fullmatch(r'15\d{3}', code) or code not in self.index or origin not in ORIGINS or (area is not None and area < 0):
+                            raise ValueError
+                    except (ValueError, KeyError, AttributeError):
+                        invalid += 1
+                        continue
+                    if (municipality == STATE_ID or code == municipality) and start < year <= end:
+                        rows.append({'municipality': code, 'year': year, 'origin': origin, 'areaHa': area, 'file': path.name,
+                                     'source': (row.get('fuente') or '').strip(), 'notes': (row.get('observaciones') or '').strip()})
+        return {'available': True, 'files': [p.name for p in files], 'invalidRows': invalid,
+                'rows': sorted(rows, key=lambda r: (r['year'], r['municipality'], r['file']))}
 
     def origins(self, municipality, start, end):
         return {'transitions': self.transitions(municipality, start, end), 'incidents': self.incidents(municipality, start, end)}

@@ -66,7 +66,7 @@ class ChangeOriginsTest(unittest.TestCase):
 
     def test_registros_de_incidentes(self):
         origins = ChangeOrigins(self.root, fetch=lambda url: sample())
-        self.assertEqual(origins.incidents('15110', 2017, 2025), {'available': False, 'rows': [], 'invalidRows': 0})
+        self.assertEqual(origins.incidents('15110', 2017, 2025), {'available': False, 'files': [], 'rows': [], 'invalidRows': 0})
         path = self.root / 'data/origenes'
         path.mkdir(parents=True)
         (path / 'registros.csv').write_text(
@@ -82,6 +82,18 @@ class ChangeOriginsTest(unittest.TestCase):
         (path / 'registros.csv').write_text('a,b\n1,2\n', encoding='utf-8')
         with self.assertRaises(OriginError):
             origins.incidents('15110', 2017, 2025)
+
+
+    def test_incendios_conafor_y_registros_juntos(self):
+        path = self.root / 'data/origenes'
+        path.mkdir(parents=True)
+        header = 'municipio_cvegeo,anio,origen,superficie_ha,fuente,observaciones\n'
+        (path / 'incendios-conafor.csv').write_text(header + '15110,2021,incendio,1305.10,CONAFOR 2021,Causas\n15110,2016,incendio,3,CONAFOR,fuera\n', encoding='utf-8')
+        (path / 'registros.csv').write_text(header + '15110,2022,tala,4,PROBOSQUE,\n', encoding='utf-8')
+        result = ChangeOrigins(self.root, fetch=lambda url: sample()).incidents('15110', 2017, 2025)
+        self.assertEqual(result['files'], ['registros.csv', 'incendios-conafor.csv'])
+        self.assertEqual([(r['year'], r['origin'], r['file']) for r in result['rows']],
+                         [(2021, 'incendio', 'incendios-conafor.csv'), (2022, 'tala', 'registros.csv')])
 
 
 if __name__ == '__main__':

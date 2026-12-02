@@ -54,3 +54,12 @@ test('ejes con valores redondos', () => {
   assert.deepEqual(niceTicks(31000, 32300), [31000, 31500, 32000, 32500]);
   const t = niceTicks(-263, 347); assert.ok(t[0] <= -263 && t.at(-1) >= 347 && t.includes(0));
 });
+
+test('una marca de incidentes por año aunque haya varios registros', () => {
+  const payload = { transitions: { municipality: '15110', items: [{ from: 88, to: 66, ha: 10 }] }, incidents: { available: true, invalidRows: 0,
+    rows: [{ municipality: '15110', year: 2021, origin: 'incendio', areaHa: 8 }, { municipality: '15110', year: 2021, origin: 'tala', areaHa: 2 }] } };
+  const origins = buildOrigins({ municipality: '15110', from: '2017', to: '2025' }, municipalities, snapshot, payload);
+  const a = buildAnalysis(p('2017', '2025'), municipalities, snapshot, catalog, origins);
+  const marks = a.markers.filter(m => m.kind === 'incidente');
+  assert.equal(marks.length, 1); assert.match(marks[0].label, /Incendio .*Tala/);
+});
