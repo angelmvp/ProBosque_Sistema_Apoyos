@@ -68,9 +68,24 @@
   .compare-map{margin:0;background:#edf2f5;border:1px solid var(--border);border-radius:10px;padding:12px;min-width:0}
   .compare-map figcaption{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;font-size:.875rem;margin-bottom:6px}
   .compare-map figcaption strong{font-size:1.2rem}
-  .compare-map svg{width:100%;height:auto;aspect-ratio:760/660}
+  .compare-map{position:relative}
+  .compare-map svg{width:100%;height:auto;aspect-ratio:760/660;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;border-radius:6px}
+  .compare-map svg.dragging{cursor:grabbing}.compare-map svg.dragging .compare-context{cursor:grabbing}
+  .compare-layers{display:inline-flex;margin:0 0 12px}
+  .compare-note .fire-only,.compare-legend .legend-note .fire-only{display:inline}
+  .compare-maps.hide-fires .fire-layer,.compare-maps.hide-fires .fire-key,.compare-maps.hide-fires .fire-only{display:none}
+  .compare-controls{position:absolute;right:20px;bottom:20px;display:grid;gap:5px}
+  .compare-controls button{background:#fff;border:1px solid #bdcbbf;border-radius:7px;width:34px;height:34px;font-size:1.15rem;line-height:1;display:grid;place-items:center;box-shadow:0 2px 5px #2945320c}
+  .compare-controls button:hover{background:#e0eadb}
   .compare-legend{flex-direction:row;flex-wrap:wrap;gap:8px 16px;max-width:none;margin:14px 0 10px;box-shadow:none}
   .compare-legend strong{width:100%}
+  .compare-legend .compare-note{width:100%;margin:0 0 4px}
+  .compare-legend b.diff{color:var(--muted);font-weight:600;white-space:nowrap}.compare-legend .legend-text{margin:0}
+  .compare-legend .legend-note{width:100%;max-width:none}
+  .compare-context{stroke:#fff;cursor:pointer}.compare-context:hover,.compare-context:focus-visible{fill:#d5ddd8;outline:none}
+  .fire-marker{fill:#ff7a00;fill-opacity:.8;stroke:#1b1b1b;cursor:help}.fire-marker.strong{fill-opacity:.95}
+  .fire-marker:hover,.fire-marker:focus-visible{fill:#ffb020;outline:none}
+  .fire-swatch{display:inline-block;width:12px;height:12px;border-radius:50%;background:#ff7a00;border:1.5px solid #1b1b1b;margin-right:6px;vertical-align:-1px}
   @media(max-width:850px){.compare-grid{grid-template-columns:1fr}}
   @media(max-width:450px){.compare-maps{padding:18px}}
 }

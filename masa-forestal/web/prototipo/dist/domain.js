@@ -456,3 +456,38 @@ export function buildAnalysis(filters, municipalities, snapshot, catalog = null,
     sudden: sudden.map(r => r.period), worstLoss: worstLoss?.period || null, bestGain: bestGain?.period || null,
     markers, landUse, composition, origins, summary };
 }
+
+// HU-MAF-02 · Mapas de comparación: uso de suelo en ambas fechas e incendios oficiales cuando hubo un cambio grande.
+export function compareLandUse(fromLandUse, toLandUse) {
+  const classes = new Map();
+  for (const [key, landUse] of [['fromPct', fromLandUse], ['toPct', toLandUse]]) {
+    for (const group of landUse?.groups || []) for (const c of group.classes) {
+      const row = classes.get(c.code) || { code: c.code, name: c.name, color: c.color, group: group.name, fromPct: 0, toPct: 0 };
+      row[key] = c.territoryPct; classes.set(c.code, row);
+    }
+  }
+  return [...classes.values()].filter(c => c.fromPct >= .005 || c.toPct >= .005).map(c => ({ ...c, diffPct: c.toPct - c.fromPct })).sort((a, b) => Math.max(b.fromPct, b.toPct) - Math.max(a.fromPct, a.toPct));
+}
+export function fireRadius(areaHa) { return Math.min(11, Math.max(3, 2.5 + .8 * Math.sqrt(Math.max(0, areaHa || 0)))); }
+export function buildFireSummary(comparison, suddenYears, payload) {
+  const total = comparison?.rows?.find(r => r.total);
+  const pct = total?.pct ?? null, haChange = total?.ha ?? null;
+  const sudden = (suddenYears || []).filter(y => Number(y) > Number(comparison.from) && Number(y) <= Number(comparison.to));
+  const large = (pct != null && Math.abs(pct) >= SUDDEN_CHANGE_PCT) || sudden.length > 0;
+  const fires = Array.isArray(payload?.fires) ? payload.fires.filter(f => Number.isFinite(f.lat) && Number.isFinite(f.lon) && Number(f.year) > Number(comparison.from) && Number(f.year) <= Number(comparison.to)) : [];
+  const areaHa = fires.reduce((n, f) => n + (f.areaHa || 0), 0);
+  const byYear = Object.entries(fires.reduce((acc, f) => ({ ...acc, [f.year]: (acc[f.year] || 0) + 1 }), {})).map(([year, count]) => ({ year: Number(year), count })).sort((a, b) => a.year - b.year);
+  const missing = payload?.missingYears || [];
+  const fmt2 = v => new Intl.NumberFormat('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.abs(v));
+  const change = pct == null ? '' : `${haChange < 0 ? '−' : '+'}${fmt2(haChange)} ha (${haChange < 0 ? '−' : '+'}${fmt2(pct)} %)`;
+  const parts = [];
+  if (large) parts.push(`Cambio grande de la masa forestal entre ${comparison.from} y ${comparison.to}${change ? `: ${change}` : ''}${sudden.length ? `; cambio repentino en ${sudden.join(', ')}` : ''}.`);
+  else if (change) parts.push(`Cambio de la masa forestal entre ${comparison.from} y ${comparison.to}: ${change}; no supera el ${SUDDEN_CHANGE_PCT} %.`);
+  if (payload) parts.push(fires.length
+    ? `${fires.length} incendio${fires.length === 1 ? '' : 's'} forestal${fires.length === 1 ? '' : 'es'} registrado${fires.length === 1 ? '' : 's'} por CONAFOR (${fmt2(areaHa)} ha afectadas) entre ${Number(comparison.from) + 1} y ${comparison.to}${large && haChange < 0 ? '; pueden explicar parte de la pérdida.' : large ? '; aun así, la superficie forestal neta aumentó.' : '.'}`
+    : `Sin incendios forestales registrados por CONAFOR entre ${Number(comparison.from) + 1} y ${comparison.to}.`);
+  if (missing.length) parts.push(`CONAFOR aún no publica polígonos de incendios para ${missing.join(', ')}.`);
+  const changeText = large || change ? parts[0] : '';
+  const fireText = parts.slice(changeText ? 1 : 0).map(t => ` ${t}`).join('');
+  return { large, pct, ha: haChange, sudden, fires, areaHa, byYear, missingYears: missing, text: parts.join(' '), changeText, fireText };
+}

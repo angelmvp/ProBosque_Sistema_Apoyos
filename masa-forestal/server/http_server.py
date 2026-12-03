@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT))
 from server.service import APIError, ForestService, encode
 from server.land_use_tiles import LandUseTiles, TileError
 from server.change_origins import ChangeOrigins, OriginError
+from server.fire_locations import FireLocations, FireError
 
 
 class LocalServer(ThreadingHTTPServer):
@@ -22,6 +23,7 @@ class LocalServer(ThreadingHTTPServer):
         self.service = service
         self.tiles = LandUseTiles(ROOT / 'data/mapbiomas-edomex/manifest.json')
         self.origins = ChangeOrigins(ROOT)
+        self.fires = FireLocations(ROOT)
         self.static = Path(static).resolve()
         super().__init__(address, Handler)
 
@@ -81,6 +83,14 @@ class Handler(BaseHTTPRequestHandler):
                 if any(len(v) != 1 for v in query.values()):
                     raise APIError(422, 'parametro_duplicado', 'Cada filtro debe aparecer una sola vez.')
                 return self.json_response(200, service.history({key: values[0] for key, values in query.items()}))
+            if path == '/api/incendios':
+                query = parse_qs(parsed.query, keep_blank_values=True)
+                if set(query) != {'municipality', 'from', 'to'} or any(len(v) != 1 for v in query.values()):
+                    raise APIError(422, 'parametros_invalidos', 'Indica municipality, from y to una sola vez.')
+                try:
+                    return self.json_response(200, self.server.fires.fires(query['municipality'][0], query['from'][0], query['to'][0]))
+                except FireError as exc:
+                    raise APIError(exc.status, exc.code, exc.message) from None
             if path == '/api/origenes':
                 query = parse_qs(parsed.query, keep_blank_values=True)
                 if set(query) != {'municipality', 'from', 'to'} or any(len(v) != 1 for v in query.values()):

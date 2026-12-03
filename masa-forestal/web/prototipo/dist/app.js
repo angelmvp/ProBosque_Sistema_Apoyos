@@ -1,4 +1,4 @@
-import { normalize, periodLabel, availablePeriods, validateFilters, buildHistory, buildComparison, buildComposition, buildOrigins, buildAnalysis, ANALYSIS_GROUP_COLORS, ANALYSIS_GROUP_ORDER, INCIDENT_LABELS, parsePathRings, landUseBands, tilesForBounds, isReference, restrictReferences, STATE, STATE_ID, MAP_SCALES, mapColor } from './domain.js';
+import { normalize, periodLabel, availablePeriods, validateFilters, buildHistory, buildComparison, buildComposition, buildOrigins, buildAnalysis, ANALYSIS_GROUP_COLORS, ANALYSIS_GROUP_ORDER, compareLandUse, buildFireSummary, fireRadius, INCIDENT_LABELS, parsePathRings, landUseBands, tilesForBounds, isReference, restrictReferences, STATE, STATE_ID, MAP_SCALES, mapColor } from './domain.js';
 import { createApiClient, ServiceError } from './api-client.js';
 import { forestLine, changeBars, shareBars, hBars, MARKER_NAMES } from './charts.js';
 
@@ -35,7 +35,7 @@ function badge(record) {
   return element('span', `badge ${kind}`, label);
 }
 function setComparisonMode(on) { state.comparing = on; $('compare-maps').hidden = !on; document.querySelector('.map-tools').hidden = on; document.querySelector('.map-panel').hidden = on; }
-function hideComparison() { $('comparison-section').hidden = true; $('comparison-body').replaceChildren(); if (state.comparing) { setComparisonMode(false); updateScale(); } }
+function hideComparison() { state.compareMapsController?.abort(); state.compareMapsRequest = (state.compareMapsRequest || 0) + 1; $('comparison-section').hidden = true; $('comparison-body').replaceChildren(); if (state.comparing) { setComparisonMode(false); updateScale(); } }
 function clearLandUseMap() {
   state.landUse = null; $('landuse-option').disabled = true;
   if (state.mapMetric === 'landuse') { state.mapMetric = 'change'; $('map-metric').value = 'change'; }
@@ -336,34 +336,32 @@ function showLandUseMap(result) {
 function drawLandUseLayer() {
   const layer = $('land-use-layer'); layer.replaceChildren();
   const info = state.landUse;
+  if (state.mapMetric !== 'landuse' || !info) return;
+  layer.append(...landUseNodes(info, 'land-use-clip', () => { if (state.landUse === info && info.tileStatus === 'listo') { info.tileStatus = 'error'; info.tileMessage = 'No se pudieron cargar las imágenes del mapa de MapBiomas.'; updateMap(); } }));
+}
+// Capa de uso de suelo de un municipio (o del estado): teselas MapBiomas recortadas al límite INEGI o, sin ellas, franjas proporcionales.
+function landUseNodes(info, clipId, onTileError, tileBounds = null) {
   // Para todo el estado, el contorno es la unión de los 125 municipios.
-  const d = info?.municipality === STATE_ID ? [...state.paths.values()].map(p => p.getAttribute('d')).join(' ') : info && state.paths.get(info.municipality)?.getAttribute('d');
-  if (state.mapMetric !== 'landuse' || !d) return;
-  const path = { getAttribute: () => d };
+  const d = info.municipality === STATE_ID ? [...state.paths.values()].map(p => p.getAttribute('d')).join(' ') : state.paths.get(info.municipality)?.getAttribute('d');
+  if (!d) return [];
   // Estado: unión de municipios contiguos (regla nonzero) y límites municipales finos; municipio: contorno grueso.
   const clipRule = info.municipality === STATE_ID ? 'nonzero' : 'evenodd', outlineClass = info.municipality === STATE_ID ? 'land-use-outline-thin' : 'land-use-outline';
-  const rings = parsePathRings(path.getAttribute('d'));
-  const clipId = 'land-use-clip';
+  const clip = svgNode('clipPath', { id: clipId }); clip.append(svgNode('path', { d, 'clip-rule': clipRule }));
+  const group = svgNode('g', { 'clip-path': `url(#${clipId})` });
   if (info.tiles && info.tileStatus === 'listo') {
-    // Ubicación real: teselas del mapa MapBiomas del año, recortadas al límite INEGI del municipio.
-    const clip = svgNode('clipPath', { id: clipId }); clip.append(svgNode('path', { d: path.getAttribute('d'), 'clip-rule': clipRule }));
-    const group = svgNode('g', { 'clip-path': `url(#${clipId})` });
-    for (const t of tilesForBounds(state.geoBounds.get(info.municipality))) {
+    // Ubicación real: teselas del mapa MapBiomas del año, recortadas al límite INEGI.
+    for (const t of tilesForBounds(tileBounds || state.geoBounds.get(info.municipality))) {
       const [x0, y0] = state.project([t.west, t.north]), [x1, y1] = state.project([t.east, t.south]);
       const image = svgNode('image', { href: info.tiles.replace('{z}', t.z).replace('{x}', t.x).replace('{y}', t.y), x: x0, y: y0, width: x1 - x0 + .04, height: y1 - y0 + .04, preserveAspectRatio: 'none', class: 'land-use-tile' }); // .04: evita costuras entre teselas
-      image.addEventListener('error', () => { if (state.landUse === info && info.tileStatus === 'listo') { info.tileStatus = 'error'; info.tileMessage = 'No se pudieron cargar las imágenes del mapa de MapBiomas.'; updateMap(); } }, { once: true });
+      image.addEventListener('error', onTileError, { once: true });
       group.append(image);
     }
-    layer.append(clip, group, svgNode('path', { d: path.getAttribute('d'), fill: 'none', 'fill-rule': 'evenodd', class: outlineClass }));
-    return;
+  } else {
+    const rings = parsePathRings(d);
+    const xs = rings.flat().map(p => p[0]); const left = Math.min(...xs), width = Math.max(...xs) - left;
+    for (const band of landUseBands(rings, info.parts)) group.append(svgNode('rect', { x: left, y: band.y0, width, height: Math.max(0, band.y1 - band.y0), fill: band.color }));
   }
-  const bands = landUseBands(rings, info.parts);
-  const xs = rings.flat().map(p => p[0]); const left = Math.min(...xs), width = Math.max(...xs) - left;
-  const clip = svgNode('clipPath', { id: 'land-use-clip' }); clip.append(svgNode('path', { d: path.getAttribute('d'), 'clip-rule': clipRule }));
-  const group = svgNode('g', { 'clip-path': 'url(#land-use-clip)' });
-  for (const band of bands) group.append(svgNode('rect', { x: left, y: band.y0, width, height: Math.max(0, band.y1 - band.y0), fill: band.color }));
-  const outline = svgNode('path', { d: path.getAttribute('d'), fill: 'none', 'fill-rule': 'evenodd', class: outlineClass });
-  layer.append(clip, group, outline);
+  return [clip, group, svgNode('path', { d, fill: 'none', 'fill-rule': 'evenodd', class: outlineClass })];
 }
 function renderComposition(result) {
   $('composition-section').hidden = false;
@@ -414,33 +412,177 @@ function renderComposition(result) {
   $('announcement').textContent = `Composición forestal de ${result.name} en ${result.year}: ${result.status === 'completa' ? `${result.types.length} tipos de masa forestal` : 'sin clasificación'}; ${hasSpecies ? `${result.species.length} especies registradas` : 'especies no disponibles'}.`;
 }
 const coverageValue = record => isReference(record) && record.forestHa != null && record.referenceAreaHa > 0 ? record.forestHa / record.referenceAreaHa * 100 : null;
+// Vista del mapa de comparación: el territorio elegido centrado, con la proporción del lienzo (760 × 660).
+function comparisonView() {
+  if (statewide()) return [0, 0, 760, 660];
+  const b = state.bounds.get(state.municipality); if (!b) return [0, 0, 760, 660];
+  const ratio = 660 / 760; let w = Math.max(40, (b[2] - b[0]) * 1.3), h = Math.max(40 * ratio, (b[3] - b[1]) * 1.3);
+  if (h / w > ratio) w = h / ratio; else h = w * ratio;
+  return [(b[0] + b[2] - w) / 2, (b[1] + b[3] - h) / 2, w, h];
+}
+// Mapas de comparación manipulables: arrastrar para mover, rueda o pellizco (dos dedos) para acercar y botones +, − y restablecer.
+// Los dos mapas comparten la vista para comparar el mismo lugar en ambas fechas.
+function setCompareView(view) {
+  const home = state.compareHome; if (!home) return;
+  let [x, y, w, h] = view;
+  const minW = home[2] / 16, maxW = Math.max(home[2] * 1.6, 760);
+  if (w < minW || w > maxW) { const k = Math.min(maxW, Math.max(minW, w)) / w; x += w * (1 - k) / 2; y += h * (1 - k) / 2; w *= k; h *= k; }
+  // Sin perder de vista el territorio: el centro no sale de los límites del estado.
+  x = Math.min(760 - w / 2, Math.max(-w / 2, x)); y = Math.min(660 - h / 2, Math.max(-h / 2, y));
+  state.compareView = [x, y, w, h];
+  const unit = w / 420;
+  for (const key of ['from', 'to']) {
+    const map = state.compareMaps?.[key]; if (!map) continue;
+    map.svg.setAttribute('viewBox', state.compareView.join(' '));
+    for (const c of map.svg.querySelectorAll('.fire-marker')) { c.setAttribute('r', fireRadius(Number(c.dataset.area)) * unit); c.setAttribute('stroke-width', unit * 1.3); }
+  }
+  // Al terminar de mover, se piden teselas más detalladas para la zona visible.
+  clearTimeout(state.compareTilesTimer);
+  state.compareTilesTimer = setTimeout(() => { for (const key of ['from', 'to']) { const map = state.compareMaps?.[key]; if (map?.info?.tileStatus === 'listo') map.draw(); } }, 350);
+}
+function compareTileBounds(municipality) {
+  const full = state.geoBounds.get(municipality), view = state.compareView;
+  if (!full || !view || !state.unproject) return full;
+  const [west, north] = state.unproject([view[0], view[1]]), [east, south] = state.unproject([view[0] + view[2], view[1] + view[3]]);
+  const b = [Math.max(full[0], west), Math.max(full[1], south), Math.min(full[2], east), Math.min(full[3], north)];
+  return b[0] < b[2] && b[1] < b[3] ? b : full;
+}
+function zoomCompare(factor, [px, py] = [.5, .5]) {
+  const [x, y, w, h] = state.compareView; const nw = w * factor, nh = h * factor;
+  setCompareView([x + (w - nw) * px, y + (h - nh) * py, nw, nh]);
+}
+function compareControls() {
+  const box = element('div', 'compare-controls'); box.setAttribute('aria-label', 'Controles de los mapas de comparación');
+  for (const [label, text, action] of [['Acercar mapas', '+', () => zoomCompare(.7)], ['Alejar mapas', '−', () => zoomCompare(1 / .7)], ['Restablecer vista', '⟲', () => setCompareView(state.compareHome)]]) {
+    const b = element('button', '', text); b.type = 'button'; b.title = label; b.setAttribute('aria-label', label); b.addEventListener('click', action); box.append(b);
+  }
+  return box;
+}
+function enableComparePanZoom(svg) {
+  const pointers = new Map(); let last = null, moved = false;
+  const rel = e => { const r = svg.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, r.width]; };
+  const gesture = () => { const ps = [...pointers.values()]; if (ps.length < 2) return null; const [a, b] = ps; return { mid: [(a.x + b.x) / 2, (a.y + b.y) / 2], dist: Math.hypot(a.x - b.x, a.y - b.y) }; };
+  svg.addEventListener('wheel', e => { e.preventDefault(); const [px, py] = rel(e); zoomCompare(Math.exp(Math.max(-1, Math.min(1, e.deltaY / 300))), [px, py]); }, { passive: false });
+  svg.addEventListener('pointerdown', e => {
+    // En pantallas táctiles un dedo desplaza la página; dos dedos mueven y acercan el mapa.
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
+    moved = false; last = pointers.size === 1 ? { x: e.clientX, y: e.clientY } : null;
+  });
+  svg.addEventListener('pointermove', e => {
+    const p = pointers.get(e.pointerId); if (!p) return;
+    const before = gesture(); p.x = e.clientX; p.y = e.clientY; const after = gesture();
+    const r = svg.getBoundingClientRect(), [x, y, w, h] = state.compareView, k = w / r.width;
+    if (before && after) {
+      moved = true; e.preventDefault();
+      const factor = before.dist / Math.max(after.dist, 1), nw = w * factor, nh = h * factor;
+      const ax = x + (before.mid[0] - r.left) * k, ay = y + (before.mid[1] - r.top) * k; // punto bajo los dedos
+      setCompareView([ax - (after.mid[0] - r.left) * nw / r.width, ay - (after.mid[1] - r.top) * nw / r.width, nw, nh]);
+      return;
+    }
+    if (pointers.size !== 1 || p.type === 'touch' || !last) return;
+    const dx = e.clientX - last.x, dy = e.clientY - last.y;
+    if (!moved && Math.hypot(dx, dy) < 4) return;
+    if (!moved) { moved = true; svg.setPointerCapture(e.pointerId); svg.classList.add('dragging'); }
+    last = { x: e.clientX, y: e.clientY };
+    setCompareView([x - dx * k, y - dy * k, w, h]);
+  });
+  const end = e => { pointers.delete(e.pointerId); svg.classList.remove('dragging'); last = null; };
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) svg.addEventListener(type, end);
+  // Un arrastre no debe elegir el municipio que quedó bajo el cursor.
+  svg.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+}
+// HU-MAF-02 · Dos mapas (Desde y Hasta) con el uso de suelo de cada año; en «Hasta», los incendios de CONAFOR del periodo.
 function renderComparisonMaps(result) {
-  for (const [slot, period, total] of [['compare-map-from', result.from, result.initial], ['compare-map-to', result.to, result.final]]) {
-    const svg = svgNode('svg', { viewBox: '0 0 760 660', role: 'group', 'aria-label': `Mapa de superficie forestal municipal en ${period}` });
-    const group = svgNode('g', {}); let selectedPath = null;
+  const token = state.compareMapsRequest = (state.compareMapsRequest || 0) + 1;
+  state.compareMapsController?.abort(); state.compareMapsController = new AbortController();
+  const signal = state.compareMapsController.signal;
+  const view = comparisonView(), unit = view[2] / 420; // ≈ 1 px en pantalla
+  state.compareHome = view; state.compareView = view;
+  const params = { municipality: result.municipality, from: result.from, to: result.to };
+  const landUses = {}, maps = {};
+  const name = result.municipality === STATE_ID ? 'el Estado de México' : result.name;
+  for (const [key, slot, period, total] of [['from', 'compare-map-from', result.from, result.initial], ['to', 'compare-map-to', result.to, result.final]]) {
+    const landUse = buildComposition({ municipality: result.municipality, year: period }, state.municipalities, state.snapshot, state.catalog).landUse;
+    landUses[key] = landUse;
+    const info = landUse && { municipality: result.municipality, year: period, parts: landUse.groups.flatMap(g => g.classes.map(c => ({ ...c, group: g.name }))), tiles: null, tileStatus: local ? 'cargando' : 'sin_servidor' };
+    const svg = svgNode('svg', { viewBox: view.join(' '), role: 'group', 'aria-label': `Uso de suelo de ${name} en ${period}` });
+    const context = svgNode('g', {}), overlay = svgNode('g', {}), fires = svgNode('g', { class: 'fire-layer' });
     for (const m of state.municipalities) {
       const base = state.paths.get(m.id); if (!base) continue;
-      const record = buildHistory('real', { municipality: m.id, frequency: 'anual', from: period, to: period }, state.municipalities, state.snapshot)[0];
-      const value = coverageValue(record);
-      const selected = m.id === state.municipality;
-      const path = svgNode('path', { d: base.getAttribute('d'), class: `municipality-shape${selected ? ' selected' : ''}`, 'fill-rule': 'evenodd', fill: mapColor('coverage', value), role: 'button', tabindex: '0',
-        'aria-label': `${m.name}, ${period}: ${value == null ? 'sin resultado disponible' : `${fmt(record.forestHa)} ha, ${fmt(value)} % forestal`}. Comparar este municipio.` });
-      const title = svgNode('title', {}); title.textContent = `${m.name} · ${period}: ${value == null ? 'Sin resultado disponible' : `${fmt(record.forestHa)} ha (${fmt(value)} %)`}`; path.append(title);
+      const selected = m.id === result.municipality;
+      const path = svgNode('path', { d: base.getAttribute('d'), class: 'municipality-shape compare-context', 'fill-rule': 'evenodd', fill: selected && !landUse ? '#cbd5e1' : '#e6ebe7', 'stroke-width': unit * .8, role: 'button', tabindex: '0', 'aria-label': `${m.name}. Comparar este municipio.` });
+      const title = svgNode('title', {}); title.textContent = `${m.name} · pulsa para comparar este municipio`; path.append(title);
       const choose = () => { chooseMunicipality(m.id); consult('comparacion'); };
       path.addEventListener('click', choose);
       path.addEventListener('keydown', e => { if (['Enter', ' '].includes(e.key)) { e.preventDefault(); choose(); } });
-      group.append(path); if (selected) selectedPath = path;
+      context.append(path);
     }
-    if (selectedPath) group.append(selectedPath);
-    svg.append(group);
+    svg.append(context, overlay, fires);
+    const draw = () => { if (info && token === state.compareMapsRequest) overlay.replaceChildren(...landUseNodes(info, `compare-clip-${key}`, () => { if (info.tileStatus === 'listo') { info.tileStatus = 'error'; draw(); renderComparisonLegend(result, landUses, maps); } }, compareTileBounds(result.municipality))); };
+    maps[key] = { info, draw, fires, period, svg };
+    enableComparePanZoom(svg);
+    draw();
     const record = total || getTerritoryRecord(period);
     const caption = element('figcaption');
     caption.append(element('strong', '', period), element('span', 'secondary', `${result.name}: ${record && isReference(record) && record.forestHa != null ? `${fmt(record.forestHa)} ha forestales` : 'sin resultado disponible'}`));
-    $(slot).replaceChildren(caption, svg);
+    $(slot).replaceChildren(caption, svg, compareControls());
+    if (info && local) api.landUseTiles(result.municipality, period, signal).then(data => {
+      if (token !== state.compareMapsRequest) return;
+      info.tiles = data.tiles; info.tileStatus = 'listo'; draw(); renderComparisonLegend(result, landUses, maps);
+    }).catch(error => { if (error.name === 'AbortError' || token !== state.compareMapsRequest) return; info.tileStatus = 'error'; draw(); renderComparisonLegend(result, landUses, maps); });
   }
-  const legend = $('compare-legend'); legend.replaceChildren(element('strong', '', 'Superficie forestal municipal'));
-  for (const band of MAP_SCALES.coverage) { const row = element('span'); const swatch = element('i', 'swatch'); swatch.style.background = band.color; row.append(swatch, document.createTextNode(band.label)); legend.append(row); }
-  const neutral = element('span'); neutral.append(element('i', 'swatch neutral'), document.createTextNode('Sin resultado disponible')); legend.append(neutral);
+  // Incendios: se consultan siempre; se destacan cuando hubo un cambio grande de la masa forestal.
+  const sudden = buildAnalysis({ ...params, frequency: 'anual' }, state.municipalities, state.snapshot, state.catalog).markers.filter(m => m.kind === 'cambio_repentino').map(m => m.period);
+  state.compareMaps = maps;
+  maps.summary = buildFireSummary(result, sudden, null); maps.fireStatus = local ? 'cargando' : 'sin_servidor';
+  renderComparisonLegend(result, landUses, maps);
+  if (!local) return;
+  api.fires(params, signal).then(payload => {
+    if (token !== state.compareMapsRequest) return;
+    maps.summary = buildFireSummary(result, sudden, payload); maps.fireStatus = 'listo';
+    drawFires(maps.to.fires, maps.summary, state.compareView[2] / 420); renderComparisonLegend(result, landUses, maps);
+  }).catch(error => {
+    if (error.name === 'AbortError' || token !== state.compareMapsRequest) return;
+    maps.fireStatus = 'error'; maps.fireMessage = error.message; renderComparisonLegend(result, landUses, maps);
+  });
+}
+function drawFires(layer, summary, unit) {
+  layer.replaceChildren();
+  // Los más grandes primero para que los pequeños queden visibles encima.
+  for (const fire of [...summary.fires].sort((a, b) => b.areaHa - a.areaHa)) {
+    const [x, y] = state.project([fire.lon, fire.lat]);
+    const circle = svgNode('circle', { cx: x, cy: y, r: fireRadius(fire.areaHa) * unit, 'data-area': fire.areaHa, class: `fire-marker${summary.large ? ' strong' : ''}`, 'stroke-width': unit * 1.3, tabindex: '0',
+      'aria-label': `Incendio ${fire.year}: ${fmt(fire.areaHa)} ha, ${fire.vegetation}, causa ${fire.cause}` });
+    const title = svgNode('title', {}); title.textContent = `Incendio forestal · ${fire.date || fire.year}\n${fmt(fire.areaHa)} ha · ${fire.vegetation}\nCausa: ${fire.cause} · CONAFOR ${fire.id || ''}`.trim(); circle.append(title);
+    layer.append(circle);
+  }
+}
+function renderComparisonLegend(result, landUses, maps) {
+  const legend = $('compare-legend'); legend.replaceChildren();
+  const note = maps.summary;
+  if (note?.text) { const box = element('div', `message${note.large ? ' warning' : ''} compare-note${note.changeText ? '' : ' fire-only'}`); box.append(document.createTextNode(note.changeText), element('span', 'fire-only', note.fireText)); legend.append(box); }
+  const classes = compareLandUse(landUses.from, landUses.to);
+  if (classes.length) {
+    legend.append(element('strong', '', `Uso de suelo · % del territorio ${result.from} → ${result.to}`));
+    for (const c of classes) {
+      const row = element('span'); const swatch = element('i', 'swatch'); swatch.style.background = c.color;
+      const text = element('p', 'legend-text', `${c.name} · ${fmt(c.fromPct)} → ${fmt(c.toPct)} % `);
+      if (Math.abs(c.diffPct) >= .01) text.append(element('b', 'diff', `(${signed(c.diffPct)})`));
+      row.append(swatch, text);
+      legend.append(row);
+    }
+  } else legend.append(element('strong', '', 'Uso de suelo no disponible para estos años.'));
+  if (note?.fires.length) {
+    const row = element('span', 'fire-key'); const dot = element('i', `fire-swatch${note.large ? ' strong' : ''}`);
+    row.append(dot, document.createTextNode(`Incendio forestal CONAFOR ${Number(result.from) + 1}–${result.to} (tamaño según hectáreas; mapa ${result.to})`)); legend.append(row);
+  }
+  const tiles = [maps.from?.info, maps.to?.info].filter(Boolean);
+  const located = tiles.length && tiles.every(i => i.tileStatus === 'listo');
+  const pending = tiles.some(i => i.tileStatus === 'cargando');
+  const notes = [located ? 'Ubicación de cada uso: mapa anual MapBiomas (30 m) recortado al límite INEGI.' : pending ? 'Cargando el mapa de MapBiomas…' : local ? 'No se pudo cargar el mapa de MapBiomas: se muestran franjas proporcionales al área de cada uso (no indican su ubicación).' : 'Sin servidor local: franjas proporcionales al área de cada uso (no indican su ubicación).'];
+  const fireNote = (maps.fireStatus === 'cargando' ? 'Consultando incendios de CONAFOR…' : maps.fireStatus === 'error' ? `Incendios no disponibles: ${maps.fireMessage}` : maps.fireStatus === 'sin_servidor' ? 'Los incendios requieren el servidor local.' : 'Incendios: CONAFOR, polígonos de incendios forestales (punto central de cada polígono).');
+  const small = element('small', 'legend-note', notes.join(' ')); small.append(element('span', 'fire-only', ` ${fireNote}`)); legend.append(small);
 }
 function getTerritoryRecord(period) { return buildHistory('real', { municipality: state.municipality, frequency: 'anual', from: period, to: period }, state.municipalities, state.snapshot)[0]; }
 const MARKER_PATHS = { cambio_repentino: 'M6,0 L12,11 L0,11 Z', muestreo: 'M1,6 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0', incidente: 'M6,0 L12,6 L6,12 L0,6 Z' };
@@ -523,6 +665,7 @@ function createMap() {
   const width = (maxLon - minLon) * cosine, height = maxLat - minLat;
   const scale = Math.min(660 / width, 570 / height); state.kmPerUnit = 111.32 / scale;
   const project = state.project = p => [(p[0] - minLon) * cosine * scale + (760 - width * scale) / 2, (maxLat - p[1]) * scale + (660 - height * scale) / 2];
+  state.unproject = ([x, y]) => [(x - (760 - width * scale) / 2) / (cosine * scale) + minLon, maxLat - (y - (660 - height * scale) / 2) / scale];
   const paths = [];
   for (const f of state.features) {
     const m = f.properties; const all = [];
@@ -660,6 +803,14 @@ for(const b of document.querySelectorAll('.mode-options button')) b.addEventList
 $('refresh-cdse').addEventListener('click',()=>query({update:true}));
 $('compare-button').addEventListener('click',()=>consult('comparacion'));
 $('exit-compare').addEventListener('click',()=>consult('historial'));
+// Capas de la comparación: con incendios o solo el uso de suelo. La elección se recuerda en este navegador.
+function setFireLayer(on) {
+  $('compare-maps').classList.toggle('hide-fires', !on);
+  for (const b of document.querySelectorAll('.compare-layers button')) b.setAttribute('aria-pressed', String((b.dataset.fires === 'on') === on));
+  try { localStorage.setItem('maf-incendios', on ? 'on' : 'off'); } catch {}
+}
+for (const b of document.querySelectorAll('.compare-layers button')) b.addEventListener('click', () => setFireLayer(b.dataset.fires === 'on'));
+try { setFireLayer(localStorage.getItem('maf-incendios') !== 'off'); } catch { setFireLayer(true); }
 $('zoom-in').addEventListener('click',()=>zoom(.7));$('zoom-out').addEventListener('click',()=>zoom(1/.7));$('reset-map').addEventListener('click',()=>setView([0,0,760,660]));
 $('fit-municipality').addEventListener('click',fitMunicipality);
 new ResizeObserver(updateScale).observe($('map-stage'));

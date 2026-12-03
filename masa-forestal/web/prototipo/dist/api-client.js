@@ -12,13 +12,13 @@ export function delay(ms, signal) {
 }
 
 export function createApiClient({ fetcher = fetch, wait = delay, interval = 1000 } = {}) {
-  async function request(path, { signal, body } = {}) {
+  async function request(path, { signal, body, timeoutMs = 20000 } = {}) {
     let response;
     const timeout = new AbortController();
     const onAbort = () => timeout.abort();
     if (signal?.aborted) throw new DOMException('Solicitud cancelada', 'AbortError');
     signal?.addEventListener('abort', onAbort, { once: true });
-    const timer = setTimeout(() => timeout.abort(), 20000);
+    const timer = setTimeout(() => timeout.abort(), timeoutMs);
     try {
       response = await fetcher(`/api/${path}`, { method: body ? 'POST' : 'GET', signal: timeout.signal,
         cache: 'no-store', headers: body ? { 'Content-Type': 'application/json', 'X-MAF-Request': '1' } : {},
@@ -47,6 +47,11 @@ export function createApiClient({ fetcher = fetch, wait = delay, interval = 1000
     landUseTiles: async (municipality, year, signal) => {
       const result = await request(`uso-suelo?${new URLSearchParams({ municipality, year })}`, { signal });
       if (!/^https:\/\/earthengine\.googleapis\.com\/v1\/projects\/mapbiomas\/maps\/[A-Za-z0-9_-]+\/tiles\/\{z\}\/\{x\}\/\{y\}$/.test(result.tiles || '')) throw new ServiceError('El servidor devolvió un mapa no reconocido.', 'respuesta_invalida');
+      return result;
+    },
+    fires: async (params, signal) => {
+      const result = await request(`incendios?${new URLSearchParams(params)}`, { signal, timeoutMs: 180000 }); // la primera consulta del estado puede tardar; luego queda guardada
+      if (!Array.isArray(result?.fires) || result.municipality !== params.municipality) throw new ServiceError('El servidor devolvió incendios incompletos.', 'respuesta_invalida');
       return result;
     },
     history,

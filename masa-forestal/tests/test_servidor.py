@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from server.service import APIError, ForestService, Store, validate, previous, period_bounds
 from server.http_server import LocalServer
+from server.fire_locations import FireError
 from server.cdse_adapter import inventory, CDSEProvider
 from cdse_piloto import CDSEError, CDSEHTTPError
 
@@ -242,6 +243,17 @@ class HTTPTests(unittest.TestCase):
         self.assertIn(b'mode:"local"',self.call('/runtime.js')[1])
         status,body,_=self.call('/api/historial?municipality=15110&frequency=bimestral&from=2025-B1&to=2025-B1')
         self.assertEqual(status,200);self.assertIsNone(json.loads(body)['rows'][0]['forestHa'])
+
+    def test_http_fire_locations(self):
+        class Fires:
+            def fires(self, m, a, b):
+                if m == 'x': raise FireError(422, 'municipio_invalido', 'Selecciona un municipio.')
+                return {'municipality': m, 'from': int(a), 'to': int(b), 'fires': [], 'years': [], 'missingYears': []}
+        self.http.fires = Fires()
+        status, body, _ = self.call('/api/incendios?municipality=15110&from=2020&to=2024')
+        self.assertEqual(status, 200); self.assertEqual(json.loads(body)['municipality'], '15110')
+        self.assertEqual(self.call('/api/incendios?municipality=x&from=2020&to=2024')[0], 422)
+        self.assertEqual(self.call('/api/incendios?municipality=15110')[0], 422)
 
     def test_http_does_not_serve_secrets_database_or_paths_outside_dist(self):
         for path in ['/.env','/../.env','/%2e%2e/.env','/data/servidor/historial.sqlite3','/.git/config','/server/service.py','/data/']:
