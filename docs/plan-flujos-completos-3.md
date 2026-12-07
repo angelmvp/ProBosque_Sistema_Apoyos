@@ -160,6 +160,8 @@ Se construye siguiendo los estados, y la prueba de punta a punta crece con cada 
 
 Si falta tiempo, se recorta en este orden: el PDF de cierre (queda la pantalla), el PDF de la minuta (queda el registro) y el oficio PDF de la solicitud de pago. **Nunca** la prueba de punta a punta ni los CA-1 y CA-2 del backlog. El PDF del contrato **no** se recorta: la beneficiaria lo descarga para firmarlo.
 
+**Referencia de pantallas:** al construir cualquier pantalla de este plan, la referencia son los mockups del equipo (`mockupsIMG/Mockups_HTML/HUxx*.dc.html`), no la tabla de rutas por sí sola. La entrega 1 se hizo sin compararlos y esa comparación está pendiente (ver `estado-del-repo.md`). En la entrega 2 y en lo que siga, se abren los mockups antes de escribir la pantalla.
+
 ## 6. Pruebas
 
 - **Una prueba de punta a punta por programa** (`pruebas/test_ciclo_de_vida.py`), encadenando sesiones con `como(...)` y sin atajos en la base. Parte de las ayudas de `Sprint4y5` (`hasta_acta`, por ejemplo) y agrega `hasta_contratada`, `hasta_verificada` y `hasta_pagada`. Recorre las etapas 16 a 23 de la sección 2.2 con el orden de su programa (2.3) y termina en `concluida`:

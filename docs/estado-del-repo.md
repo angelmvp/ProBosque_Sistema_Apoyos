@@ -75,6 +75,8 @@ Estado: **Hecha** = backend, pantalla y pruebas en el repo · **Pendiente** = si
 
 ## Pendientes y límites conocidos
 
+- **Pendiente: comparar las pantallas de la entrega 1 (HU-17 a HU-26) contra los mockups del equipo** (`mockupsIMG/Mockups_HTML/HU17` a `HU26`; la carpeta está fuera de git). Las pantallas se hicieron con la tabla de rutas del plan, sin mirar los mockups. Para ganar tiempo se hizo al revés: las pantallas desarrolladas están exportadas como HTML en `mockupsIMG/Mockups_HTML/desarrollado/` y el equipo ajusta los mockups a lo desarrollado.
+- **Pendiente: recorrido manual en el portal** de la entrega 1 con los usuarios de demostración (ver `guion-demo-3-programas.md`).
 - Pruebas del backend en Docker (última corrida, 2026-12-07, con la entrega 1): 225 pasan y 2 fallan, ambas del entorno: `HABILITAR_AUTOLLENADO=true` en el compose y la carpeta `scripts/` no montada en el contenedor (la matriz de roles se regenera aparte y se comprobó a mano). `npm run tipos` y `next build` sin errores.
 - Sin FO-PB-520-B ni programa Guardabosques; PSAHEM está catalogado pero no habilitado.
 - Fuera de alcance: shapefile (HU-46), traslapes entre programas, notificar a no aprobados (HU-51).

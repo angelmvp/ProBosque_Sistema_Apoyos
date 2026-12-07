@@ -14,3 +14,5 @@ Ciclo de vida completo de CC, PS y RHF (de la aprobación del comité a `conclui
 | 26 | Cierre del ejercicio | [hu-26](hu-26.md) |
 
 Pruebas: `backend/pruebas/test_ciclo_de_vida.py` (punta a punta por programa: CC con 5 ha o menos, CC con más de 5 ha, PS y RHF; más una prueba por criterio de aceptación). Migraciones `0009` y `0010`. Pendiente para la entrega 2: HU-19, 25, 28 y 35.
+
+Pendiente: comparar las pantallas contra los mockups `HU17` a `HU26` (se exportaron como HTML en `mockupsIMG/Mockups_HTML/desarrollado/`, fuera de git) y el recorrido manual en el portal.
