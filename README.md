@@ -1,29 +1,22 @@
 # PROBOSQUE · Sistema de apoyos forestales
 
-Sistema web para gestionar los programas de apoyo forestal de PROBOSQUE (Estado de México): consulta de convocatorias, publicación de reglas y acceso por rol. **Proyecto universitario, Sprint 1 (HU-01, HU-02 y HU-03).**
+Sistema web para gestionar los programas de apoyo forestal de PROBOSQUE (Estado de México): consulta de convocatorias, publicación de reglas y acceso por rol. **Proyecto universitario. Sprint en curso: Sprint 3.** El historial de sprints, las historias de usuario por sprint y los pendientes están en [docs/estado-del-repo.md](docs/estado-del-repo.md).
 
-**Tecnologías:** FastAPI (Python) · Next.js + React (TypeScript) · PostgreSQL 16 · pgAdmin · Docker.
+**Tecnologías:** FastAPI (Python) · Next.js + React (TypeScript) · PostgreSQL 16 · pgAdmin · Docker. Módulo independiente de masa forestal: Python + SQLite, sin Docker.
 
-## Qué incluye el Sprint 1
-
-| Historia | Qué hace | Documento |
-|---|---|---|
-| HU-01 | Autenticación y 4 roles (sesión de 30 min de inactividad, acceso denegado y bitácora) | [docs/hu-01.md](docs/hu-01.md) |
-| HU-02 | Portal de convocatorias con filtros de región/municipio y documentos etiquetados | [docs/hu-02.md](docs/hu-02.md) |
-| HU-03 | Gestión de publicaciones (borrador → publicar; lo publicado no se modifica) | [docs/hu-03.md](docs/hu-03.md) |
-
-## Flujo de solicitudes (Sprint 2 · HU-04 a HU-07)
-
-La persona solicitante crea un borrador y completa un asistente de cinco pasos: FO-PB-501-A, FO-PB-502, documentos de identidad/representación, propiedad/requisitos del programa, y revisión/envío. Los documentos adjuntos aceptan PDF, JPG y PNG (máximo predeterminado 10 MB); el FO-PB-502 se captura en línea, no se adjunta. Al enviar, la solicitud queda bloqueada para edición. Al enviar se emite el acuse de envío con el prefolio. La Delegación Regional revisa cada documento (✓/✗) a la par de los datos; con todos los obligatorios en ✓ asigna el folio (p. ej. `CC2026-01`), crea el expediente y emite el acuse de recepción en PDF (visible y descargable). Solo hay una convocatoria activa por programa y un borrador por usuario. Con `HABILITAR_AUTOLLENADO=true` (solo desarrollo) hay un botón de autollenado para pruebas.
+## Lo más reciente (Sprint 3)
 
 | Historia | Qué hace | Documento |
 |---|---|---|
-| HU-04 | Asistente y captura de formularios 501/502 | [docs/hu-04.md](docs/hu-04.md) |
-| HU-05 | Documentos de identidad/representación y checklist condicional | [docs/hu-05.md](docs/hu-05.md) |
-| HU-06 | Propiedad/requisitos del programa, revisión y envío | [docs/hu-06.md](docs/hu-06.md) |
-| HU-07 | Recepción regional, folio, expediente y acuse PDF | [docs/hu-07.md](docs/hu-07.md) |
+| HU-08 | Aviso de documentos faltantes por correo, plazo en días hábiles y vencimiento | [docs/hu-08.md](docs/hu-08.md) |
+| HU-09 | Agendar visita técnica y registrar el diagnóstico del predio | [docs/hu-09.md](docs/hu-09.md) |
+| HU-10 | Polígono georreferenciado y validación de superficie | [docs/hu-10.md](docs/hu-10.md) |
+| HU-11 | Dictamen técnico de elegibilidad | [docs/hu-11.md](docs/hu-11.md) |
+| HU-MAF-01 a 05 | Masa forestal: historial, comparación, origen de cambios, especies y análisis (módulo independiente en `masa-forestal/`) | [masa-forestal/README.md](masa-forestal/README.md) |
 
-Notas del profesor para el siguiente sprint (solo registro): [docs/notas-profesor-siguiente-sprint.md](docs/notas-profesor-siguiente-sprint.md).
+Los correos se guardan siempre en la bandeja de salida; solo se envían si configuras `SMTP_SERVIDOR`. Con `HABILITAR_AUTOLLENADO=true` (solo desarrollo) hay un botón de autollenado en la solicitud para pruebas.
+
+Masa forestal se ejecuta aparte de Docker (Python en su propio `.venv`); ver su README. Las historias anteriores (HU-01 a HU-07) están documentadas en `docs/hu-XX.md` y listadas en el estado del repositorio.
 
 ## Cómo correrlo en tu computadora (Windows o Mac)
 
@@ -75,7 +68,7 @@ Con el sistema levantado:
 ```bash
 docker compose exec backend pytest -q
 ```
-Hay pruebas de aceptación HU-01–HU-07, pruebas de validaciones y **pruebas de arquitectura** que impiden romper la estructura (por ejemplo, que un módulo importe a otro). Usan una base separada (`probosque_pruebas`), nunca la de desarrollo.
+Hay pruebas de aceptación por historia de usuario, pruebas de validaciones y **pruebas de arquitectura** que impiden romper la estructura (por ejemplo, que un módulo importe a otro). Usan una base separada (`probosque_pruebas`), nunca la de desarrollo.
 
 ## Estructura del repositorio
 ```
@@ -89,6 +82,7 @@ docker-compose.yml
 ## Documentación
 - [Arquitectura y cómo extenderla](docs/arquitectura.md) ← **empieza aquí**
 - [Base de datos](docs/base-de-datos.md) · [API](docs/api.md) · [Decisiones y pendientes](docs/decisiones.md) · [Cómo contribuir](docs/contribuir.md)
+- [Estado del repositorio y sprints](docs/estado-del-repo.md)
 - [Matriz de roles](docs/matriz-de-roles.xlsx)
 
 ## Problemas frecuentes
