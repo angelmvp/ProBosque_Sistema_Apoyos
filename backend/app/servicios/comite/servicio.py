@@ -19,6 +19,7 @@ from app.servicios.juridico.modelos import DictamenJuridico
 from app.servicios.priorizacion import servicio as priorizaciones
 from app.servicios.priorizacion.modelos import Priorizacion, PriorizacionItem
 from app.servicios.seguimiento import correo, expediente as exp
+from app.servicios.seguimiento.modelos import DictamenTecnico
 from app.servicios.solicitudes import folios
 from app.servicios.solicitudes.modelos import Solicitud
 from app.servicios.solicitudes.pdf import construir_pdf
@@ -174,6 +175,7 @@ def _acuerdos_efectivos(sesion: Session, priorizacion: Priorizacion, acta: ActaC
         decision = acuerdo.decision if acuerdo else _EQUIVALENTE[item.resultado_propuesto]
         juridico = sesion.scalar(select(DictamenJuridico).where(DictamenJuridico.solicitud_id == item.solicitud_id))
         folio = folios.folio_de(sesion, item.solicitud_id)
+        tecnico = sesion.scalar(select(DictamenTecnico).where(DictamenTecnico.solicitud_id == item.solicitud_id))
         filas.append({
             "solicitud_id": item.solicitud_id, "posicion": item.posicion, "folio": folio.valor if folio else None,
             "nombre": priorizaciones._nombre(solicitud), "puntaje": item.puntaje,
@@ -186,7 +188,27 @@ def _acuerdos_efectivos(sesion: Session, priorizacion: Priorizacion, acta: ActaC
             "monto_aprobado": priorizaciones.dinero(acuerdo.monto_aprobado) if acuerdo else None,
             "juridico_procedente": bool(juridico and juridico.estado == "emitido"
                                         and juridico.resultado == "procedente"),
+            "tecnico_procede": bool(tecnico and tecnico.estado == "emitido" and tecnico.resultado == "procede"),
         })
+    return filas
+
+
+def _no_procedentes(sesion: Session, priorizacion: Priorizacion, acuerdos: list[dict]) -> list[dict]:
+    """Solicitudes de la convocatoria que no llegaron a aprobarse, con su motivo (solo lo ve el comité)."""
+    filas = [{"folio": a["folio"], "nombre": a["nombre"], "motivo": a["motivo"] or "No aprobada por el comité"}
+             for a in acuerdos if a["decision"] == "no_aprobada"]
+    en_propuesta = {a["solicitud_id"] for a in acuerdos}
+    for solicitud in sesion.scalars(select(Solicitud).where(
+            Solicitud.publicacion_id == priorizacion.publicacion_id, Solicitud.estado == "no_procedente")
+            .order_by(Solicitud.id)):
+        folio = folios.folio_de(sesion, solicitud.id)
+        if solicitud.id in en_propuesta or folio is None:
+            continue
+        juridico = sesion.scalar(select(DictamenJuridico).where(DictamenJuridico.solicitud_id == solicitud.id))
+        tecnico = sesion.scalar(select(DictamenTecnico).where(DictamenTecnico.solicitud_id == solicitud.id))
+        motivo = (juridico.motivo if juridico and juridico.resultado == "no_procedente" else
+                  tecnico.fundamento if tecnico and tecnico.resultado == "no_procede" else "No procedente")
+        filas.append({"folio": folio.valor, "nombre": priorizaciones._nombre(solicitud), "motivo": motivo})
     return filas
 
 
@@ -210,6 +232,12 @@ def contexto(sesion: Session, publicacion_id: int) -> dict:
                          "presente": bool(votos.get(i.id) and votos[i.id].presente),
                          "voto": votos[i.id].voto if i.id in votos else None} for i in activos],
         "acuerdos": acuerdos,
+        "listados": {
+            "aprobados": [{"folio": a["folio"], "nombre": a["nombre"]} for a in aprobadas],
+            "lista_espera": [{"folio": a["folio"], "nombre": a["nombre"]} for a in acuerdos
+                             if a["decision"] == "lista_espera"],
+            "no_procedentes": _no_procedentes(sesion, priorizacion, acuerdos),
+        },
         "resumen": {"aprobadas": len(aprobadas), "monto_aprobado": str(monto), **_conteo_votos(sesion, acta)},
         "nota": NOTA_INTEGRANTES,
     }

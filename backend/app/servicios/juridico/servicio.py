@@ -63,8 +63,17 @@ def marcas_de_oficio(sesion: Session, solicitud: Solicitud) -> dict:
             "tiene_adeudo": any(p.tipo == "adeudo" for p in encontradas)}
 
 
+def _tecnico_previo(sesion: Session, solicitud: Solicitud) -> str:
+    """Resultado del dictamen técnico emitido (mockup HU-12: «Dictamen técnico previo»)."""
+    from app.servicios.seguimiento.modelos import DictamenTecnico
+    dictamen = sesion.scalar(select(DictamenTecnico).where(DictamenTecnico.solicitud_id == solicitud.id,
+                                                           DictamenTecnico.estado == "emitido"))
+    return dictamen.resultado if dictamen else ""
+
+
 def contexto(sesion: Session, solicitud: Solicitud) -> dict:
     return {
+        "dictamen_tecnico_previo": _tecnico_previo(sesion, solicitud),
         "marcas_de_oficio": marcas_de_oficio(sesion, solicitud),
         "coincidencias": [{"nombre": p.nombre, "tipo": p.tipo, "motivo": p.motivo,
                            "identificador": p.identificador} for p in coincidencias(sesion, solicitud)],

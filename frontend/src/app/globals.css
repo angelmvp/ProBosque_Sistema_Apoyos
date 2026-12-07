@@ -385,3 +385,7 @@ th, td { padding: .6rem; border-bottom: 1px solid var(--borde); text-align: left
 .s2-visor-imagen { max-width: 100%; border: 1px solid var(--s2-input-borde); background: #fff; }
 .sprint2-page .acciones, .s2-visor .acciones { display: flex; flex-wrap: wrap; gap: 10px; }
 @media (max-width: 700px) { .s2-refrendo-fila { grid-template-columns: 1fr; } }
+
+/* HU-14 (mockup): resumen del corte por presupuesto */
+.s2-resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: .5rem;
+  padding: 12px; background: #EAF1EC; border-radius: 6px; font-size: 14px; }

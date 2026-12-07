@@ -15,7 +15,7 @@ type Marcas = {
 };
 type Detalle = {
   folio: string | null; programa: string; municipio: string; estado_solicitud: string;
-  contexto: { marcas_de_oficio: Record<string, boolean>; aviso_profepa: string; impedimentos: Record<string, string>;
+  contexto: { dictamen_tecnico_previo: string; marcas_de_oficio: Record<string, boolean>; aviso_profepa: string; impedimentos: Record<string, string>;
     coincidencias: { nombre: string; tipo: string; motivo: string; identificador: string }[] };
   dictamen: Marcas;
 };
@@ -43,10 +43,11 @@ function Contenido() {
     <p className="eyebrow">HU-12 · Rol: Unidad Jurídica</p>
     <h1>Dictamen jurídico · Folio {d.folio}</h1>
     <p className="nota">{d.programa} · {d.municipio}</p>
+    <p>Dictamen técnico previo: <span className="s2-etiqueta s2-exito">{d.contexto.dictamen_tecnico_previo === "procede" ? "Procede" : "Sin dictamen"}</span></p>
     {mensaje && <p className="s2-mensaje" role="status">{mensaje}</p>}
     {d.contexto.coincidencias.length > 0 && <div className="s2-mensaje error"><strong>Coincidencias en el catálogo de incumplidos (datos ficticios)</strong>
       <ul>{d.contexto.coincidencias.map((c) => <li key={c.identificador}>{c.nombre} · {c.tipo}: {c.motivo}</li>)}</ul></div>}
-    <section className="tarjeta"><h2>Impedimentos</h2>
+    <section className="tarjeta"><h2>Revisión de acreditación legal: impedimentos (por confirmar)</h2>
       <p className="nota">Con cualquiera marcado la solicitud es no procedente y el motivo es obligatorio. Las dos primeras marcas se precargan del catálogo; si las corriges, explícalo en observaciones.</p>
       {Object.entries(d.contexto.impedimentos).map(([c, t]) => (
         <label key={c} className="s2-check"><input type="checkbox" disabled={bloqueado} checked={!!f[c as keyof Marcas]}
@@ -62,7 +63,7 @@ function Contenido() {
         <select disabled={bloqueado || hayImpedimento} value={hayImpedimento ? "no_procedente" : f.resultado}
           onChange={(e) => setF({ ...f, resultado: e.target.value })}>
           <option value="">Selecciona</option><option value="procedente">Procedente</option><option value="no_procedente">No procedente</option></select></label>
-      <label>Motivo o fundamento<textarea disabled={bloqueado} rows={4} value={f.motivo} onChange={(e) => setF({ ...f, motivo: e.target.value })} /></label>
+      <label>Fundamento (motivo del resultado)<textarea disabled={bloqueado} rows={4} value={f.motivo} onChange={(e) => setF({ ...f, motivo: e.target.value })} /></label>
       <label>Observaciones<textarea disabled={bloqueado} rows={3} value={f.observaciones} onChange={(e) => setF({ ...f, observaciones: e.target.value })} /></label>
     </form>
     {!bloqueado && <div className="acciones">
