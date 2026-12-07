@@ -3,8 +3,10 @@ import io
 from datetime import date, timedelta
 
 
-def publicar_si_falta(como, programa="capturando_carbono", pdf: bytes | None = None):
-    """Garantiza una convocatoria vigente del programa (solo se puede solicitar con una vigente)."""
+def publicar_si_falta(como, programa="capturando_carbono", pdf: bytes | None = None,
+                      priorizacion: dict | None = None):
+    """Garantiza una convocatoria vigente del programa (solo se puede solicitar con una vigente).
+    `priorizacion` agrega `presupuesto_total`, `cupos_maximos` y `tarifa_por_ha` al crearla."""
     from app.semillas.pdf_demo import generar_pdf
     director = como("direccion.general")
     for pub in director.get("/api/publicaciones").json():
@@ -15,14 +17,16 @@ def publicar_si_falta(como, programa="capturando_carbono", pdf: bytes | None = N
         "programa": programa, "titulo": f"Convocatoria de prueba {programa}", "accion": "publicar",
         "vigencia_inicio": (hoy - timedelta(days=5)).isoformat(),
         "vigencia_fin": (hoy + timedelta(days=30)).isoformat(),
+        **{k: str(v) for k, v in (priorizacion or {}).items()},
     }, files={"archivo": ("convocatoria.pdf", io.BytesIO(pdf or generar_pdf("Prueba", ["x"])),
                           "application/pdf")})
     assert respuesta.status_code == 201, respuesta.text
     return respuesta.json()
 
 
-def borrador(como, programa="capturando_carbono", municipio_nombre="Toluca", usuario="solicitante"):
-    publicar_si_falta(como, programa)
+def borrador(como, programa="capturando_carbono", municipio_nombre="Toluca", usuario="solicitante",
+             priorizacion: dict | None = None):
+    publicar_si_falta(como, programa, priorizacion=priorizacion)
     cliente = como(usuario)
     programas = cliente.get("/api/solicitudes/catalogos/programas").json()
     municipios = cliente.get("/api/solicitudes/catalogos/municipios").json()

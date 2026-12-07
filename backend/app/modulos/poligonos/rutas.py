@@ -8,7 +8,7 @@ from app.nucleo.base_datos import obtener_sesion
 from app.nucleo.excepciones import AccesoDenegado, DatosInvalidos, NoEncontrado
 from app.servicios.autenticacion.dependencias import requiere_permiso
 from app.servicios.autenticacion.modelos import Usuario
-from app.servicios.seguimiento import poligonos
+from app.servicios.seguimiento import dictamenes, poligonos
 from app.servicios.solicitudes import servicio as solicitudes
 from app.servicios.solicitudes.modelos import Solicitud
 
@@ -37,8 +37,7 @@ def _solicitud(sesion: Session, solicitud_id: int, usuario: Usuario) -> Solicitu
 @router.get("/pendientes", summary="Solicitudes con folio para capturar polígono")
 def pendientes(usuario: Usuario = Depends(requiere_permiso(VER)), sesion: Session = Depends(obtener_sesion)):
     filas = []
-    for solicitud in sesion.scalars(select(Solicitud).where(
-            Solicitud.estado.in_(("recibida", "dictaminada"))).order_by(Solicitud.id)):
+    for solicitud in dictamenes.elegibles_para_dictamen(sesion):
         if usuario.region_id is not None and solicitud.region_id != usuario.region_id:
             continue
         poligono = poligonos.obtener(sesion, solicitud.id)

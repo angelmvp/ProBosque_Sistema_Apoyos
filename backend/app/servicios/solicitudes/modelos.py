@@ -1,7 +1,8 @@
 """Entidades persistentes de solicitudes, recepción, folios y acuses."""
 from datetime import datetime
+from decimal import Decimal
 
-from sqlalchemy import DateTime, ForeignKey, Integer, JSON, String, Text, UniqueConstraint, func
+from sqlalchemy import DateTime, ForeignKey, Integer, JSON, Numeric, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.nucleo.base_datos import Base
@@ -27,6 +28,8 @@ class Solicitud(Base):
                                                        onupdate=func.now())
     enviada_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     recibida_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Se fija al recibir (HU-07) con apoyos.calculo; nulo si la convocatoria no tiene tarifa.
+    monto_solicitado: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)
     solicitante = relationship("Usuario", lazy="joined")
     programa = relationship("Programa", lazy="joined")
     municipio = relationship("Municipio", lazy="joined")

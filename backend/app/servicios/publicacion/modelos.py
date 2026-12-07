@@ -1,7 +1,8 @@
 """Modelo de SRV-09 Publicación: reglas de operación y convocatorias con vigencia."""
 from datetime import date, datetime
+from decimal import Decimal
 
-from sqlalchemy import Date, DateTime, ForeignKey, Integer, String
+from sqlalchemy import Date, DateTime, ForeignKey, Integer, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.nucleo.base_datos import Base
@@ -21,6 +22,10 @@ class Publicacion(Base):
     publicada_por_id: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id"), nullable=True)
     creada_por_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"))
     creada_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.now)
+    # Datos de la priorización (HU-14); nulos hasta que la Dirección los captura.
+    presupuesto_total: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)
+    cupos_maximos: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    tarifa_por_ha: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)
     programa: Mapped[Programa] = relationship(lazy="joined")
     archivos: Mapped[list["PublicacionArchivo"]] = relationship(
         back_populates="publicacion", lazy="selectin", order_by="PublicacionArchivo.orden",

@@ -24,6 +24,7 @@ export interface Region { id: number; clave: string; nombre: string }
 export interface Municipio { id: number; nombre: string; region_id: number }
 export interface PublicacionAdmin extends PublicacionResumen {
   programa_clave: string; programa_nombre: string; nombre_archivo: string | null;
+  presupuesto_total: string | null; cupos_maximos: number | null; tarifa_por_ha: string | null;
 }
 export interface OpcionMenu { clave: string; etiqueta: string; ruta: string }
 export interface Sesion {
@@ -34,7 +35,8 @@ export interface Sesion {
 export interface BloqueInicio {
   clave: string; titulo: string; descripcion: string; ruta: string;
 }
-export type EstadoSolicitud = "borrador" | "enviada" | "recibida" | "con_faltantes" | "desechada" | "no_procedente" | "dictaminada";
+export type EstadoSolicitud = "borrador" | "enviada" | "recibida" | "con_faltantes" | "desechada" | "no_procedente" | "dictaminada"
+  | "factible" | "aprobada" | "lista_espera" | "no_aprobada";
 export interface ConvocatoriaSolicitud {
   id: number; titulo: string; vigencia_inicio: string; vigencia_fin: string;
 }

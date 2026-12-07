@@ -29,8 +29,15 @@ def obtener(sesion: Session, solicitud_id: int) -> DictamenTecnico | None:
 
 
 def elegibles_para_dictamen(sesion: Session) -> list[Solicitud]:
-    return [s for s in sesion.scalars(select(Solicitud).where(Solicitud.estado.in_(("recibida", "dictaminada")))
-                                      .order_by(Solicitud.id))]
+    """Solicitudes con folio en etapa técnica. Incluye las `no_procedente` con dictamen técnico
+    emitido (D14), para que el técnico no las pierda de vista; las que quedaron `no_procedente`
+    por vencer el plazo de faltantes (HU-08) no tienen dictamen y no aparecen."""
+    con_dictamen = select(DictamenTecnico.solicitud_id)
+    return [s for s in sesion.scalars(
+        select(Solicitud).where(
+            Solicitud.estado.in_(("recibida", "dictaminada"))
+            | ((Solicitud.estado == "no_procedente") & Solicitud.id.in_(con_dictamen)))
+        .order_by(Solicitud.id))]
 
 
 def contexto(sesion: Session, solicitud: Solicitud) -> dict:
@@ -39,7 +46,8 @@ def contexto(sesion: Session, solicitud: Solicitud) -> dict:
     poligono = poligonos.obtener(sesion, solicitud.id)
     realizada = visita is not None and visita.estado == "realizada"
     pendientes = []
-    if solicitud.estado not in {"recibida", "dictaminada"}:
+    if solicitud.estado not in {"recibida", "dictaminada", "no_procedente"} or (
+            solicitud.estado == "no_procedente" and obtener(sesion, solicitud.id) is None):
         pendientes.append("La solicitud todavía no tiene folio.")
     if not realizada:
         pendientes.append("Falta cerrar la visita técnica con su diagnóstico.")
@@ -147,7 +155,8 @@ def emitir(sesion: Session, solicitud: Solicitud, usuario: Usuario, datos: dict)
     dictamen.archivo_id = archivo.id
     exp.agregar_documento(sesion, expediente, archivo.id, "dictamen_tecnico", "Dictamen técnico")
     expediente.estado = "dictaminado"
-    solicitud.estado = "dictaminada"
+    # D14: un dictamen técnico «no procede» cierra la solicitud como no procedente.
+    solicitud.estado = "dictaminada" if dictamen.resultado == "procede" else "no_procedente"
     registrar(sesion, accion="dictamen_tecnico_emitido", recurso=f"solicitud:{solicitud.id}",
               resultado="exitoso", detalle=dictamen.resultado, usuario_id=usuario.id)
     return dictamen

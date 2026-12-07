@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.nucleo.excepciones import AccesoDenegado, Conflicto, DatosInvalidos, NoEncontrado
+from app.servicios.apoyos import calculo as apoyos
 from app.servicios.archivos.almacenamiento import guardar_documento_solicitud, guardar_archivo
 from app.servicios.archivos.modelos import Archivo
 from app.servicios.autenticacion.modelos import Usuario
@@ -25,7 +26,8 @@ from app.servicios.solicitudes.modelos import Acuse, Folio, Recepcion, Solicitud
 from app.servicios.solicitudes.pdf import construir_pdf
 
 ZONA = ZoneInfo("America/Mexico_City")
-ESTADOS = ("borrador", "enviada", "recibida", "con_faltantes", "desechada", "no_procedente", "dictaminada")
+ESTADOS = ("borrador", "enviada", "recibida", "con_faltantes", "desechada", "no_procedente", "dictaminada",
+           "factible", "aprobada", "lista_espera", "no_aprobada")
 ENTIDAD_PREDETERMINADA = "Estado de México"
 # Personas que se capturan según el tipo de persona (I.1). Las demás no se muestran ni se guardan.
 PERSONAS_POR_TIPO = {
@@ -605,6 +607,7 @@ def recibir(sesion: Session, solicitud: Solicitud, usuario: Usuario, *,
     solicitud.estado = "recibida"
     solicitud.recibida_en = datetime.now(ZONA)
     folio = folios.crear_folio(sesion, solicitud)
+    solicitud.monto_solicitado = apoyos.monto_para_solicitud(sesion, solicitud)
     expediente = _crear_expediente(sesion, solicitud, folio)
     generar_acuse(sesion, solicitud, usuario, tipo="recepcion")
     _vincular_documentos_expediente(sesion, solicitud, expediente)

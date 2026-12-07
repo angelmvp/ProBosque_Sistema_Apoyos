@@ -11,7 +11,8 @@ import { PanelFaltantes } from "./PanelFaltantes";
 
 const ETIQUETA_ESTADO: Record<string, string> = {
   con_faltantes: "Con documentos faltantes", desechada: "Desechada por vencer el plazo",
-  no_procedente: "No procedente", dictaminada: "Dictaminada",
+  no_procedente: "No procedente", dictaminada: "Dictaminada", factible: "Factible",
+  aprobada: "Aprobada", lista_espera: "En lista de espera", no_aprobada: "No aprobada",
 };
 
 function Contenido() {

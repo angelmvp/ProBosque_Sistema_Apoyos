@@ -29,6 +29,9 @@ ROLES = {
     "tecnico_dictaminador": ("Técnico dictaminador",
                              ["dictamenes.ver", "dictamenes.emitir", "poligonos.ver", "visitas.ver",
                               "expedientes.ver_todos"]),
+    # Sprint 4 y 5. Sus permisos se asignan con cada módulo (juridico.*, priorizacion.*, apoyos.*).
+    "unidad_juridica": ("Unidad Jurídica", []),
+    "finanzas": ("Dirección de Administración y Finanzas", []),
 }
 
 USUARIOS = [
@@ -39,6 +42,14 @@ USUARIOS = [
     ("coordinador.tecnico@probosque.test", "Carmen", "Coordinación", "Técnica", "coordinador_tecnico", None),
     ("tecnico.campo@probosque.test", "Tomás", "Técnico", "Campo", "tecnico_campo", None),
     ("tecnico.dictaminador@probosque.test", "Diana", "Técnica", "Dictaminadora", "tecnico_dictaminador", None),
+    ("unidad.juridica@probosque.test", "Julia", "Unidad", "Jurídica", "unidad_juridica", None),
+    ("finanzas@probosque.test", "Fernando", "Finanzas", "Administración", "finanzas", None),
+    # Solicitantes de demostración (ficticios): varias solicitudes por convocatoria.
+    ("solicitante2@probosque.test", "Sara", "Solicitante", "Dos", "solicitante", None),
+    ("solicitante3@probosque.test", "Sergio", "Solicitante", "Tres", "solicitante", None),
+    ("solicitante4@probosque.test", "Silvia", "Solicitante", "Cuatro", "solicitante", None),
+    ("solicitante5@probosque.test", "Saúl", "Solicitante", "Cinco", "solicitante", None),
+    ("solicitante6@probosque.test", "Sonia", "Solicitante", "Seis", "solicitante", None),
 ]
 
 

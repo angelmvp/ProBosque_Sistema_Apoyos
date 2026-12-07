@@ -12,6 +12,9 @@ export function FormularioPublicacion({ existente }: { existente?: PublicacionAd
   const [titulo, setTitulo] = useState(existente?.titulo ?? "");
   const [inicio, setInicio] = useState(existente?.vigencia_inicio ?? "");
   const [fin, setFin] = useState(existente?.vigencia_fin ?? "");
+  const [presupuesto, setPresupuesto] = useState(existente?.presupuesto_total ?? "");
+  const [cupos, setCupos] = useState(existente?.cupos_maximos?.toString() ?? "");
+  const [tarifa, setTarifa] = useState(existente?.tarifa_por_ha ?? "");
   const [archivos, setArchivos] = useState<Array<{ archivo: File; tipo: string; etiqueta: string }>>([]);
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -32,6 +35,10 @@ export function FormularioPublicacion({ existente }: { existente?: PublicacionAd
     const datos = new FormData();
     datos.set("programa", programa); datos.set("titulo", titulo);
     datos.set("vigencia_inicio", inicio); datos.set("vigencia_fin", fin); datos.set("accion", accion);
+    // Datos para priorizar (HU-14): si van vacíos no se envían.
+    if (presupuesto.trim()) datos.set("presupuesto_total", presupuesto.trim());
+    if (cupos.trim()) datos.set("cupos_maximos", cupos.trim());
+    if (tarifa.trim()) datos.set("tarifa_por_ha", tarifa.trim());
     archivos.forEach((item, indice) => {
       datos.append("archivos", item.archivo);
       datos.append("tipos", item.tipo);
@@ -56,6 +63,16 @@ export function FormularioPublicacion({ existente }: { existente?: PublicacionAd
       <label className="campo">Título<input required maxLength={200} value={titulo} onChange={(e) => setTitulo(e.target.value)} /></label>
       <label className="campo">Vigencia: inicio<input type="date" required value={inicio} onChange={(e) => setInicio(e.target.value)} /></label>
       <label className="campo">Vigencia: fin<input type="date" required value={fin} onChange={(e) => setFin(e.target.value)} /></label>
+      <fieldset>
+        <legend>Datos para priorizar los apoyos (ficticios en la demostración)</legend>
+        <label className="campo">Presupuesto total (MXN)
+          <input type="number" min="0" step="0.01" value={presupuesto} onChange={(e) => setPresupuesto(e.target.value)} /></label>
+        <label className="campo">Cupos máximos
+          <input type="number" min="0" step="1" value={cupos} onChange={(e) => setCupos(e.target.value)} /></label>
+        <label className="campo">Tarifa por hectárea (MXN)
+          <input type="number" min="0" step="0.01" value={tarifa} onChange={(e) => setTarifa(e.target.value)} /></label>
+        <p className="nota">Sin estos tres datos la convocatoria no se puede priorizar.</p>
+      </fieldset>
       {existente?.archivos.length ? (
         <fieldset>
           <legend>Archivos actuales</legend>

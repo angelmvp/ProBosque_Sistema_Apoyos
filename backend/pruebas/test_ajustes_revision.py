@@ -245,7 +245,7 @@ def test_grupos_son_registros_independientes_y_ninguno_es_exclusivo(como):
     from app.nucleo import base_datos
     from sqlalchemy import text
     cliente, solicitud_id = borrador(como)
-    grupos = ["Personas repatriadas", "Mujeres / pueblos indígenas"]
+    grupos = ["Personas repatriadas", "Mujeres", "Pueblos y comunidades indígenas"]
     guardado = _guardar_501(cliente, solicitud_id, grupos=grupos + ["Ninguno"]).json()
     assert guardado["datos_501"]["grupos"] == ["Ninguno"]  # Ninguno desmarca el resto
     _guardar_501(cliente, solicitud_id, grupos=grupos)

@@ -84,13 +84,27 @@ def _publicar(sesion: Session, publicacion: Publicacion, usuario_id: int) -> Non
                        detalle=f"programa={publicacion.programa.clave}")
 
 
+def _validar_priorizacion(presupuesto_total, cupos_maximos, tarifa_por_ha) -> None:
+    errores = []
+    for campo, valor in (("presupuesto_total", presupuesto_total), ("cupos_maximos", cupos_maximos),
+                         ("tarifa_por_ha", tarifa_por_ha)):
+        if valor is not None and valor < 0:
+            errores.append({"campo": campo, "mensaje": "No puede ser negativo."})
+    if errores:
+        raise DatosInvalidos("Los datos de priorización no son válidos.", errores)
+
+
 def crear(sesion: Session, *, usuario_id: int, programa_clave: str, titulo: str,
           vigencia_inicio: date, vigencia_fin: date, nombre_pdf: str | None,
-          contenido_pdf: bytes | None, publicar: bool) -> Publicacion:
+          contenido_pdf: bytes | None, publicar: bool, presupuesto_total=None,
+          cupos_maximos: int | None = None, tarifa_por_ha=None) -> Publicacion:
     titulo = _validar(titulo, vigencia_inicio, vigencia_fin)
+    _validar_priorizacion(presupuesto_total, cupos_maximos, tarifa_por_ha)
     programa = catalogo.programa_por_clave(sesion, programa_clave)
     publicacion = Publicacion(programa_id=programa.id, titulo=titulo, vigencia_inicio=vigencia_inicio,
-                              vigencia_fin=vigencia_fin, creada_por_id=usuario_id)
+                              vigencia_fin=vigencia_fin, creada_por_id=usuario_id,
+                              presupuesto_total=presupuesto_total, cupos_maximos=cupos_maximos,
+                              tarifa_por_ha=tarifa_por_ha)
     sesion.add(publicacion)
     sesion.flush()
     sesion.refresh(publicacion)
@@ -106,9 +120,13 @@ def crear(sesion: Session, *, usuario_id: int, programa_clave: str, titulo: str,
 def actualizar_borrador(sesion: Session, publicacion_id: int, *, usuario_id: int, programa_clave: str,
                         titulo: str, vigencia_inicio: date, vigencia_fin: date,
                         nombre_pdf: str | None, contenido_pdf: bytes | None,
-                        publicar: bool) -> Publicacion:
+                        publicar: bool, presupuesto_total=None, cupos_maximos: int | None = None,
+                        tarifa_por_ha=None) -> Publicacion:
     publicacion = obtener(sesion, publicacion_id)
     _exigir_borrador(publicacion)
+    _validar_priorizacion(presupuesto_total, cupos_maximos, tarifa_por_ha)
+    publicacion.presupuesto_total, publicacion.cupos_maximos = presupuesto_total, cupos_maximos
+    publicacion.tarifa_por_ha = tarifa_por_ha
     publicacion.titulo = _validar(titulo, vigencia_inicio, vigencia_fin)
     publicacion.programa_id = catalogo.programa_por_clave(sesion, programa_clave).id
     publicacion.vigencia_inicio, publicacion.vigencia_fin = vigencia_inicio, vigencia_fin

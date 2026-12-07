@@ -8,7 +8,8 @@ from app.servicios.requisitos.modelos import (
 )
 
 GRUPOS = (
-    "Mujeres / pueblos indígenas",
+    "Mujeres",
+    "Pueblos y comunidades indígenas",
     "Personas que se autoreconocen como afromexicanas",
     "Personas con enfermedades crónico degenerativas",
     "Víctimas u ofendidas en delitos con perspectiva de género",

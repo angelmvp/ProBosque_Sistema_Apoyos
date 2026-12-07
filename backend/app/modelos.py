@@ -6,11 +6,17 @@ from app.servicios.autenticacion.modelos import Permiso, Rol, Usuario, roles_per
 from app.servicios.bitacora.modelos import Bitacora  # noqa: F401
 from app.servicios.catalogo.modelos import Municipio, Programa, Region  # noqa: F401
 from app.servicios.expedientes.modelos import Expediente, ExpedienteDocumento  # noqa: F401
+from app.servicios.comite.modelos import (  # noqa: F401
+    ActaComite, AcuerdoComite, IntegranteComite, VotoComite,
+)
+from app.servicios.juridico.modelos import DictamenJuridico, PersonaIncumplida  # noqa: F401
+from app.servicios.priorizacion.modelos import Priorizacion, PriorizacionItem, Puntaje  # noqa: F401
 from app.servicios.publicacion.modelos import Publicacion, PublicacionArchivo  # noqa: F401
 from app.servicios.requisitos.modelos import (  # noqa: F401
     ConceptoSuperficie, DocumentoSolicitud, GrupoPrioritario, Requisito, SolicitudGrupo,
     SuperficieSolicitud,
 )
+from app.servicios.resultados.modelos import ResultadoItem, ResultadoPublicado  # noqa: F401
 from app.servicios.seguimiento.modelos import (  # noqa: F401
     DiaInhabil, DictamenTecnico, Notificacion, Poligono, Requerimiento, Visita,
 )

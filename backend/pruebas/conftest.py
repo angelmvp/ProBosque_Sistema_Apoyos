@@ -32,7 +32,7 @@ from app.main import crear_app  # noqa: E402  (después de fijar el entorno)
 from app.nucleo import base_datos  # noqa: E402
 from app.nucleo.configuracion import obtener_configuracion  # noqa: E402
 from app.modelos import Base  # noqa: E402
-from app.semillas import catalogos, roles  # noqa: E402
+from app.semillas import catalogos, comite, roles  # noqa: E402
 
 
 def _crear_base_si_falta() -> None:
@@ -68,6 +68,7 @@ def _datos_limpios():
     sesion = base_datos.nueva_sesion()
     catalogos.cargar(sesion)
     roles.cargar(sesion)
+    comite.cargar(sesion)
     sesion.commit()
     sesion.close()
 

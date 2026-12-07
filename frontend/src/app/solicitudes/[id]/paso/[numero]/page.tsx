@@ -41,7 +41,8 @@ const ETIQUETA_SOLICITANTE: Record<string, string> = {
   nucleo_agrario: "Presidente(a)", sociedad: "Presidente(a)",
 };
 const GRUPOS = [
-  "Mujeres / pueblos indígenas",
+  "Mujeres",
+  "Pueblos y comunidades indígenas",
   "Personas que se autoreconocen como afromexicanas",
   "Personas con enfermedades crónico degenerativas",
   "Víctimas u ofendidas en delitos con perspectiva de género",
