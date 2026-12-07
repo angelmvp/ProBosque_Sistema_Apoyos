@@ -19,9 +19,9 @@ ROLES = {
                             ["expedientes.ver_delegacion", "solicitudes.recibir", "visitas.ver",
                              "visitas.diagnosticar", "poligonos.ver"]),
     "direccion_general": ("Dirección General de PROBOSQUE",
-                          ["publicaciones.gestionar", "expedientes.ver_todos"]),
+                          ["publicaciones.gestionar", "expedientes.ver_todos", "juridico.ver"]),
     "direccion_restauracion": ("Dirección de Restauración y Fomento Forestal",
-                               ["dictamenes.ver", "expedientes.ver_todos"]),
+                               ["dictamenes.ver", "expedientes.ver_todos", "juridico.ver"]),
     "coordinador_tecnico": ("Coordinador técnico", ["visitas.ver", "visitas.programar", "expedientes.ver_todos"]),
     "tecnico_campo": ("Técnico de campo",
                       ["visitas.ver", "visitas.diagnosticar", "poligonos.capturar", "poligonos.ver",
@@ -30,7 +30,7 @@ ROLES = {
                              ["dictamenes.ver", "dictamenes.emitir", "poligonos.ver", "visitas.ver",
                               "expedientes.ver_todos"]),
     # Sprint 4 y 5. Sus permisos se asignan con cada módulo (juridico.*, priorizacion.*, apoyos.*).
-    "unidad_juridica": ("Unidad Jurídica", []),
+    "unidad_juridica": ("Unidad Jurídica", ["juridico.dictaminar", "juridico.ver"]),
     "finanzas": ("Dirección de Administración y Finanzas", []),
 }
 

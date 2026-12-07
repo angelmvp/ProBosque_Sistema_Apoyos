@@ -39,27 +39,34 @@ def borrador(como, programa="capturando_carbono", municipio_nombre="Toluca", usu
     return cliente, respuesta.json()["id"]
 
 
-def datos_501(tipo_persona="propietario", superficies=None):
+# Concepto de superficie y documento propio de cada programa, para los flujos completos.
+CONCEPTO = {"capturando_carbono": "cc_reforestacion", "plantaciones_sustentables": "ps_maderable",
+            "restauracion_hidrologico_forestal": "rhf_modalidad_uno"}
+DOCUMENTO_PROGRAMA = {"capturando_carbono": "registro_plantacion", "restauracion_hidrologico_forestal": "proyecto_rhf"}
+
+
+def datos_501(tipo_persona="propietario", superficies=None, grupos=None, hectareas=None, programa=None):
     return {
         "tipo_persona": tipo_persona,
         "denominacion": "Comunidad de prueba" if tipo_persona in ("nucleo_agrario", "sociedad") else "",
         "personas": {"solicitante": {"nombre": "Sofía", "primer_apellido": "Prueba"}},
-        "grupos": ["Ninguno"],
+        "grupos": grupos or ["Ninguno"],
         "predio_nombre": "Predio de prueba",
         "poblacion_localidad": "Localidad de prueba",
-        "superficie_total": "5",
-        "superficies": superficies if superficies is not None else {"cc_reforestacion": "5"},
+        "superficie_total": str(hectareas if hectareas is not None else 5),
+        "superficies": superficies if superficies is not None else {
+            CONCEPTO.get(programa, "cc_reforestacion"): str(hectareas if hectareas is not None else 5)},
         "declaratoria_no_litigio": True,
     }
 
 
-def datos_502(municipio="Toluca"):
+def datos_502(municipio="Toluca", curp="AAAA000000HDFBBB01"):
     return {
         "primer_apellido": "Prueba", "segundo_apellido": "Ejemplo", "nombres": "Sofía",
         "fecha_nacimiento": "1980-01-02", "sexo": "M", "estado_civil": "Soltera",
         "grado_estudios": "Licenciatura", "tipo_identificacion": "INE",
         "folio_identificacion": "123456789", "nacionalidad": "Mexicana",
-        "entidad_nacimiento": "Estado de México", "curp": "AAAA000000HDFBBB01",
+        "entidad_nacimiento": "Estado de México", "curp": curp,
         "telefono_celular": "5512345678", "correo_electronico": "solicitante@probosque.test",
         "calle": "Calle de prueba", "numero_exterior": "10", "colonia": "Centro",
         "localidad": "Toluca", "municipio": municipio, "entidad": "Estado de México",
@@ -67,12 +74,16 @@ def datos_502(municipio="Toluca"):
     }
 
 
-def completar(cliente, solicitud_id, pdf, municipio="Toluca"):
+def completar(cliente, solicitud_id, pdf, municipio="Toluca", programa="capturando_carbono",
+              curp="AAAA000000HDFBBB01", hectareas=None, grupos=None):
     respuesta = cliente.put(f"/api/solicitudes/{solicitud_id}", json={
-        "datos_501": datos_501(), "datos_502": datos_502(municipio), "aviso_privacidad": True,
+        "datos_501": datos_501(hectareas=hectareas, grupos=grupos, programa=programa),
+        "datos_502": datos_502(municipio, curp), "aviso_privacidad": True,
     })
     assert respuesta.status_code == 200, respuesta.text
-    for requisito in ("identificacion", "curp", "propiedad", "registro_plantacion"):
+    documentos = ("identificacion", "curp", "propiedad") + (
+        (DOCUMENTO_PROGRAMA[programa],) if programa in DOCUMENTO_PROGRAMA else ())
+    for requisito in documentos:
         respuesta = cliente.post(f"/api/solicitudes/{solicitud_id}/documentos",
                                  data={"requisito": requisito},
                                  files={"archivo": ("documento.pdf", io.BytesIO(pdf), "application/pdf")})
@@ -80,8 +91,8 @@ def completar(cliente, solicitud_id, pdf, municipio="Toluca"):
     assert cliente.post(f"/api/solicitudes/{solicitud_id}/pasos/2/validar").status_code == 200
 
 
-def enviar(cliente, solicitud_id, pdf):
-    completar(cliente, solicitud_id, pdf)
+def enviar(cliente, solicitud_id, pdf, **datos):
+    completar(cliente, solicitud_id, pdf, **datos)
     respuesta = cliente.post(f"/api/solicitudes/{solicitud_id}/enviar")
     assert respuesta.status_code == 200, respuesta.text
     return respuesta.json()
@@ -95,3 +106,75 @@ def revisar_todo(delegacion, solicitud_id, resultado="cumple", observacion=""):
                 f"/api/recepcion/solicitudes/{solicitud_id}/documentos/{documento['clave']}/revision",
                 json={"resultado": resultado, "observacion": observacion})
             assert r.status_code == 200, r.text
+
+
+# ---------- flujos con varios roles (sin atajos en la base) ----------
+FOTO = b"\x89PNG\r\n\x1a\n" + b"0" * 64
+
+
+def cuadro(hectareas: float, lat=19.29, lon=-99.65):
+    """Vértices de un cuadrado de la superficie pedida (aprox.)."""
+    import math
+    lado = math.sqrt(hectareas * 10_000)
+    dlat = lado / 111_195
+    dlon = lado / (111_195 * math.cos(math.radians(lat)))
+    return [{"lat": lat, "lon": lon}, {"lat": lat, "lon": lon + dlon},
+            {"lat": lat + dlat, "lon": lon + dlon}, {"lat": lat + dlat, "lon": lon}]
+
+
+def hasta_recibida(como, pdf, programa="capturando_carbono", usuario="solicitante", hectareas=None,
+                   grupos=None, curp="AAAA000000HDFBBB01", priorizacion=None):
+    """Solicitante → envío → Delegación revisa y recibe (folio). Devuelve (cliente, solicitud_id)."""
+    cliente, solicitud_id = borrador(como, programa, usuario=usuario, priorizacion=priorizacion)
+    enviar(cliente, solicitud_id, pdf, programa=programa, hectareas=hectareas, grupos=grupos, curp=curp)
+    delegacion = como("delegacion.toluca")
+    revisar_todo(delegacion, solicitud_id)
+    r = delegacion.post(f"/api/recepcion/solicitudes/{solicitud_id}/recibir", json={})
+    assert r.status_code == 200, r.text
+    return cliente, solicitud_id
+
+
+def hasta_visita_y_poligono(como, solicitud_id, hectareas=5):
+    """Coordinador programa la visita; el técnico de campo la cierra y captura el polígono."""
+    from datetime import timedelta
+    from app.nucleo.tiempo import fecha_hoy
+    coordinador = como("coordinador.tecnico")
+    tecnico_id = coordinador.get("/api/visitas/programables").json()["tecnicos"][0]["id"]
+    r = coordinador.post("/api/visitas", json={"solicitud_id": solicitud_id, "tecnico_id": tecnico_id,
+                                               "fecha": (fecha_hoy() + timedelta(days=2)).isoformat()})
+    assert r.status_code == 201, r.text
+    visita_id = r.json()["id"]
+    tecnico = como("tecnico.campo")
+    tecnico.put(f"/api/visitas/{visita_id}/diagnostico", json={"cobertura": "Media", "accesibilidad": "Buena"})
+    tecnico.post(f"/api/visitas/{visita_id}/evidencias",
+                 files={"archivo": ("foto.png", io.BytesIO(FOTO), "image/png")})
+    assert tecnico.post(f"/api/visitas/{visita_id}/cerrar").status_code == 200
+    r = tecnico.put(f"/api/poligonos/solicitudes/{solicitud_id}", json={"vertices": cuadro(hectareas)})
+    assert r.status_code == 200, r.text
+
+
+DICTAMEN_TECNICO = {"criterios": {"zona_elegible": True, "vegetacion_acorde": True},
+                    "resultado": "procede", "fundamento": "Cumple los criterios técnicos de las reglas de operación."}
+
+
+def hasta_dictaminada(como, pdf, programa="capturando_carbono", usuario="solicitante", hectareas=5,
+                      grupos=None, curp="AAAA000000HDFBBB01", viabilidad=None, priorizacion=None):
+    """Hasta el dictamen técnico favorable (con las casillas D10 de `viabilidad`)."""
+    cliente, solicitud_id = hasta_recibida(como, pdf, programa, usuario, hectareas, grupos, curp, priorizacion)
+    hasta_visita_y_poligono(como, solicitud_id, hectareas)
+    entrada = {**DICTAMEN_TECNICO, "criterios": {**DICTAMEN_TECNICO["criterios"], **(viabilidad or {})}}
+    r = como("tecnico.dictaminador").post(f"/api/dictamenes/solicitudes/{solicitud_id}/emitir", json=entrada)
+    assert r.status_code == 200, r.text
+    return cliente, solicitud_id
+
+
+DICTAMEN_JURIDICO = {"resultado": "procedente", "motivo": "Documentación legal completa y sin impedimentos."}
+
+
+def hasta_factible(como, pdf, dictamen_juridico=None, **kwargs):
+    """Hasta el dictamen jurídico procedente (Unidad Jurídica). Devuelve (cliente, solicitud_id)."""
+    cliente, solicitud_id = hasta_dictaminada(como, pdf, **kwargs)
+    r = como("unidad.juridica").post(f"/api/juridico/solicitudes/{solicitud_id}/emitir",
+                                     json={**DICTAMEN_JURIDICO, **(dictamen_juridico or {})})
+    assert r.status_code == 200, r.text
+    return cliente, solicitud_id

@@ -21,6 +21,12 @@ ETIQUETAS = {
     "vegetacion_acorde": "Condición de la vegetación acorde al programa",
     "evidencia_fotografica": "Evidencia fotográfica de la visita adjunta",
 }
+# D10: datos de viabilidad que el técnico fija al emitir y que usa el puntaje (HU-13).
+CRITERIOS_VIABILIDAD = {
+    "zona_prioritaria": "Alto potencial, parte alta de cuenca u origen de manantial",
+    "sin_sobreposicion": "Sin sobreposición con otros apoyos",
+    "primera_vez": "Primera vez: sin apoyo previo",
+}
 RESTRICCION_PSA = "El predio ya recibe pago por servicios ambientales de otro programa."
 
 
@@ -92,6 +98,8 @@ def guardar_borrador(sesion: Session, solicitud: Solicitud, usuario: Usuario, da
     dictamen.criterios = {
         **{clave: bool((datos.get("criterios") or {}).get(clave)) for clave in CRITERIOS_MANUALES},
         "recibe_otro_pago_ambiental": bool((datos.get("criterios") or {}).get("recibe_otro_pago_ambiental")),
+        **{clave: bool((datos.get("criterios") or {}).get(clave)) for clave in CRITERIOS_VIABILIDAD},
+        "observaciones_viabilidad": str((datos.get("criterios") or {}).get("observaciones_viabilidad") or "").strip(),
     }
     dictamen.resultado = resultado
     dictamen.fundamento = (datos.get("fundamento") or "").strip()
@@ -146,6 +154,9 @@ def emitir(sesion: Session, solicitud: Solicitud, usuario: Usuario, datos: dict)
         *[f"{ETIQUETAS[c]}: {marca(criterios.get(c))}" for c in ETIQUETAS],
         f"Superficie del polígono: {poligono.superficie_calculada_ha:.4f} ha "
         f"(declarada: {poligono.superficie_declarada_ha} ha)",
+        *[f"{texto}: {marca(criterios.get(c))}" for c, texto in CRITERIOS_VIABILIDAD.items()],
+        *([f"Observaciones de viabilidad: {criterios['observaciones_viabilidad']}"]
+          if criterios.get("observaciones_viabilidad") else []),
         f"RESULTADO: {'PROCEDE' if dictamen.resultado == 'procede' else 'NO PROCEDE'}",
         f"Fundamento: {dictamen.fundamento}",
         *([f"Restricción: {dictamen.restriccion}"] if dictamen.restriccion else []),

@@ -8,6 +8,7 @@ from app.modulos.recepcion.definicion import DEFINICION as RECEPCION
 from app.modulos.seguimiento.definicion import DEFINICION as SEGUIMIENTO
 from app.modulos.visitas.definicion import DEFINICION as VISITAS
 from app.modulos.poligonos.definicion import DEFINICION as POLIGONOS
+from app.modulos.juridico.definicion import DEFINICION as JURIDICO
 
 MODULOS = (ACCESO, CONVOCATORIAS, EXPEDIENTES, DICTAMENES, SOLICITUDES, RECEPCION,
-           SEGUIMIENTO, VISITAS, POLIGONOS)
+           SEGUIMIENTO, VISITAS, POLIGONOS, JURIDICO)

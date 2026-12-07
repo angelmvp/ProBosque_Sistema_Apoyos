@@ -12,13 +12,14 @@ type Detalle = {
   contexto: { expediente_completo: boolean; pendientes: string[]; automaticos: Record<string, boolean>; etiquetas: Record<string, string>;
     poligono: { superficie_calculada_ha: number; superficie_declarada_ha: number | null; elegible: boolean; motivo: string } | null };
   dictamen: { estado: string; resultado: string; fundamento: string; observaciones: string; restriccion: string; emitido_en: string | null;
-    criterios: Record<string, boolean> } | null;
+    criterios: Record<string, boolean | string> } | null;
 };
 
 function Contenido() {
   const { id } = useParams<{ id: string }>();
   const [d, setD] = useState<Detalle | null>(null);
-  const [crit, setCrit] = useState({ zona_elegible: false, vegetacion_acorde: false, recibe_otro_pago_ambiental: false });
+  const [crit, setCrit] = useState({ zona_elegible: false, vegetacion_acorde: false, recibe_otro_pago_ambiental: false,
+    zona_prioritaria: false, sin_sobreposicion: false, primera_vez: false, observaciones_viabilidad: "" });
   const [resultado, setResultado] = useState("");
   const [fundamento, setFundamento] = useState("");
   const [observaciones, setObservaciones] = useState("");
@@ -27,7 +28,10 @@ function Contenido() {
     setD(x);
     if (x.dictamen) {
       setCrit({ zona_elegible: !!x.dictamen.criterios.zona_elegible, vegetacion_acorde: !!x.dictamen.criterios.vegetacion_acorde,
-        recibe_otro_pago_ambiental: !!x.dictamen.criterios.recibe_otro_pago_ambiental });
+        recibe_otro_pago_ambiental: !!x.dictamen.criterios.recibe_otro_pago_ambiental,
+        zona_prioritaria: !!x.dictamen.criterios.zona_prioritaria, sin_sobreposicion: !!x.dictamen.criterios.sin_sobreposicion,
+        primera_vez: !!x.dictamen.criterios.primera_vez,
+        observaciones_viabilidad: String(x.dictamen.criterios.observaciones_viabilidad ?? "") });
       setResultado(x.dictamen.resultado); setFundamento(x.dictamen.fundamento); setObservaciones(x.dictamen.observaciones);
     }
   };
@@ -56,6 +60,14 @@ function Contenido() {
         <label key={c} className="s2-check"><input type="checkbox" disabled={emitido} checked={crit[c]} onChange={(e) => setCrit({ ...crit, [c]: e.target.checked })} /> {contexto.etiquetas[c]}</label>))}
       <label className="s2-check"><input type="checkbox" disabled={emitido} checked={crit.recibe_otro_pago_ambiental}
         onChange={(e) => setCrit({ ...crit, recibe_otro_pago_ambiental: e.target.checked })} /> El predio ya recibe otro pago por servicios ambientales</label>
+    </section>
+    <section className="tarjeta"><h2>Viabilidad (se usa en el puntaje)</h2>
+      <p className="nota">Quedan fijas al emitir el dictamen. Sin evidencia, el criterio no suma puntos.</p>
+      {([["zona_prioritaria", "Zona prioritaria: alto potencial, parte alta de cuenca u origen de manantial"],
+        ["sin_sobreposicion", "Sin sobreposición con otros apoyos"], ["primera_vez", "Primera vez: sin apoyo previo"]] as const).map(([c, t]) => (
+        <label key={c} className="s2-check"><input type="checkbox" disabled={emitido} checked={crit[c]} onChange={(e) => setCrit({ ...crit, [c]: e.target.checked })} /> {t}</label>))}
+      <label>Observaciones de viabilidad<textarea disabled={emitido} rows={2} value={crit.observaciones_viabilidad}
+        onChange={(e) => setCrit({ ...crit, observaciones_viabilidad: e.target.value })} /></label>
     </section>
     <form className="formulario" onSubmit={(e) => e.preventDefault()}>
       <label>Resultado del dictamen

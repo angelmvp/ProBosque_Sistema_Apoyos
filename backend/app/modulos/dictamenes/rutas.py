@@ -24,6 +24,10 @@ class CriteriosEntrada(BaseModel):
     zona_elegible: bool = False
     vegetacion_acorde: bool = False
     recibe_otro_pago_ambiental: bool = False
+    zona_prioritaria: bool = False
+    sin_sobreposicion: bool = False
+    primera_vez: bool = False
+    observaciones_viabilidad: str = Field(default="", max_length=3000)
 
 
 class DictamenEntrada(BaseModel):
