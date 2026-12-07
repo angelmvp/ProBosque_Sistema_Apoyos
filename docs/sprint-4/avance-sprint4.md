@@ -11,12 +11,13 @@ Este documento dice qué está hecho, qué falta y qué falta comparar contra lo
 | b | Migración 0008 completa, modelos, semillas, roles `unidad_juridica` y `finanzas`, monto compartido, datos de priorización en HU-03 | Hecho · commit `b209559` |
 | c | HU-12 dictamen jurídico + casillas de viabilidad del dictamen técnico (D10) | Hecho · commit `1ac90a1` |
 | d | HU-13 puntaje y HU-14 priorización con lista de espera | Hecho · commit `4ee9944` |
-| e | HU-15 comité con votos | **Construido, sin commit** (a la espera de revisión) |
-| f | HU-16 publicación de resultados | Pendiente |
-| g | Pantallas restantes (`/resultados`) y prueba de flujo de punta a punta por programa (`test_flujo_sprint4y5.py`) | Pendiente |
-| h | Documentación (`hu-12.md` a `hu-16.md`, `api.md`, `base-de-datos.md`, `decisiones.md`, README, matriz de roles) | Pendiente; este archivo adelanta el estado |
+| e | HU-15 comité con votos | Hecho · commit `0e72c39` |
+| f | HU-16 publicación de resultados | Hecho (sin commit) |
+| g | Pantallas `/resultados` y prueba de flujo de punta a punta por programa (`test_flujo_sprint4y5.py`) | Hecho (sin commit) |
+| h | Documentación (`hu-12.md` a `hu-16.md`, `api.md`, `base-de-datos.md`, `decisiones.md`, README) | Hecha. Falta la matriz de roles (por indicación) |
+| i | Comparación de las pantallas contra los mockups del equipo (`mockupsIMG/`, fuera de git) | Hecha para el Sprint 4 (sección 6) |
 
-Pruebas del backend en Docker: **183 pasan y 2 fallan**. Las dos fallas son las del entorno (`test_autollenado_deshabilitado_por_defecto` por `HABILITAR_AUTOLLENADO=true` en el compose, y `test_matriz_roles_esta_sincronizada` porque `scripts/` no está montada en el contenedor). No hay fallas nuevas. `npm run tipos` pasa.
+Pruebas del backend en Docker: **199 pasan y 2 fallan**. Las dos fallas son las del entorno (`test_autollenado_deshabilitado_por_defecto` por `HABILITAR_AUTOLLENADO=true` en el compose, y `test_matriz_roles_esta_sincronizada` porque `scripts/` no está montada en el contenedor). No hay fallas nuevas. `npm run tipos` pasa.
 
 ## 2. Historias
 
@@ -26,7 +27,7 @@ Pruebas del backend en Docker: **183 pasan y 2 fallan**. Las dos fallas son las 
 | HU-13 Puntaje | 8 | Hecho | Dentro de `/priorizacion/[id]` | `test_hu13_puntaje.py` (CA-1 a CA-6) |
 | HU-14 Priorización y lista de espera | 8 | Hecho | `/priorizacion`, `/priorizacion/[id]` | `test_hu14_priorizacion.py` (CA-1 a CA-7) |
 | HU-15 Comité | 8 | Hecho | `/comite`, `/comite/[id]` | `test_hu15_comite.py` (CA-1 a CA-6) |
-| HU-16 Publicación de resultados | 5 | Pendiente | Pendiente (`/resultados`, `/resultados/[id]`) | Pendiente |
+| HU-16 Publicación de resultados | 5 | Hecho | `/resultados`, `/resultados/[id]` | `test_hu16_resultados.py` (CA-1 a CA-6) y `test_flujo_sprint4y5.py` |
 
 ### HU-12 · Dictamen jurídico
 - Rutas: `GET /api/juridico/pendientes`, `GET|PUT /api/juridico/solicitudes/{id}`, `POST …/emitir`, `GET …/archivo`.
@@ -51,8 +52,8 @@ Pruebas del backend en Docker: **183 pasan y 2 fallan**. Las dos fallas son las 
 - El acta emitida es inmutable, lleva número (`ACUERDO-CC-2026-001`) y fecha de sesión, y su PDF (sin nombres de personas, solo folios) va al expediente de cada solicitud. Las solicitudes pasan a `aprobada`, `lista_espera` o `no_aprobada`, la priorización queda `cerrada` y se notifica a cada solicitante.
 - Los 5 integrantes del comité son registros **ficticios**. En la operación real votan personas reales del Comité de Admisión y Seguimiento (R10); aquí la Secretaría Técnica captura sus votos.
 
-### HU-16 · Publicación de resultados (pendiente)
-Tres listados (aprobados, lista de espera, no procedentes) que se eligen al publicar, nombre censurado, sin motivos ni montos, una sola vez por convocatoria, consulta pública sin sesión y PDF. Las tablas `resultados_publicados` y `resultados_items` ya existen en la migración 0008.
+### HU-16 · Publicación de resultados
+Ver [hu-16.md](hu-16.md). Rutas: `GET /api/resultados/convocatorias`, `GET …/{id}`, `POST …/{id}/vista-previa`, `POST …/{id}/publicar`, `GET …/{id}/pdf` (`resultados.publicar`: `direccion_general` y `direccion_restauracion`) y, sin sesión, `GET /api/publico/resultados`, `…/{id}` y `…/{id}/pdf`. Se publica una sola vez, con el acta emitida; el endpoint público lee solo `resultados_items`.
 
 ## 3. Cambios sobre lo anterior
 - **HU-11 (D14):** un dictamen técnico «no procede» deja la solicitud en `no_procedente` (antes `dictaminada`). La bandeja del técnico y `/api/poligonos/pendientes` siguen mostrando esas solicitudes cuando tienen dictamen emitido.
@@ -71,30 +72,27 @@ Tres listados (aprobados, lista de espera, no procedentes) que se eligen al publ
 - Los montos viajan como texto con dos decimales en el JSON, no como número.
 
 ## 5. Pendientes del Sprint 4
-- HU-16 (servicio, módulo público, PDF, pantallas) y su prueba de privacidad.
-- `pruebas/test_flujo_sprint4y5.py`: CC, PS y RHF de punta a punta con varios roles, con un 403 por historia.
-- Escenario de demostración `app/semillas/flujo_demo.py` (necesita HU-12 a HU-16 ya hechas).
-- Documentación de la sección 9.3 correspondiente al Sprint 4 y guion de demostración.
-- Matriz de roles (`docs/matriz-de-roles.xlsx`): pendiente por indicación; `test_matriz_roles_esta_sincronizada` ya falla por el entorno.
-- Fila de `finanzas` y `unidad.juridica` en la tabla de usuarios del `README.md`.
+- Guion de demostración `docs/guion-demo-sprint4y5.md`: pendiente. El escenario `app/semillas/flujo_demo.py` ya está hecho (ver `docs/pruebas-manuales.md`, sección 2.1) y tiene su prueba `test_flujo_demo.py`.
+- Matriz de roles (`docs/matriz-de-roles.xlsx`): pendiente por indicación; ahora debe sumar `resultados.publicar`. `test_matriz_roles_esta_sincronizada` ya falla por el entorno.
 - Superficie mínima de RHF (0.25 ha en el código frente a 0.5 ha según el análisis), tabla de puntaje y valores del comité: siguen por confirmar con el área.
 - Regla «una persona por núcleo» de HU-13: fuera de alcance.
 
-## 6. Comparación contra los mockups (pendiente)
+## 6. Comparación contra los mockups (hecha para el Sprint 4)
 
-**No se ha comparado.** Las pantallas del Sprint 4 se construyeron sin tener el mockup real, siguiendo la sección 8.4 del plan y los estilos de las pantallas existentes (`sprint2-page`, `s2-tabla`, `s2-boton`). Cuando se entregue el mockup real, para cada fila hay que revisar: campos y su orden, textos y rótulos, acciones disponibles por rol, estados vacíos y mensajes de error, y el flujo entre pantallas.
+Los mockups son wireframes HTML del equipo (`mockupsIMG/Mockups_HTML/HU11` a `HU16b`, `HU03`; la carpeta está en `.gitignore`). Se compararon campos, rótulos, acciones por rol y flujo. Las pantallas de HU-01 a HU-11 ya estaban validadas y no se tocaron.
 
-| Ruta | HU | Rol | Mockup | Resultado de la comparación |
-|---|---|---|---|---|
-| `/juridico` | 12 | Unidad Jurídica | Pendiente de recibir | Sin comparar |
-| `/juridico/[id]` | 12 | Unidad Jurídica | Pendiente de recibir | Sin comparar |
-| `/dictamenes/[id]` (casillas D10) | 11 | Técnico dictaminador | Pendiente de recibir | Sin comparar |
-| `/priorizacion` | 13, 14 | Dirección | Pendiente de recibir | Sin comparar |
-| `/priorizacion/[id]` | 13, 14 | Dirección | Pendiente de recibir | Sin comparar |
-| `/comite` | 15 | Dirección General | Pendiente de recibir | Sin comparar |
-| `/comite/[id]` | 15 | Dirección General | Pendiente de recibir | Sin comparar |
-| `/admin/publicaciones` (presupuesto, cupos y tarifa) | 3 | Dirección General | Pendiente de recibir | Sin comparar |
-| `/resultados`, `/resultados/[id]` | 16 | Público y Dirección | Pendiente de recibir | Sin construir |
+| Ruta | Mockup | Diferencia encontrada | Resultado |
+|---|---|---|---|
+| `/juridico/[id]` | HU12 | Faltaba el «Dictamen técnico previo» y el rótulo «por confirmar» de la revisión legal | **Corregido** (dato `dictamen_tecnico_previo` y rótulos) |
+| `/juridico/[id]` | HU12 | El mockup lista acreditaciones en positivo; el sistema usa impedimentos (D7) | Diferencia aceptada, por confirmar con el área |
+| `/dictamenes/[id]` (casillas D10) | HU11 | Las casillas D10 y «otro pago ambiental» no están en el mockup | Se conservan (D10); el resto coincide |
+| `/priorizacion/[id]` (puntaje) | HU13 | Faltaban «Orden», «Estado» (Priorizada / En espera) y el botón «Calcular prioridad» | **Corregido** |
+| `/priorizacion/[id]` (corte) | HU14 | Rótulos «Asignada» y «Enviar al comité»; faltaban el resumen (presupuesto disponible, monto acumulado, dentro del corte) y la nota de desempate | **Corregido** |
+| `/comite/[id]` | HU15 | Faltaban solicitante, columnas Técnico y Jurídico y el rótulo del motivo | **Corregido** |
+| `/comite/[id]` | HU15b | Faltaban los tres listados (con motivo de los no procedentes) y la acción «autorizar publicación» | **Corregido** (se emite el acta y queda autorizada) |
+| `/comite/[id]` | HU15 | El mockup tiene «Aprobar / Rechazar»; el sistema añade «lista de espera» (D9) | Diferencia aceptada |
+| `/resultados`, `/resultados/[id]` | HU16, HU16b | Construidas siguiendo el mockup: vista previa, publicar, tabla pública Folio / Beneficiario / Resultado | Conforme |
+| `/admin/publicaciones` | HU03, HU03b | Presupuesto, cupos y tarifa no están en el mockup (los pide HU-14) | Se conservan; el resto coincide |
 
 ## 7. Commits del sprint
 | Commit | Contenido |
@@ -102,4 +100,5 @@ Tres listados (aprobados, lista de espera, no procedentes) que se eligen al publ
 | `b209559` | Puntos a y b: D14, grupos, migración 0008, modelos, semillas, monto |
 | `1ac90a1` | HU-12 y casillas D10 |
 | `4ee9944` | HU-13 y HU-14 |
-| (sin commit) | HU-15 comité y reorganización de `docs/` por sprint |
+| `0e72c39` | HU-15 comité y reorganización de `docs/` por sprint |
+| (sin commit) | HU-16, prueba de flujo, ajustes contra mockups, escenario de demostración y documentación |

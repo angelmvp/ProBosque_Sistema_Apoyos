@@ -12,6 +12,11 @@ Sistema web para gestionar los programas de apoyo forestal de PROBOSQUE (Estado 
 | HU-09 | Agendar visita técnica y registrar el diagnóstico del predio | [docs/sprint-3/hu-09.md](docs/sprint-3/hu-09.md) |
 | HU-10 | Polígono georreferenciado y validación de superficie | [docs/sprint-3/hu-10.md](docs/sprint-3/hu-10.md) |
 | HU-11 | Dictamen técnico de elegibilidad | [docs/sprint-3/hu-11.md](docs/sprint-3/hu-11.md) |
+| HU-12 | Dictamen jurídico con impedimentos y catálogo de incumplidos | [docs/sprint-4/hu-12.md](docs/sprint-4/hu-12.md) |
+| HU-13 | Puntaje de priorización (valores de referencia) | [docs/sprint-4/hu-13.md](docs/sprint-4/hu-13.md) |
+| HU-14 | Priorización por presupuesto y cupos, con lista de espera | [docs/sprint-4/hu-14.md](docs/sprint-4/hu-14.md) |
+| HU-15 | Comité con votos y acta inmutable | [docs/sprint-4/hu-15.md](docs/sprint-4/hu-15.md) |
+| HU-16 | Publicación pública de resultados con nombre censurado | [docs/sprint-4/hu-16.md](docs/sprint-4/hu-16.md) |
 | HU-MAF-01 a 05 | Masa forestal: historial, comparación, origen de cambios, especies y análisis (módulo independiente en `masa-forestal/`) | [masa-forestal/README.md](masa-forestal/README.md) |
 
 Los correos se guardan siempre en la bandeja de salida; solo se envían si configuras `SMTP_SERVIDOR`. Con `HABILITAR_AUTOLLENADO=true` (solo desarrollo) hay un botón de autollenado en la solicitud para pruebas.
@@ -52,12 +57,17 @@ Contraseña de todos (solo desarrollo): `Probosque2026!`
 | Rol | Correo | Qué puede hacer |
 |---|---|---|
 | Persona solicitante | `solicitante@probosque.test` | Sofía Solicitante Prueba; consultar convocatorias |
+| Personas solicitantes de demostración | `solicitante2@` a `solicitante6@probosque.test` | Sara, Sergio, Silvia, Saúl y Sonia; varias solicitudes por convocatoria (lista de espera, priorización) |
 | Delegación Regional Forestal (Toluca) | `delegacion.toluca@probosque.test` | Daniel Delegación Toluca; expedientes de su región |
-| Dirección General de PROBOSQUE | `direccion.general@probosque.test` | Gabriela Dirección General; publicar convocatorias y consultar todos los expedientes |
-| Dirección de Restauración y Fomento Forestal | `direccion.restauracion@probosque.test` | Raúl Restauración Forestal; dictámenes y todos los expedientes |
+| Dirección General de PROBOSQUE | `direccion.general@probosque.test` | Gabriela Dirección General; publicar convocatorias, priorizar, operar el comité y publicar resultados |
+| Dirección de Restauración y Fomento Forestal | `direccion.restauracion@probosque.test` | Raúl Restauración Forestal; dictámenes, priorización y publicar resultados |
 | Coordinador técnico | `coordinador.tecnico@probosque.test` | Carmen Coordinación Técnica; programa visitas de campo (HU-09) |
 | Técnico de campo | `tecnico.campo@probosque.test` | Tomás Técnico Campo; diagnóstico de visitas y polígonos (HU-09, HU-10) |
 | Técnico dictaminador | `tecnico.dictaminador@probosque.test` | Diana Técnica Dictaminadora; dictamen técnico (HU-11) |
+| Unidad Jurídica | `unidad.juridica@probosque.test` | Julia Unidad Jurídica; dictamen jurídico (HU-12) |
+| Finanzas | `finanzas@probosque.test` | Fernando Finanzas Administración; sin permisos hasta el pago (flujos completos) |
+
+Para ver y probar cada pantalla paso a paso (usuario, datos de prueba y qué debe verse por sprint e historia) usa la guía **[docs/pruebas-manuales.md](docs/pruebas-manuales.md)**. Para cargar solicitudes ya armadas en cada etapa: `docker compose exec backend python -m app.semillas.flujo_demo` (atajo para demos).
 
 Prueba de acceso denegado (HU-01): entra como solicitante y abre <http://localhost:3000/dictamenes>.
 
@@ -83,6 +93,7 @@ docker-compose.yml
 - [Arquitectura y cómo extenderla](docs/arquitectura.md) ← **empieza aquí**
 - [Base de datos](docs/base-de-datos.md) · [API](docs/api.md) · [Decisiones y pendientes](docs/decisiones.md) · [Cómo contribuir](docs/contribuir.md)
 - [Estado del repositorio y sprints](docs/estado-del-repo.md)
+- [Pruebas manuales por sprint e historia](docs/pruebas-manuales.md) (usuarios de prueba, datos y recorridos para demos)
 - [Matriz de roles](docs/matriz-de-roles.xlsx)
 
 ## Problemas frecuentes

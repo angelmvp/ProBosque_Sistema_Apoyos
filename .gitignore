@@ -9,3 +9,6 @@ node_modules/
 *.log
 .DS_Store
 backend/almacenamiento/
+
+# Mockups HTML del equipo (no se suben)
+mockupsIMG/

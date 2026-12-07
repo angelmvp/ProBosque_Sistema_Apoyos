@@ -61,4 +61,11 @@ Documentación interactiva: <http://localhost:8000/docs>. Errores: `{"codigo": "
 - `GET /api/poligonos/pendientes`, `GET|PUT /api/poligonos/solicitudes/{id}` (`{vertices:[{lat,lon}]}`), `POST /api/poligonos/coordenadas` (archivo CSV/TXT → vértices).
 - `GET /api/dictamenes` (bandeja), `GET /api/dictamenes/solicitudes/{id}`, `PUT .../borrador`, `POST .../emitir`, `GET .../archivo` (PDF; `?descargar=true`).
 
+### HU-12 a HU-16 (Sprint 4)
+- `GET /api/juridico/pendientes`, `GET|PUT /api/juridico/solicitudes/{id}`, `POST .../emitir`, `GET .../archivo` (`juridico.dictaminar` / `juridico.ver`).
+- `GET /api/priorizacion/convocatorias`, `GET|POST .../{id}/puntajes`, `GET|POST .../{id}/propuesta`, `POST .../{id}/propuesta/enviar`, `GET|POST /api/priorizacion/solicitudes/{id}/puntaje`.
+- `GET /api/comite/convocatorias`, `GET /api/comite/convocatorias/{id}` (con `listados` y dictámenes por solicitud), `PUT .../acuerdos`, `PUT .../votos`, `POST .../acta/emitir`, `GET .../acta/archivo`.
+- `GET /api/resultados/convocatorias`, `GET /api/resultados/convocatorias/{id}`, `POST .../vista-previa` y `POST .../publicar` con `{listados: [...]}` (409 sin acta o si ya se publicó; 422 sin listados), `GET .../pdf` (`resultados.publicar`).
+- Públicas, sin sesión: `GET /api/publico/resultados`, `GET /api/publico/resultados/{id}` (404 si no se ha publicado) y `GET .../pdf` (`?descargar=true`).
+
 Todos los errores 422 incluyen `{"codigo":"datos_invalidos","mensaje":"...","campos":[{"campo":"...","mensaje":"..."}]}`. Las rutas privadas verifican propietario o región en backend.

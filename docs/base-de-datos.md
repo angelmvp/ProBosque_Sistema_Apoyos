@@ -73,3 +73,11 @@ solicitudes 1─1 expedientes 1─* expediente_documentos *─1 archivos
 - `poligonos(solicitud_id único, vertices JSON, superficie_calculada_ha, superficie_declarada_ha, diferencia_porcentaje, elegible, motivo)`.
 - `dictamenes_tecnicos(solicitud_id único, criterios JSON, resultado, fundamento, observaciones, restriccion, estado borrador|emitido, emitido_en, archivo_id)`.
 - Estados nuevos: `solicitudes.estado` ∈ `desechada`, `no_procedente`, `dictaminada`; `expedientes.estado` ∈ `abierto`, `en_visita`, `en_espera`, `diagnosticado`, `poligono_registrado`, `no_elegible`, `dictaminado`.
+
+## HU-12 a HU-16 (migración 0008)
+- `personas_incumplidas(identificador, nombre, tipo incumplimiento|adeudo, motivo, vigente)`: catálogo ficticio que consulta HU-12.
+- `dictamenes_juridicos(solicitud_id único, estado borrador|emitido, resultado procedente|no_procedente, motivo, marcas de impedimento, sancion_profepa, observaciones, archivo_id)`.
+- `puntajes(solicitud_id único, total, detalle JSON, congelado)`; `priorizaciones(publicacion_id único, estado propuesta|enviada_comite|cerrada, presupuesto_total, cupos_maximos)`; `priorizacion_items(posicion, puntaje, monto, resultado_propuesto asignada|lista_espera, motivo, orden_lista_espera, presupuesto_restante)`.
+- `integrantes_comite` (5 ficticios), `actas_comite(priorizacion_id único, numero_acuerdo, fecha_sesion, estado borrador|emitida, quorum_requerido, archivo_id)`, `votos_comite(acta_id, integrante_id)` y `acuerdos_comite(decision aprobada|lista_espera|no_aprobada, motivo, modifica_propuesta, orden_lista_espera, monto_aprobado)`.
+- `resultados_publicados(publicacion_id único, acta_id, listados JSON, fecha_emision, publicado_en, archivo_id)` y `resultados_items(listado, folio, programa, nombre_censurado, fecha_solicitud, estado, orden_lista_espera)`: **nunca** guarda el nombre completo.
+- `publicaciones` gana `presupuesto_total`, `cupos_maximos` y `tarifa_por_ha`; `solicitudes.monto_solicitado`. Estados nuevos de `solicitudes.estado`: `factible`, `aprobada`, `lista_espera`, `no_aprobada`.

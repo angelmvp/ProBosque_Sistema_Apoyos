@@ -1,0 +1,301 @@
+"""Escenario de demostración: deja solicitudes ya en cada etapa, en Capturando Carbono, Plantaciones
+Sustentables y Restauración Hidrológico-Forestal.
+
+Se corre a voluntad (NO al arrancar y nunca en las pruebas):
+
+    docker compose exec backend python -m app.semillas.flujo_demo
+
+No inserta datos directos: maneja la API del propio sistema, en proceso, con los usuarios de prueba y las
+mismas reglas que una persona usando las pantallas. Requiere las semillas de demostración (convocatorias con
+presupuesto, cupos y tarifa) y una base **sin solicitudes**; si ya hay, se detiene sin tocar nada.
+
+Qué deja (todo ficticio):
+- Capturando Carbono: seis solicitudes llevadas hasta los **resultados publicados** (HU-16): tres aprobadas, una
+  en lista de espera por presupuesto, una no aprobada por el comité y una no procedente jurídica.
+- Plantaciones Sustentables: seis hasta el **acta emitida**, **sin publicar** (se ve «Por publicar»): tres
+  aprobadas, dos en lista de espera por cupo y una no procedente jurídica; más seis solicitudes en etapas
+  anteriores (enviada, con faltantes, recibida, visita programada, dictaminada por el técnico y no procedente
+  técnica).
+- Restauración Hidrológico-Forestal: seis con la **propuesta enviada** al comité, pendiente de sesión (HU-15).
+- La lista de espera por presupuesto solo sale en Capturando Carbono: PS y RHF tienen un tope de hectáreas que
+  limita el monto.
+"""
+import io
+import math
+import sys
+from datetime import timedelta
+
+from sqlalchemy import func, select
+
+from app.nucleo import base_datos
+from app.nucleo.tiempo import fecha_hoy
+from app.semillas.pdf_demo import generar_pdf
+from app.semillas.roles import CONTRASENA_PRUEBA
+from app.servicios.solicitudes.modelos import Solicitud
+
+# Ficticios, coherentes con los usuarios de prueba: (usuario, nombres, primer apellido, segundo apellido).
+PERSONAS = [
+    ("solicitante", "Sofía", "Solicitante", "Prueba"),
+    ("solicitante2", "Sara", "Solicitante", "Dos"),
+    ("solicitante3", "Sergio", "Solicitante", "Tres"),
+    ("solicitante4", "Silvia", "Solicitante", "Cuatro"),
+    ("solicitante5", "Saúl", "Solicitante", "Cinco"),
+    ("solicitante6", "Sonia", "Solicitante", "Seis"),
+]
+CURP_INCUMPLIDA = "DEMO000202MMCADE02"  # del catálogo de personas incumplidas (adeudo vigente)
+CONCEPTO = {"capturando_carbono": "cc_reforestacion", "plantaciones_sustentables": "ps_maderable",
+            "restauracion_hidrologico_forestal": "rhf_modalidad_uno"}
+DOCUMENTO_PROGRAMA = {"capturando_carbono": "registro_plantacion", "restauracion_hidrologico_forestal": "proyecto_rhf"}
+FOTO = b"\x89PNG\r\n\x1a\n" + b"0" * 64
+VIABILIDAD_ALTA = {"zona_prioritaria": True, "sin_sobreposicion": True, "primera_vez": True}
+
+# Las seis solicitudes de cada programa: (índice de persona, hectáreas, viabilidad, jurídico procedente).
+# Puntajes de referencia ~75, 70, 60, 30, 30 y no procedente. Las 150 ha de la tercera no caben en el presupuesto de CC.
+PRINCIPALES = (
+    (0, 5, VIABILIDAD_ALTA, True),
+    (1, 2, VIABILIDAD_ALTA, True),
+    (2, 150, {"zona_prioritaria": True}, True),
+    (3, 5, {}, True),
+    (4, 5, {}, True),
+    (5, 5, {}, False),
+)
+
+
+class Persona:
+    """Una sesión de la API (en proceso) con las credenciales de un usuario de prueba."""
+
+    def __init__(self, app, usuario: str):
+        from fastapi.testclient import TestClient
+        self.http = TestClient(app)
+        self.usuario = usuario
+        self.correo = f"{usuario}@probosque.test"
+        self._ok(self.http.post("/api/auth/ingresar", json={"correo": self.correo, "contrasena": CONTRASENA_PRUEBA}))
+
+    @staticmethod
+    def _ok(respuesta, esperados=(200, 201)):
+        if respuesta.status_code not in esperados:
+            raise RuntimeError(f"{respuesta.request.method} {respuesta.request.url.path} → "
+                               f"{respuesta.status_code}: {respuesta.text[:300]}")
+        return respuesta
+
+    def get(self, ruta, **kw):
+        return self._ok(self.http.get(ruta, **kw)).json()
+
+    def post(self, ruta, **kw):
+        return self._ok(self.http.post(ruta, **kw))
+
+    def put(self, ruta, **kw):
+        return self._ok(self.http.put(ruta, **kw))
+
+
+class Escenario:
+    def __init__(self):
+        from app.main import crear_app  # se importa aquí: `app.main` también usa las semillas
+        from fastapi.testclient import TestClient
+        self.app = crear_app()
+        # Un solo arranque de la aplicación (carga el menú); las sesiones de cada persona lo reutilizan.
+        self._arranque = TestClient(self.app)
+        self._arranque.__enter__()
+        self.pdf = generar_pdf("Documento de demostración", ["Contenido ficticio de demostración."])
+        self._personas: dict[str, Persona] = {}
+
+    def como(self, usuario: str) -> Persona:
+        if usuario not in self._personas:
+            self._personas[usuario] = Persona(self.app, usuario)
+        return self._personas[usuario]
+
+    # ---------- Sprint 2: solicitud, envío y recepción ----------
+    def enviar(self, indice: int, programa: str, hectareas: float, curp: str | None = None) -> int:
+        usuario, nombres, apellido1, apellido2 = PERSONAS[indice]
+        c = self.como(usuario)
+        programas = c.get("/api/solicitudes/catalogos/programas")
+        municipio = next(m for m in c.get("/api/solicitudes/catalogos/municipios") if m["nombre"] == "Toluca")
+        solicitud_id = c.post("/api/solicitudes", json={
+            "programa_id": next(p["id"] for p in programas if p["clave"] == programa),
+            "municipio_id": municipio["id"]}).json()["id"]
+        curp = curp or f"DEMO00000{indice + 1}HDFBBB0{indice + 1}"
+        c.put(f"/api/solicitudes/{solicitud_id}", json={
+            "datos_501": {
+                "tipo_persona": "propietario", "denominacion": "",
+                "personas": {"solicitante": {"nombre": nombres, "primer_apellido": apellido1}},
+                "grupos": ["Ninguno"], "predio_nombre": f"Predio de demostración {indice + 1}",
+                "poblacion_localidad": "Localidad de demostración", "superficie_total": str(hectareas),
+                "superficies": {CONCEPTO[programa]: str(hectareas)}, "declaratoria_no_litigio": True},
+            "datos_502": {
+                "primer_apellido": apellido1, "segundo_apellido": apellido2, "nombres": nombres,
+                "fecha_nacimiento": "1980-01-02", "sexo": "M", "estado_civil": "Soltera",
+                "grado_estudios": "Licenciatura", "tipo_identificacion": "INE", "folio_identificacion": "123456789",
+                "nacionalidad": "Mexicana", "entidad_nacimiento": "Estado de México", "curp": curp,
+                "telefono_celular": "5512345678", "correo_electronico": c.correo, "calle": "Calle de demostración",
+                "numero_exterior": "10", "colonia": "Centro", "localidad": "Toluca", "municipio": "Toluca",
+                "entidad": "Estado de México", "codigo_postal": "52140"},
+            "aviso_privacidad": True})
+        documentos = ("identificacion", "curp", "propiedad") + (
+            (DOCUMENTO_PROGRAMA[programa],) if programa in DOCUMENTO_PROGRAMA else ())
+        for requisito in documentos:
+            c.post(f"/api/solicitudes/{solicitud_id}/documentos", data={"requisito": requisito},
+                   files={"archivo": ("documento.pdf", io.BytesIO(self.pdf), "application/pdf")})
+        c.post(f"/api/solicitudes/{solicitud_id}/pasos/2/validar")
+        c.post(f"/api/solicitudes/{solicitud_id}/enviar")
+        return solicitud_id
+
+    def revisar(self, solicitud_id: int, resultado="cumple", observacion="") -> None:
+        delegacion = self.como("delegacion.toluca")
+        detalle = delegacion.get(f"/api/recepcion/solicitudes/{solicitud_id}")
+        for d in detalle["documentos"]:
+            if d["aplica"] and d["archivo_id"] and d["clave"] != "registro_502":
+                delegacion.put(f"/api/recepcion/solicitudes/{solicitud_id}/documentos/{d['clave']}/revision",
+                               json={"resultado": resultado, "observacion": observacion})
+
+    def recibir(self, solicitud_id: int) -> None:
+        self.revisar(solicitud_id)
+        self.como("delegacion.toluca").post(f"/api/recepcion/solicitudes/{solicitud_id}/recibir", json={})
+
+    # ---------- Sprint 3: visita, polígono y dictamen técnico ----------
+    def programar_visita(self, solicitud_id: int) -> int:
+        coordinador = self.como("coordinador.tecnico")
+        tecnico_id = coordinador.get("/api/visitas/programables")["tecnicos"][0]["id"]
+        return coordinador.post("/api/visitas", json={
+            "solicitud_id": solicitud_id, "tecnico_id": tecnico_id,
+            "fecha": (fecha_hoy() + timedelta(days=2)).isoformat()}).json()["id"]
+
+    def visita_y_poligono(self, solicitud_id: int, hectareas: float, indice: int) -> None:
+        visita_id = self.programar_visita(solicitud_id)
+        tecnico = self.como("tecnico.campo")
+        tecnico.put(f"/api/visitas/{visita_id}/diagnostico", json={"cobertura": "Media", "accesibilidad": "Buena"})
+        tecnico.post(f"/api/visitas/{visita_id}/evidencias", files={"archivo": ("foto.png", io.BytesIO(FOTO), "image/png")})
+        tecnico.post(f"/api/visitas/{visita_id}/cerrar")
+        lat, lon = 19.29 + indice * 0.01, -99.65
+        lado = math.sqrt(hectareas * 10_000)
+        dlat, dlon = lado / 111_195, lado / (111_195 * math.cos(math.radians(lat)))
+        tecnico.put(f"/api/poligonos/solicitudes/{solicitud_id}", json={"vertices": [
+            {"lat": lat, "lon": lon}, {"lat": lat, "lon": lon + dlon},
+            {"lat": lat + dlat, "lon": lon + dlon}, {"lat": lat + dlat, "lon": lon}]})
+
+    def dictamen_tecnico(self, solicitud_id: int, viabilidad: dict, procede=True) -> None:
+        criterios = {"zona_elegible": True, "vegetacion_acorde": True, **viabilidad}
+        if procede:
+            cuerpo = {"criterios": criterios, "resultado": "procede",
+                      "fundamento": "Cumple los criterios técnicos (dato ficticio de demostración)."}
+        else:
+            cuerpo = {"criterios": {**criterios, "recibe_otro_pago_ambiental": True}, "resultado": "no_procede",
+                      "fundamento": "El predio ya recibe otro pago por servicios ambientales (dato ficticio)."}
+        self.como("tecnico.dictaminador").post(f"/api/dictamenes/solicitudes/{solicitud_id}/emitir", json=cuerpo)
+
+    # ---------- Sprint 4: jurídico, priorización, comité y resultados ----------
+    def dictaminada(self, indice: int, programa: str, hectareas: float, viabilidad: dict, curp=None, procede=True) -> int:
+        solicitud_id = self.enviar(indice, programa, hectareas, curp)
+        self.recibir(solicitud_id)
+        self.visita_y_poligono(solicitud_id, hectareas, indice)
+        self.dictamen_tecnico(solicitud_id, viabilidad, procede)
+        return solicitud_id
+
+    def juridico(self, solicitud_id: int, procedente: bool) -> None:
+        juridica = self.como("unidad.juridica")
+        if procedente:
+            cuerpo = {"resultado": "procedente", "motivo": "Documentación legal completa y sin impedimentos (ficticio)."}
+        else:
+            # Se conservan las marcas que la pantalla precarga del catálogo de incumplidos (no se corrigen).
+            marcas = juridica.get(f"/api/juridico/solicitudes/{solicitud_id}")["dictamen"]
+            cuerpo = {**{k: marcas[k] for k in ("en_listado_incumplidos", "tiene_adeudo")},
+                      "resultado": "no_procedente", "motivo": "Adeudo vigente con PROBOSQUE (dato ficticio)."}
+        juridica.post(f"/api/juridico/solicitudes/{solicitud_id}/emitir", json=cuerpo)
+
+    def factibles(self, programa: str) -> list[int]:
+        ids = []
+        for indice, hectareas, viabilidad, procedente in PRINCIPALES:
+            incumplida = not procedente
+            ids.append(self.dictaminada(indice, programa, hectareas, viabilidad,
+                                        curp=CURP_INCUMPLIDA if incumplida else None))
+            self.juridico(ids[-1], procedente)
+            print(f"    {PERSONAS[indice][0]}: solicitud {ids[-1]} → {'factible' if procedente else 'no procedente (jurídico)'}")
+        return ids
+
+    def publicacion_id(self, programa: str) -> int:
+        direccion = self.como("direccion.restauracion")
+        return next(c["id"] for c in direccion.get("/api/priorizacion/convocatorias")["convocatorias"]
+                    if c["programa_clave"] == programa)
+
+    def propuesta_enviada(self, programa: str) -> int:
+        publicacion_id = self.publicacion_id(programa)
+        direccion = self.como("direccion.restauracion")
+        direccion.post(f"/api/priorizacion/convocatorias/{publicacion_id}/propuesta")
+        direccion.post(f"/api/priorizacion/convocatorias/{publicacion_id}/propuesta/enviar")
+        return publicacion_id
+
+    def acta(self, publicacion_id: int, acuerdos: list[dict] | None = None) -> None:
+        secretaria = self.como("direccion.general")
+        base = f"/api/comite/convocatorias/{publicacion_id}"
+        secretaria.put(f"{base}/acuerdos", json={"fecha_sesion": fecha_hoy().isoformat(), "acuerdos": acuerdos or []})
+        integrantes = secretaria.get(base)["integrantes"]
+        secretaria.put(f"{base}/votos", json={"votos": [
+            {"integrante_id": i["id"], "presente": True, "voto": "a_favor"} for i in integrantes]})
+        secretaria.post(f"{base}/acta/emitir")
+
+    def publicar_resultados(self, publicacion_id: int) -> None:
+        self.como("direccion.restauracion").post(f"/api/resultados/convocatorias/{publicacion_id}/publicar", json={})
+
+    # ---------- Escenarios por programa ----------
+    def capturando_carbono(self) -> None:
+        print("Capturando Carbono: hasta resultados publicados")
+        ids = self.factibles("capturando_carbono")
+        publicacion_id = self.propuesta_enviada("capturando_carbono")
+        # El comité no aprueba la última de la lista de espera por cupo (cambia lo propuesto, con motivo).
+        self.acta(publicacion_id, [{"solicitud_id": ids[4], "decision": "no_aprobada",
+                                    "motivo": "El comité no la aprueba (dato ficticio de demostración)."}])
+        self.publicar_resultados(publicacion_id)
+
+    def plantaciones(self) -> None:
+        print("Plantaciones Sustentables: acta emitida, sin publicar, y solicitudes en etapas anteriores")
+        self.factibles("plantaciones_sustentables")
+        self.acta(self.propuesta_enviada("plantaciones_sustentables"))
+        print("  Etapas anteriores:")
+        programa = "plantaciones_sustentables"
+        self.enviar(0, programa, 5)
+        print("    solicitante: enviada, esperando recepción")
+        x2 = self.enviar(1, programa, 5)
+        self.revisar(x2, "no_cumple", "El documento no es legible (dato ficticio).")
+        self.como("delegacion.toluca").post(f"/api/recepcion/solicitudes/{x2}/recibir", json={})
+        print("    solicitante2: con documentos faltantes y plazo abierto")
+        self.recibir(self.enviar(2, programa, 5))
+        print("    solicitante3: recibida (con folio), sin visita")
+        x4 = self.enviar(3, programa, 5)
+        self.recibir(x4)
+        self.programar_visita(x4)
+        print("    solicitante4: visita técnica programada")
+        self.dictaminada(4, programa, 5, VIABILIDAD_ALTA)
+        print("    solicitante5: dictamen técnico favorable, pendiente del dictamen jurídico")
+        self.dictaminada(5, programa, 5, {}, procede=False)
+        print("    solicitante6: no procedente por el dictamen técnico")
+
+    def restauracion(self) -> None:
+        print("Restauración Hidrológico-Forestal: propuesta enviada, pendiente de sesión del comité")
+        self.factibles("restauracion_hidrologico_forestal")
+        self.propuesta_enviada("restauracion_hidrologico_forestal")
+
+    def ejecutar(self) -> None:
+        try:
+            self.capturando_carbono()
+            self.plantaciones()
+            self.restauracion()
+        finally:
+            self._arranque.__exit__(None, None, None)
+
+
+def ejecutar() -> int:
+    sesion = base_datos.nueva_sesion()
+    try:
+        existentes = sesion.scalar(select(func.count()).select_from(Solicitud))
+    finally:
+        sesion.close()
+    if existentes:
+        print(f"Ya hay {existentes} solicitudes: el escenario necesita una base sin solicitudes y no se ejecutó.\n"
+              "Para repetirlo hay que reiniciar los datos (docker compose down -v; borra todo, confírmalo antes).")
+        return 1
+    Escenario().ejecutar()
+    print("Listo. Entra con los usuarios de prueba (contraseña Probosque2026!); ver docs/pruebas-manuales.md.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(ejecutar())

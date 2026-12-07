@@ -3,7 +3,9 @@
 > **Para quién:** el agente que lo va a construir (Sonnet) y el equipo que revisa.
 > **Qué es:** la especificación cerrada de HU-12 a HU-22 para CC, PS y RHF. Las decisiones están tomadas: no las reabras. Si algo no cuadra con el código, **detente y pregunta** antes de inventar.
 > **Corte:** 2026-12-06. Revisó y decidió: Daniel8966, con el análisis del equipo como insumo.
-> **Siguiente etapa:** `docs/plan-flujos-completos-3.md` (rama `flujosCompletos3`, después de esta).
+> **Siguiente etapa:** `docs/plan-flujos-completos-3.md` (rama `3ProgramasCompletos`).
+>
+> **Cambio de planeación (2026-12-07):** esta rama se cierra con el **Sprint 4** (HU-12 a HU-16). El **Sprint 5** (HU-17 a HU-22) se construye en la rama hermana `3ProgramasCompletos`, que sale de la punta de `Sprint4y5`, junto con el pago y el cierre, como un solo camino crítico para completar el ciclo de vida de CC, PS y RHF. La prioridad ya no es entregar por sprints, sino por ciclos de vida completos. Las reglas de HU-17 a HU-22 de este documento (5.2, 6.7 a 6.11, 7 y 8) **siguen vigentes**; el orden, las entregas y lo que cambia (HU-19 pasa a la segunda entrega y la migración queda como `0009_contratos_cumplimiento_apoyos.py`) están en `plan-flujos-completos-3.md`.
 
 ## 0. Antes de empezar
 
@@ -26,9 +28,9 @@ Según la hoja Sprints del backlog v5:
 
 **Programas:** Capturando Carbono (`capturando_carbono`, CC), Plantaciones Sustentables (`plantaciones_sustentables`, PS) y Restauración Hidrológico-Forestal (`restauracion_hidrologico_forestal`, RHF).
 
-**Fuera de esta rama** (van a `flujosCompletos3`): HU-23 y HU-24 (pago), HU-25 (incumplimientos), HU-26 (cierre), HU-28 (consulta del resultado) y HU-35 (sustitución con la lista de espera). **No hay cita** para presentarse: no existe en el backlog.
+**Fuera de esta rama** (van a `3ProgramasCompletos`): el Sprint 5 completo (HU-17 a HU-22), HU-23 y HU-24 (pago), HU-25 (incumplimientos), HU-26 (cierre), HU-28 (consulta del resultado) y HU-35 (sustitución con la lista de espera). **No hay cita** para presentarse: no existe en el backlog.
 
-**Orden:** primero el Sprint 4 completo con sus pruebas y después el Sprint 5. Si falta tiempo, el Sprint 4 tiene que quedar terminado de punta a punta antes de empezar el 5.
+**Orden:** el Sprint 4 completo con sus pruebas cierra esta rama. El Sprint 5 sigue en `3ProgramasCompletos` (ver `plan-flujos-completos-3.md`).
 
 ## 2. Decisiones (cerradas)
 
@@ -123,7 +125,7 @@ Los criterios técnicos (D10) van en `dictamenes_tecnicos.criterios` (JSON), sin
 | `resultados_publicados` | `id`, `publicacion_id` (único), `acta_id`, `listados` (JSON con los incluidos), `fecha_emision`, `publicado_por_id`, `publicado_en`, `archivo_id` | Una sola vez por convocatoria |
 | `resultados_items` | `id`, `resultado_id`, `listado` (`aprobados`, `lista_espera` o `no_procedentes`), `folio`, `programa`, `nombre_censurado`, `fecha_solicitud`, `estado`, `orden_lista_espera` | Foto al publicar. **Nunca** guarda el nombre completo. |
 
-### 5.2 Sprint 5 (migración 0009)
+### 5.2 Sprint 5 (migración 0009, en la rama `3ProgramasCompletos`)
 
 | Tabla | Campos | Reglas |
 |---|---|---|

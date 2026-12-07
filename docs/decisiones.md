@@ -58,3 +58,13 @@
 - La etapa técnica se refleja en `expedientes.estado` (visita, polígono, dictamen) para no ensanchar los estados de la solicitud antes de recibirla.
 - Se agregaron tres roles de prueba (Coordinador técnico, Técnico de campo, Técnico dictaminador) para separar permisos según los mockups HU-09, HU-10 y HU-11; la matriz de roles se regenera con `scripts/generar_matriz_roles.py`.
 - Notificar a la persona no aprobada (HU-51), shapefile (HU-46) y traslapes entre programas quedan fuera de este alcance.
+
+## HU-12 a HU-16 (Sprint 4, 2026-12-07)
+- **D7:** el dictamen jurídico es binario (`procedente` o `no_procedente`). Con litigio, documentos sin validez, adeudo o listado de incumplidos siempre es `no_procedente` y exige motivo; la sanción PROFEPA no cambia el resultado y solo se aclara.
+- **D8:** el comité lo opera `direccion.general` como Secretaría Técnica, con votos y quórum (presentes > la mitad de los activos). Los 5 integrantes son registros ficticios.
+- **D9:** tres listados de resultados (aprobados, lista de espera, no procedentes) que se eligen al publicar; nombre censurado, sin motivos ni montos; una sola vez por convocatoria. Emitir el acta autoriza la publicación.
+- **D10:** el dictamen técnico guarda `zona_prioritaria`, `sin_sobreposicion`, `primera_vez` y `observaciones_viabilidad` en `criterios`. **D14:** un dictamen técnico «no procede» deja la solicitud en `no_procedente`.
+- La superficie apoyable del monto excluye los conceptos de preservación (RHF) y mantenimiento (PS) de los tres años previos; el puntaje usa la superficie total declarada.
+- `unidad_juridica` y `finanzas` nacieron sin permisos; cada uno se asigna con su módulo. Los montos viajan como texto con dos decimales.
+- **Pantallas contra mockups:** se compararon con `HU-11` a `HU-16` y se ajustaron etiquetas y columnas (ver `sprint-4/avance-sprint4.md`, sección 6). Lo que los mockups dejan «por confirmar» sigue así: criterios jurídicos, tabla de puntos, desempate y datos personales públicos.
+- Pendientes con el área: superficie mínima de RHF (0.25 ha en el código frente a 0.5 ha según las RO), tabla de puntaje y valores del comité. Regla «una persona por núcleo» (HU-13): fuera de alcance.
