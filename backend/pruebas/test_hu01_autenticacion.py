@@ -11,8 +11,8 @@ from app.servicios.bitacora.modelos import Bitacora
 MENU_ESPERADO = {
     "solicitante": {"inicio", "mis_solicitudes"},
     "delegacion.toluca": {"inicio", "expedientes", "recepcion", "plazos", "visitas", "poligonos"},
-    "direccion.general": {"inicio", "publicaciones", "expedientes_todos", "juridico", "priorizacion", "comite"},
-    "direccion.restauracion": {"inicio", "dictamenes", "expedientes_todos", "juridico", "priorizacion"},
+    "direccion.general": {"inicio", "publicaciones", "expedientes_todos", "juridico", "priorizacion", "comite", "resultados"},
+    "direccion.restauracion": {"inicio", "dictamenes", "expedientes_todos", "juridico", "priorizacion", "resultados"},
     "coordinador.tecnico": {"inicio", "visitas", "expedientes_todos"},
     "tecnico.campo": {"inicio", "visitas", "poligonos", "expedientes_todos"},
     "tecnico.dictaminador": {"inicio", "dictamenes", "visitas", "poligonos", "expedientes_todos"},
@@ -22,8 +22,8 @@ MENU_ESPERADO = {
 BLOQUES_ESPERADOS = {
     "solicitante": {"consultar_convocatorias", "perfil", "mis_solicitudes"},
     "delegacion.toluca": {"expedientes_delegacion", "perfil", "recepcion", "plazos", "visitas", "poligonos"},
-    "direccion.general": {"publicaciones", "expedientes_todos", "perfil", "juridico", "priorizacion", "comite"},
-    "direccion.restauracion": {"dictamenes", "expedientes_todos", "perfil", "juridico", "priorizacion"},
+    "direccion.general": {"publicaciones", "expedientes_todos", "perfil", "juridico", "priorizacion", "comite", "resultados"},
+    "direccion.restauracion": {"dictamenes", "expedientes_todos", "perfil", "juridico", "priorizacion", "resultados"},
     "coordinador.tecnico": {"visitas", "expedientes_todos", "perfil"},
     "tecnico.campo": {"visitas", "poligonos", "expedientes_todos", "perfil"},
     "tecnico.dictaminador": {"dictamenes", "visitas", "poligonos", "expedientes_todos", "perfil"},

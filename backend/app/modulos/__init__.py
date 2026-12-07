@@ -11,6 +11,7 @@ from app.modulos.poligonos.definicion import DEFINICION as POLIGONOS
 from app.modulos.juridico.definicion import DEFINICION as JURIDICO
 from app.modulos.priorizacion.definicion import DEFINICION as PRIORIZACION
 from app.modulos.comite.definicion import DEFINICION as COMITE
+from app.modulos.resultados.definicion import DEFINICION as RESULTADOS
 
 MODULOS = (ACCESO, CONVOCATORIAS, EXPEDIENTES, DICTAMENES, SOLICITUDES, RECEPCION,
-           SEGUIMIENTO, VISITAS, POLIGONOS, JURIDICO, PRIORIZACION, COMITE)
+           SEGUIMIENTO, VISITAS, POLIGONOS, JURIDICO, PRIORIZACION, COMITE, RESULTADOS)
