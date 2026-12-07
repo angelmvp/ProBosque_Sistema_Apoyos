@@ -59,9 +59,24 @@ def _exigir_borrador(publicacion: Publicacion) -> None:
         raise Conflicto("La publicación ya está publicada y no se puede modificar ni despublicar.")
 
 
+def _exigir_sin_traslape(sesion: Session, publicacion: Publicacion) -> None:
+    """Solo puede haber UNA convocatoria activa por programa: la vigencia de una publicación
+    nueva no puede traslaparse con la de otra ya publicada del mismo programa."""
+    for otra in publicadas_de_programa(sesion, publicacion.programa_id):
+        if otra.id == publicacion.id:
+            continue
+        if otra.vigencia_inicio <= publicacion.vigencia_fin and otra.vigencia_fin >= publicacion.vigencia_inicio:
+            raise Conflicto(
+                f"El programa ya tiene publicada la convocatoria «{otra.titulo}» con vigencia del "
+                f"{otra.vigencia_inicio.strftime('%d/%m/%Y')} al {otra.vigencia_fin.strftime('%d/%m/%Y')}. "
+                "Solo puede haber una convocatoria activa por programa: ajusta la vigencia para que "
+                "no se traslape.")
+
+
 def _publicar(sesion: Session, publicacion: Publicacion, usuario_id: int) -> None:
     if not any(relacion.tipo == "convocatoria" for relacion in publicacion.archivos):
         raise DatosInvalidos("Para publicar hay que adjuntar al menos un archivo de tipo convocatoria.")
+    _exigir_sin_traslape(sesion, publicacion)
     publicacion.publicada_en = datetime.now(UTC)
     publicacion.publicada_por_id = usuario_id
     bitacora.registrar(sesion, accion="publicar", recurso=f"publicacion/{publicacion.id}",
@@ -235,3 +250,8 @@ def publicacion_publica(sesion: Session, publicacion_id: int) -> Publicacion:
     if publicacion is None or publicacion.publicada_en is None:
         raise NoEncontrado("La publicación no existe.")
     return publicacion
+
+
+def convocatoria_vigente(sesion: Session, programa_id: int) -> Publicacion | None:
+    """La convocatoria vigente del programa, si la hay (única por regla de publicación)."""
+    return next((p for p in publicadas_de_programa(sesion, programa_id) if estado_de(p) == VIGENTE), None)

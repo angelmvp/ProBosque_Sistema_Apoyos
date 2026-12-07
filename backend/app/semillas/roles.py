@@ -14,12 +14,21 @@ CONTRASENA_PRUEBA = "Probosque2026!"
 
 # clave del rol -> (nombre, permisos)
 ROLES = {
-    "solicitante": ("Persona solicitante", ["convocatorias.consultar"]),
-    "delegacion_regional": ("Delegación Regional Forestal", ["expedientes.ver_delegacion"]),
+    "solicitante": ("Persona solicitante", ["convocatorias.consultar", "solicitudes.gestionar_propias"]),
+    "delegacion_regional": ("Delegación Regional Forestal",
+                            ["expedientes.ver_delegacion", "solicitudes.recibir", "visitas.ver",
+                             "visitas.diagnosticar", "poligonos.ver"]),
     "direccion_general": ("Dirección General de PROBOSQUE",
                           ["publicaciones.gestionar", "expedientes.ver_todos"]),
     "direccion_restauracion": ("Dirección de Restauración y Fomento Forestal",
                                ["dictamenes.ver", "expedientes.ver_todos"]),
+    "coordinador_tecnico": ("Coordinador técnico", ["visitas.ver", "visitas.programar", "expedientes.ver_todos"]),
+    "tecnico_campo": ("Técnico de campo",
+                      ["visitas.ver", "visitas.diagnosticar", "poligonos.capturar", "poligonos.ver",
+                       "expedientes.ver_todos"]),
+    "tecnico_dictaminador": ("Técnico dictaminador",
+                             ["dictamenes.ver", "dictamenes.emitir", "poligonos.ver", "visitas.ver",
+                              "expedientes.ver_todos"]),
 }
 
 USUARIOS = [
@@ -27,6 +36,9 @@ USUARIOS = [
     ("delegacion.toluca@probosque.test", "Daniel", "Delegación", "Toluca", "delegacion_regional", "I"),
     ("direccion.general@probosque.test", "Gabriela", "Dirección", "General", "direccion_general", None),
     ("direccion.restauracion@probosque.test", "Raúl", "Restauración", "Forestal", "direccion_restauracion", None),
+    ("coordinador.tecnico@probosque.test", "Carmen", "Coordinación", "Técnica", "coordinador_tecnico", None),
+    ("tecnico.campo@probosque.test", "Tomás", "Técnico", "Campo", "tecnico_campo", None),
+    ("tecnico.dictaminador@probosque.test", "Diana", "Técnica", "Dictaminadora", "tecnico_dictaminador", None),
 ]
 
 

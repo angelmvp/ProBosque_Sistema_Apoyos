@@ -1,16 +1,22 @@
 # PROBOSQUE · Sistema de apoyos forestales
 
-Sistema web para gestionar los programas de apoyo forestal de PROBOSQUE (Estado de México): consulta de convocatorias, publicación de reglas y acceso por rol. **Proyecto universitario, Sprint 1 (HU-01, HU-02 y HU-03).**
+Sistema web para gestionar los programas de apoyo forestal de PROBOSQUE (Estado de México): consulta de convocatorias, publicación de reglas y acceso por rol. **Proyecto universitario. Sprint en curso: Sprint 3.** El historial de sprints, las historias de usuario por sprint y los pendientes están en [docs/estado-del-repo.md](docs/estado-del-repo.md).
 
-**Tecnologías:** FastAPI (Python) · Next.js + React (TypeScript) · PostgreSQL 16 · pgAdmin · Docker.
+**Tecnologías:** FastAPI (Python) · Next.js + React (TypeScript) · PostgreSQL 16 · pgAdmin · Docker. Módulo independiente de masa forestal: Python + SQLite, sin Docker.
 
-## Qué incluye el Sprint 1
+## Lo más reciente (Sprint 3)
 
 | Historia | Qué hace | Documento |
 |---|---|---|
-| HU-01 | Autenticación y 4 roles (sesión de 30 min de inactividad, acceso denegado y bitácora) | [docs/hu-01.md](docs/hu-01.md) |
-| HU-02 | Portal de convocatorias con filtros de región/municipio y documentos etiquetados | [docs/hu-02.md](docs/hu-02.md) |
-| HU-03 | Gestión de publicaciones (borrador → publicar; lo publicado no se modifica) | [docs/hu-03.md](docs/hu-03.md) |
+| HU-08 | Aviso de documentos faltantes por correo, plazo en días hábiles y vencimiento | [docs/hu-08.md](docs/hu-08.md) |
+| HU-09 | Agendar visita técnica y registrar el diagnóstico del predio | [docs/hu-09.md](docs/hu-09.md) |
+| HU-10 | Polígono georreferenciado y validación de superficie | [docs/hu-10.md](docs/hu-10.md) |
+| HU-11 | Dictamen técnico de elegibilidad | [docs/hu-11.md](docs/hu-11.md) |
+| HU-MAF-01 a 05 | Masa forestal: historial, comparación, origen de cambios, especies y análisis (módulo independiente en `masa-forestal/`) | [masa-forestal/README.md](masa-forestal/README.md) |
+
+Los correos se guardan siempre en la bandeja de salida; solo se envían si configuras `SMTP_SERVIDOR`. Con `HABILITAR_AUTOLLENADO=true` (solo desarrollo) hay un botón de autollenado en la solicitud para pruebas.
+
+Masa forestal se ejecuta aparte de Docker (Python en su propio `.venv`); ver su README. Las historias anteriores (HU-01 a HU-07) están documentadas en `docs/hu-XX.md` y listadas en el estado del repositorio.
 
 ## Cómo correrlo en tu computadora (Windows o Mac)
 
@@ -33,7 +39,7 @@ La primera vez tarda unos minutos. Funciona **sin crear ningún `.env`**. Cuando
 |---|---|
 | Sistema (portal) | <http://localhost:3000> |
 | API y documentación interactiva | <http://localhost:8000/docs> |
-| pgAdmin | <http://localhost:5050> (usuario `admin@probosque.test`, contraseña `admin`) |
+| pgAdmin | <http://localhost:5050> (usuario `admin@probosque.com`, contraseña `admin`) |
 | PostgreSQL | `localhost:5432` · usuario/contraseña/base: `probosque` |
 
 En pgAdmin el servidor "PROBOSQUE (local)" ya aparece; pide la contraseña `probosque`.
@@ -49,6 +55,9 @@ Contraseña de todos (solo desarrollo): `Probosque2026!`
 | Delegación Regional Forestal (Toluca) | `delegacion.toluca@probosque.test` | Daniel Delegación Toluca; expedientes de su región |
 | Dirección General de PROBOSQUE | `direccion.general@probosque.test` | Gabriela Dirección General; publicar convocatorias y consultar todos los expedientes |
 | Dirección de Restauración y Fomento Forestal | `direccion.restauracion@probosque.test` | Raúl Restauración Forestal; dictámenes y todos los expedientes |
+| Coordinador técnico | `coordinador.tecnico@probosque.test` | Carmen Coordinación Técnica; programa visitas de campo (HU-09) |
+| Técnico de campo | `tecnico.campo@probosque.test` | Tomás Técnico Campo; diagnóstico de visitas y polígonos (HU-09, HU-10) |
+| Técnico dictaminador | `tecnico.dictaminador@probosque.test` | Diana Técnica Dictaminadora; dictamen técnico (HU-11) |
 
 Prueba de acceso denegado (HU-01): entra como solicitante y abre <http://localhost:3000/dictamenes>.
 
@@ -59,7 +68,7 @@ Con el sistema levantado:
 ```bash
 docker compose exec backend pytest -q
 ```
-Hay una prueba por cada criterio de aceptación (HU-01-CA-1 … HU-03-CA-2), pruebas de validaciones y **pruebas de arquitectura** que impiden romper la estructura (por ejemplo, que un módulo importe a otro). Usan una base separada (`probosque_pruebas`), nunca la de desarrollo.
+Hay pruebas de aceptación por historia de usuario, pruebas de validaciones y **pruebas de arquitectura** que impiden romper la estructura (por ejemplo, que un módulo importe a otro). Usan una base separada (`probosque_pruebas`), nunca la de desarrollo.
 
 ## Estructura del repositorio
 ```
@@ -73,6 +82,7 @@ docker-compose.yml
 ## Documentación
 - [Arquitectura y cómo extenderla](docs/arquitectura.md) ← **empieza aquí**
 - [Base de datos](docs/base-de-datos.md) · [API](docs/api.md) · [Decisiones y pendientes](docs/decisiones.md) · [Cómo contribuir](docs/contribuir.md)
+- [Estado del repositorio y sprints](docs/estado-del-repo.md)
 - [Matriz de roles](docs/matriz-de-roles.xlsx)
 
 ## Problemas frecuentes

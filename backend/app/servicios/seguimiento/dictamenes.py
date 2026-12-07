@@ -1,0 +1,153 @@
+"""HU-11: dictamen técnico de elegibilidad."""
+from datetime import datetime
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.nucleo.excepciones import Conflicto, DatosInvalidos, NoEncontrado
+from app.nucleo.tiempo import ZONA
+from app.servicios.archivos.almacenamiento import guardar_archivo
+from app.servicios.autenticacion.modelos import Usuario
+from app.servicios.bitacora.servicio import registrar
+from app.servicios.seguimiento import expediente as exp, poligonos, visitas
+from app.servicios.seguimiento.modelos import DictamenTecnico
+from app.servicios.solicitudes.modelos import Solicitud
+from app.servicios.solicitudes.pdf import construir_pdf
+
+CRITERIOS_MANUALES = ("zona_elegible", "vegetacion_acorde")
+ETIQUETAS = {
+    "superficie_coincide": "Superficie del polígono coincide con la declarada",
+    "zona_elegible": "Predio ubicado en zona elegible",
+    "vegetacion_acorde": "Condición de la vegetación acorde al programa",
+    "evidencia_fotografica": "Evidencia fotográfica de la visita adjunta",
+}
+RESTRICCION_PSA = "El predio ya recibe pago por servicios ambientales de otro programa."
+
+
+def obtener(sesion: Session, solicitud_id: int) -> DictamenTecnico | None:
+    return sesion.scalar(select(DictamenTecnico).where(DictamenTecnico.solicitud_id == solicitud_id))
+
+
+def elegibles_para_dictamen(sesion: Session) -> list[Solicitud]:
+    return [s for s in sesion.scalars(select(Solicitud).where(Solicitud.estado.in_(("recibida", "dictaminada")))
+                                      .order_by(Solicitud.id))]
+
+
+def contexto(sesion: Session, solicitud: Solicitud) -> dict:
+    """Lo que el técnico necesita ver: qué está completo y los criterios automáticos."""
+    visita = visitas.ultima_de(sesion, solicitud.id)
+    poligono = poligonos.obtener(sesion, solicitud.id)
+    realizada = visita is not None and visita.estado == "realizada"
+    pendientes = []
+    if solicitud.estado not in {"recibida", "dictaminada"}:
+        pendientes.append("La solicitud todavía no tiene folio.")
+    if not realizada:
+        pendientes.append("Falta cerrar la visita técnica con su diagnóstico.")
+    if poligono is None:
+        pendientes.append("Falta registrar el polígono del predio.")
+    automaticos = {
+        "superficie_coincide": bool(poligono and poligonos.coincide_con_declarada(poligono)),
+        "evidencia_fotografica": bool(realizada and visita.evidencias),
+    }
+    return {
+        "expediente_completo": not pendientes, "pendientes": pendientes, "automaticos": automaticos,
+        "poligono": poligonos.a_dict(poligono) if poligono else None,
+        "visita": ({"id": visita.id, "estado": visita.estado, "diagnostico": visita.diagnostico,
+                    "fecha_programada": visita.fecha_programada,
+                    "evidencias": len(visita.evidencias)} if visita else None),
+        "etiquetas": ETIQUETAS,
+    }
+
+
+def a_dict(dictamen: DictamenTecnico | None) -> dict | None:
+    if dictamen is None:
+        return None
+    return {"id": dictamen.id, "solicitud_id": dictamen.solicitud_id, "criterios": dictamen.criterios,
+            "resultado": dictamen.resultado, "fundamento": dictamen.fundamento,
+            "observaciones": dictamen.observaciones, "restriccion": dictamen.restriccion,
+            "estado": dictamen.estado, "emitido_en": dictamen.emitido_en,
+            "archivo_id": dictamen.archivo_id}
+
+
+def guardar_borrador(sesion: Session, solicitud: Solicitud, usuario: Usuario, datos: dict) -> DictamenTecnico:
+    dictamen = obtener(sesion, solicitud.id)
+    if dictamen is not None and dictamen.estado == "emitido":
+        raise Conflicto("El dictamen ya fue emitido y no se puede modificar.")
+    if solicitud.estado != "recibida":
+        raise Conflicto("Solo se dictamina una solicitud con folio.")
+    if dictamen is None:
+        dictamen = DictamenTecnico(solicitud_id=solicitud.id, elaborado_por_id=usuario.id)
+        sesion.add(dictamen)
+    resultado = (datos.get("resultado") or "").strip()
+    if resultado not in {"", "procede", "no_procede"}:
+        raise DatosInvalidos("El resultado debe ser «procede» o «no_procede».")
+    dictamen.criterios = {
+        **{clave: bool((datos.get("criterios") or {}).get(clave)) for clave in CRITERIOS_MANUALES},
+        "recibe_otro_pago_ambiental": bool((datos.get("criterios") or {}).get("recibe_otro_pago_ambiental")),
+    }
+    dictamen.resultado = resultado
+    dictamen.fundamento = (datos.get("fundamento") or "").strip()
+    dictamen.observaciones = (datos.get("observaciones") or "").strip()
+    dictamen.elaborado_por_id = usuario.id
+    sesion.flush()
+    return dictamen
+
+
+def emitir(sesion: Session, solicitud: Solicitud, usuario: Usuario, datos: dict) -> DictamenTecnico:
+    """Emite el dictamen con resultado, fundamento y fecha. Si el predio ya recibe otro pago por
+    servicios ambientales se registra la restricción y el resultado es no favorable (CA-2)."""
+    if solicitud.estado != "recibida":
+        raise Conflicto("Solo se dictamina una solicitud con folio que no haya sido dictaminada.")
+    ctx = contexto(sesion, solicitud)
+    if not ctx["expediente_completo"]:
+        raise Conflicto("El expediente no está completo: " + " ".join(ctx["pendientes"]))
+    dictamen = guardar_borrador(sesion, solicitud, usuario, datos)
+    criterios = {**dictamen.criterios, **ctx["automaticos"]}
+    dictamen.criterios = criterios
+    poligono = poligonos.obtener(sesion, solicitud.id)
+    errores = []
+    if not dictamen.fundamento:
+        errores.append({"campo": "fundamento", "mensaje": "El fundamento es obligatorio."})
+    if criterios["recibe_otro_pago_ambiental"]:
+        dictamen.resultado = "no_procede"
+        dictamen.restriccion = RESTRICCION_PSA
+    else:
+        dictamen.restriccion = ""
+        if dictamen.resultado not in {"procede", "no_procede"}:
+            errores.append({"campo": "resultado", "mensaje": "Elige el resultado del dictamen."})
+        elif dictamen.resultado == "procede":
+            fallan = [ETIQUETAS[c] for c in ETIQUETAS if not criterios.get(c)]
+            if not poligono.elegible:
+                fallan.append("El polígono no es elegible: " + poligono.motivo)
+            if fallan:
+                errores.append({"campo": "resultado",
+                                "mensaje": "No puede proceder: no se cumple " + "; ".join(fallan) + "."})
+    if errores:
+        raise DatosInvalidos("No se puede emitir el dictamen.", errores)
+    dictamen.estado = "emitido"
+    dictamen.emitido_en = datetime.now(ZONA)
+    dictamen.elaborado_por_id = usuario.id
+    expediente = exp.de_solicitud(sesion, solicitud)
+    nombre = " ".join(filter(None, [usuario.nombre, usuario.apellido_paterno, usuario.apellido_materno]))
+    marca = lambda ok: "Sí" if ok else "No"  # noqa: E731
+    lineas = [
+        "PROBOSQUE - DICTAMEN TÉCNICO DE ELEGIBILIDAD",
+        f"Folio: {expediente.folio}    Programa: {solicitud.programa.nombre}",
+        f"Fecha de emisión: {dictamen.emitido_en.astimezone(ZONA).strftime('%d/%m/%Y %H:%M')}    "
+        f"Técnico dictaminador: {nombre}",
+        *[f"{ETIQUETAS[c]}: {marca(criterios.get(c))}" for c in ETIQUETAS],
+        f"Superficie del polígono: {poligono.superficie_calculada_ha:.4f} ha "
+        f"(declarada: {poligono.superficie_declarada_ha} ha)",
+        f"RESULTADO: {'PROCEDE' if dictamen.resultado == 'procede' else 'NO PROCEDE'}",
+        f"Fundamento: {dictamen.fundamento}",
+        *([f"Restricción: {dictamen.restriccion}"] if dictamen.restriccion else []),
+        f"Observaciones: {dictamen.observaciones or 'Sin observaciones'}",
+    ]
+    archivo = guardar_archivo(sesion, f"dictamen-tecnico-{expediente.folio}.pdf", construir_pdf(lineas))
+    dictamen.archivo_id = archivo.id
+    exp.agregar_documento(sesion, expediente, archivo.id, "dictamen_tecnico", "Dictamen técnico")
+    expediente.estado = "dictaminado"
+    solicitud.estado = "dictaminada"
+    registrar(sesion, accion="dictamen_tecnico_emitido", recurso=f"solicitud:{solicitud.id}",
+              resultado="exitoso", detalle=dictamen.resultado, usuario_id=usuario.id)
+    return dictamen

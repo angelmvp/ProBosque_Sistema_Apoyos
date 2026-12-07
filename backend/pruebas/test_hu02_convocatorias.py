@@ -11,7 +11,8 @@ def test_ca1_programa_vigente_muestra_pdf_y_delegacion(cliente, publicar):
     metepec = next(m for m in municipios if m["nombre"] == "Metepec")
     d = cliente.get(f"/api/publico/programas/capturando_carbono?municipio_id={metepec['id']}").json()
     assert d["estado"] == "vigente" and d["convocatoria_abierta"] is True
-    assert d["publicacion"]["url_pdf"] == f"/api/publico/publicaciones/{pub['id']}/pdf"
+    # La convocatoria principal se abre desde su archivo etiquetado (visor), no desde una ruta fija.
+    assert d["publicacion"]["url_pdf"] == f"/api/publico/publicaciones/{pub['id']}/archivos/{d['publicacion']['archivos'][0]['id']}"
     assert d["publicacion"]["url_visor"].endswith(f"/archivos/{d['publicacion']['archivos'][0]['id']}")
     assert d["publicacion"]["archivos"][0]["etiqueta"] == "Convocatoria"
     assert d["delegacion"]["nombre"].startswith("Región I")

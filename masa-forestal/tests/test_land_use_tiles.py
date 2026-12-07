@@ -1,0 +1,58 @@
+from pathlib import Path
+import sys
+import unittest
+from urllib.error import URLError
+from urllib.parse import parse_qs, urlsplit
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from server.land_use_tiles import LandUseTiles, TileError, build_query
+from server.cartography import LEAVES
+
+MANIFEST = ROOT / 'data/mapbiomas-edomex/manifest.json'
+GOOD = 'https://earthengine.googleapis.com/v1/projects/mapbiomas/maps/398a1c014ccd0dae-a9e70a00d6d7/tiles/{z}/{x}/{y}'
+
+
+class LandUseTilesTest(unittest.TestCase):
+    def test_consulta_por_municipio_y_anio(self):
+        query = parse_qs(urlsplit(build_query('37-3-684', 2025)).query, keep_blank_values=True)
+        self.assertEqual(query['territoryId'], ['37-3-684'])
+        self.assertEqual(query['tenantId'], ['mapbiomas'])
+        self.assertEqual(query['year'], ['2025'])
+        self.assertEqual({int(v) for v in query['pixelValue']}, LEAVES)
+
+    def test_plantilla_valida_y_cache(self):
+        calls, now = [], [1000.0]
+        tiles = LandUseTiles(MANIFEST, fetch=lambda url: calls.append(url) or {'url': GOOD}, clock=lambda: now[0])
+        self.assertEqual(len(tiles.index), 126)
+        tiles.template('15', '2025')
+        self.assertIn('territoryId=37-2-15', calls[-1])
+        result = tiles.template('15110', '2025')
+        self.assertEqual(result['tiles'], GOOD)
+        self.assertIn('territoryId=37-3-684', calls[1])
+        tiles.template('15110', '2025')
+        self.assertEqual(len(calls), 2)
+        now[0] += 4 * 3600
+        tiles.template('15110', '2025')
+        self.assertEqual(len(calls), 3)
+
+    def test_rechaza_entradas_y_respuestas_invalidas(self):
+        tiles = LandUseTiles(MANIFEST, fetch=lambda url: {'url': 'https://otro.example.com/{z}/{x}/{y}'})
+        for municipality, year in [('99999', '2025'), ('15110', '2010'), ('15110', '2026'), ('15110', 'x')]:
+            with self.assertRaises(TileError) as ctx:
+                tiles.template(municipality, year)
+            self.assertEqual(ctx.exception.status, 422)
+        with self.assertRaises(TileError) as ctx:
+            tiles.template('15110', '2025')
+        self.assertEqual(ctx.exception.code, 'mapbiomas_respuesta')
+
+    def test_sin_conexion(self):
+        def offline(url):
+            raise URLError('sin red')
+        with self.assertRaises(TileError) as ctx:
+            LandUseTiles(MANIFEST, fetch=offline).template('15110', '2024')
+        self.assertEqual((ctx.exception.status, ctx.exception.code), (502, 'mapbiomas_sin_conexion'))
+
+
+if __name__ == '__main__':
+    unittest.main()
