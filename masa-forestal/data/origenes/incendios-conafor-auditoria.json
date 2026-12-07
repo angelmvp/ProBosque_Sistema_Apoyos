@@ -1,0 +1,64 @@
+{
+ "fuente": "CONAFOR · Concentrado Nacional de Polígonos de Incendios Forestales (IDEFOR, WFS)",
+ "consultado": "2026-12-02T18:20:00+00:00",
+ "generado_con": "Consulta desde el navegador con las mismas reglas de scripts/importar_incendios_conafor.py; para regenerar ejecuta ese script.",
+ "nota": "Las capas 2017–2019 contienen muchos menos incendios que 2020–2024 (probablemente solo los que tienen polígono); úsalas con cautela. CONAFOR no ha publicado la capa 2025.",
+ "anios": {
+  "2017": {
+   "capa": "incendios_2017_v1",
+   "consulta": "https://idefor.cnf.gob.mx/geoserver/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=geonode%3Aincendios_2017_v1&outputFormat=application%2Fjson&propertyName=ClaveInc%2CClaveEdo%2CEstado%2CMunicipio%2CCausa%2CCausaEsp%2CFechaInic%2CTip_Veg%2CArbor_ha%2CArea_ha&CQL_FILTER=ClaveEdo+%3D+%2715%27",
+   "incendios": 298,
+   "en_vegetacion_forestal": 292,
+   "municipios_sin_identificar": []
+  },
+  "2018": {
+   "capa": "incendios_2018_v1",
+   "consulta": "https://idefor.cnf.gob.mx/geoserver/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=geonode%3Aincendios_2018_v1&outputFormat=application%2Fjson&propertyName=CLAVEINC%2CESTADO%2CCLAVEMUN%2CMUNICIPIO%2CCAUSA%2CCAUSAESP%2CFECHAINIC%2CTIPVEG%2CARBOR_HA%2CAREA_HA&CQL_FILTER=CLAVEINC+LIKE+%2718-15-%25%27",
+   "incendios": 314,
+   "en_vegetacion_forestal": 289,
+   "municipios_sin_identificar": []
+  },
+  "2019": {
+   "capa": "_2019_incendios_forestales",
+   "consulta": "https://idefor.cnf.gob.mx/geoserver/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=geonode%3A_2019_incendios_forestales&outputFormat=application%2Fjson&propertyName=CLAVEINC%2CESTADO%2CCLAVEMUN%2CMUNICIPIO%2CCAUSA%2CCAUSAESP%2CFECHAINIC%2CTIPVEG%2CARBOR_HA%2CAREA_HA&CQL_FILTER=CLAVEINC+LIKE+%2719-15-%25%27",
+   "incendios": 227,
+   "en_vegetacion_forestal": 217,
+   "municipios_sin_identificar": []
+  },
+  "2020": {
+   "capa": "_2020_incendios_forestales",
+   "consulta": "https://idefor.cnf.gob.mx/geoserver/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=geonode%3A_2020_incendios_forestales&outputFormat=application%2Fjson&propertyName=CLAVEINC%2CESTADO%2CCLAVEMUN%2CMUNICIPIO%2CCAUSA%2CFECHAINIC%2CTIPVEG%2CARBOR_HA%2CAREA_HA&CQL_FILTER=CLAVEINC+LIKE+%2720-15-%25%27",
+   "incendios": 1096,
+   "en_vegetacion_forestal": 1043,
+   "municipios_sin_identificar": []
+  },
+  "2021": {
+   "capa": "_2021_incendios_forestales",
+   "consulta": "https://idefor.cnf.gob.mx/geoserver/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=geonode%3A_2021_incendios_forestales&outputFormat=application%2Fjson&propertyName=CLAVEINC%2CESTADO%2CCLAVEMUN%2CMUNICIPIO%2CCAUSA%2CFECHAINIC%2CTIPVEG%2CARBOR_HA%2CAREA_HA&CQL_FILTER=CLAVEINC+LIKE+%2721-15-%25%27",
+   "incendios": 1493,
+   "en_vegetacion_forestal": 1466,
+   "municipios_sin_identificar": []
+  },
+  "2022": {
+   "capa": "_2022_incendios_forestales_wgs84",
+   "consulta": "https://idefor.cnf.gob.mx/geoserver/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=geonode%3A_2022_incendios_forestales_wgs84&outputFormat=application%2Fjson&propertyName=CLAVEINC%2CESTADO%2CCLAVEMUN%2CMUNICIPIO%2CCAUSA%2CFECHAINIC%2CTIPVEG%2CAREA_HA&CQL_FILTER=CLAVEINC+LIKE+%2722-15-%25%27",
+   "incendios": 1004,
+   "en_vegetacion_forestal": 973,
+   "municipios_sin_identificar": []
+  },
+  "2023": {
+   "capa": "_2023_incendios_forestales_wgs84",
+   "consulta": "https://idefor.cnf.gob.mx/geoserver/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=geonode%3A_2023_incendios_forestales_wgs84&outputFormat=application%2Fjson&propertyName=CLAVEINC%2CESTADO%2CCLAVEMUN%2CMUNICIPIO%2CCAUSA%2CFECHAINIC%2CTIPVEG%2CAREA_HA&CQL_FILTER=CLAVEINC+LIKE+%2723-15-%25%27",
+   "incendios": 927,
+   "en_vegetacion_forestal": 897,
+   "municipios_sin_identificar": []
+  },
+  "2024": {
+   "capa": "_2024_incendios_forestales",
+   "consulta": "https://idefor.cnf.gob.mx/geoserver/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=geonode%3A_2024_incendios_forestales&outputFormat=application%2Fjson&propertyName=CLAVEINC%2CESTADO%2CCLAVEMUN%2CMUNICIPIO%2CCAUSA%2CFECHAINIC%2CTIPVEG%2CAREA_HA&CQL_FILTER=CLAVEINC+LIKE+%2724-15-%25%27",
+   "incendios": 1079,
+   "en_vegetacion_forestal": 1056,
+   "municipios_sin_identificar": []
+  }
+ }
+}
