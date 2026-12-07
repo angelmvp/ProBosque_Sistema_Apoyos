@@ -20,7 +20,7 @@ ROLES = {
                              "visitas.diagnosticar", "poligonos.ver"]),
     "direccion_general": ("Dirección General de PROBOSQUE",
                           ["publicaciones.gestionar", "expedientes.ver_todos", "juridico.ver",
-                           "priorizacion.gestionar", "priorizacion.ver"]),
+                           "priorizacion.gestionar", "priorizacion.ver", "comite.aprobar"]),
     "direccion_restauracion": ("Dirección de Restauración y Fomento Forestal",
                                ["dictamenes.ver", "expedientes.ver_todos", "juridico.ver",
                                 "priorizacion.gestionar", "priorizacion.ver"]),

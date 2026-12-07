@@ -13,7 +13,7 @@
 4. Haz commit solo cuando te lo pidan, sin `Co-Authored-By` ni "Generated with Claude Code". No hagas merge. Todo en español.
 5. Hay 6 pruebas que ya fallaban antes de esta rama: 4 por la zona horaria y 2 por el entorno de Docker (ver `docs/estado-del-repo.md`). No las arregles aquí, pero **no agregues más**: en pruebas nuevas usa `app.nucleo.tiempo.fecha_hoy()`, nunca `date.today()`.
 
-**Fuentes:** `Backlog_PROBOSQUE_v5.xlsx` (hojas Backlog, Criterios y Sprints) y el análisis del equipo (`PROBOSQUE análisis técnico y funcional HU-12 a HU-16 y HU-28.md`, hoy en la raíz del repo sin versionar). Si este plan y el análisis se contradicen, **gana este plan**.
+**Fuentes:** `Backlog_PROBOSQUE_v5.xlsx` (hojas Backlog, Criterios y Sprints) y el análisis del equipo (`PROBOSQUE análisis técnico y funcional HU-12 a HU-16 y HU-28.md`, ahora en `docs/sprint-4/`). Si este plan y el análisis se contradicen, **gana este plan**.
 
 ## 1. Alcance
 
@@ -138,7 +138,7 @@ Los criterios técnicos (D10) van en `dictamenes_tecnicos.criterios` (JSON), sin
 
 - **Roles:** `unidad_juridica` ("Unidad Jurídica") y `finanzas` ("Dirección de Administración y Finanzas"), con sus permisos (sección 8). Usuarios `unidad.juridica@probosque.test` y `finanzas@probosque.test`, con la misma contraseña que los demás.
 - **Convocatorias:** agrega una convocatoria vigente de **RHF**. Las de CC, PS y RHF llevan presupuesto, cupos y tarifa ficticios, por ejemplo CC $1,000,000, 3 cupos y $8,000/ha. Elige valores que en la demo produzcan lista de espera por cupo **y** por presupuesto. La de SAH (concluida) se queda como histórica.
-- **Integrantes del comité:** 5 registros ficticios, como "Integrante de prueba 1 (ficticio)" con cargo "Vocal". Documenta en `docs/hu-15.md` que en la operación real votan personas reales del Comité de Admisión y Seguimiento (R10) y que aquí la Secretaría Técnica (`direccion.general`) captura sus votos.
+- **Integrantes del comité:** 5 registros ficticios, como "Integrante de prueba 1 (ficticio)" con cargo "Vocal". Documenta en `docs/sprint-4/hu-15.md` que en la operación real votan personas reales del Comité de Admisión y Seguimiento (R10) y que aquí la Secretaría Técnica (`direccion.general`) captura sus votos.
 - **Personas incumplidas:** 3 o 4 registros con CURP ficticias. Una de ellas debe coincidir con un solicitante de demo para ver el caso "no procedente".
 - **Solicitantes de demo:** agrega `solicitante2@` a `solicitante6@probosque.test` (ficticios) para tener varias solicitudes por convocatoria.
 - **Escenario de demostración** (`app/semillas/flujo_demo.py`): recorre los **servicios** (no inserts directos) hasta dejar, en cada programa, solicitudes en cada etapa: factible, aprobada, lista de espera por cupo, lista de espera por presupuesto, no procedente jurídico y no aprobada; en el Sprint 5, además, contratada, verificada y posible incumplimiento. Solo corre con las semillas de demo, nunca en pruebas.
@@ -336,7 +336,7 @@ CA-1 y CA-2 son textuales del backlog (hoja Criterios). Del CA-3 en adelante sal
 | `apoyos.calcular` | `finanzas` |
 | (existente) `solicitudes.gestionar_propias` | `solicitante`: firma, CLABE e informe de sus propias solicitudes |
 
-Actualiza `README.md` (tabla de usuarios), `docs/hu-01.md` y regenera `docs/matriz-de-roles.xlsx` con `python scripts/generar_matriz_roles.py`.
+Actualiza `README.md` (tabla de usuarios), `docs/sprint-1/hu-01.md` y regenera `docs/matriz-de-roles.xlsx` con `python scripts/generar_matriz_roles.py`.
 
 ### 8.2 Servicios y módulos
 
@@ -416,7 +416,7 @@ Puntaje (cada criterio, los tramos y el máximo de 100); algoritmo de 6.3 con el
 - `docker compose exec backend pytest -q`: todas las pruebas nuevas pasan y las fallas siguen siendo solo las 6 ya conocidas.
 - `docker compose exec frontend npm run tipos` y `next build` sin errores.
 - Los 9 usuarios por rol (los 7 actuales, `unidad.juridica` y `finanzas`) y los solicitantes de demo inician sesión.
-- Documentación: `docs/hu-12.md` a `docs/hu-22.md`, `docs/api.md`, `docs/base-de-datos.md`, `docs/decisiones.md` (D1 a D15), la matriz de roles, el `README.md` y el `docs/estado-del-repo.md`.
+- Documentación: `docs/sprint-4/hu-12.md` a `hu-16.md` y `docs/sprint-5/hu-17.md` a `hu-22.md`, `docs/api.md`, `docs/base-de-datos.md`, `docs/decisiones.md` (D1 a D15), la matriz de roles, el `README.md` y el `docs/estado-del-repo.md`.
 - Un guion de demostración de 5 a 8 minutos (`docs/guion-demo-sprint4y5.md`) que recorra un programa y muestre la lista de espera por presupuesto.
 
 ## 10. Riesgos y lo que sigue por confirmar

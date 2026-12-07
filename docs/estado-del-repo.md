@@ -30,19 +30,19 @@ No es un sprint del backlog: es el avance para que **CC, PS y RHF** recorran el 
 
 | HU | Tema | Sprint / etapa | Documento |
 |---|---|---|---|
-| 01 | Autenticación y roles | 1 | [hu-01](hu-01.md) |
-| 02 | Portal de convocatorias | 1 | [hu-02](hu-02.md) |
-| 03 | Gestión de publicaciones | 1 | [hu-03](hu-03.md) |
-| 04 | Asistente de solicitud (501 y 502) | 2 | [hu-04](hu-04.md) |
-| 05 | Documentos de identidad | 2 | [hu-05](hu-05.md) |
-| 06 | Propiedad, requisitos y envío | 2 | [hu-06](hu-06.md) |
-| 07 | Recepción regional y acuse | 2 | [hu-07](hu-07.md) |
-| 08 | Faltantes y plazo | 3 | [hu-08](hu-08.md) |
-| 09 | Visita técnica y diagnóstico | 3 | [hu-09](hu-09.md) |
-| 10 | Polígono georreferenciado | 3 | [hu-10](hu-10.md) |
-| 11 | Dictamen técnico | 3 | [hu-11](hu-11.md) |
+| 01 | Autenticación y roles | 1 | [hu-01](sprint-1/hu-01.md) |
+| 02 | Portal de convocatorias | 1 | [hu-02](sprint-1/hu-02.md) |
+| 03 | Gestión de publicaciones | 1 | [hu-03](sprint-1/hu-03.md) |
+| 04 | Asistente de solicitud (501 y 502) | 2 | [hu-04](sprint-2/hu-04.md) |
+| 05 | Documentos de identidad | 2 | [hu-05](sprint-2/hu-05.md) |
+| 06 | Propiedad, requisitos y envío | 2 | [hu-06](sprint-2/hu-06.md) |
+| 07 | Recepción regional y acuse | 2 | [hu-07](sprint-2/hu-07.md) |
+| 08 | Faltantes y plazo | 3 | [hu-08](sprint-3/hu-08.md) |
+| 09 | Visita técnica y diagnóstico | 3 | [hu-09](sprint-3/hu-09.md) |
+| 10 | Polígono georreferenciado | 3 | [hu-10](sprint-3/hu-10.md) |
+| 11 | Dictamen técnico | 3 | [hu-11](sprint-3/hu-11.md) |
 | MAF-01 a 05 | Masa forestal (módulo independiente) | 3 | `masa-forestal/README.md` |
-| 12 a 16 | Dictamen jurídico, puntaje, priorización, comité, publicación | 4 (planeado) | [plan-sprint4y5](plan-sprint4y5.md) |
+| 12 a 16 | Dictamen jurídico, puntaje, priorización, comité, publicación | 4 (en curso: HU-12 a HU-15 construidas) | [avance-sprint4](sprint-4/avance-sprint4.md) · [plan-sprint4y5](plan-sprint4y5.md) |
 | 17 a 22 | Contrato, firma, CLABE, informe final, verificación, apoyos | 5 (planeado) | [plan-sprint4y5](plan-sprint4y5.md) |
 | 23 a 26, 28, 35 | Pago, incumplimientos, cierre, consulta del resultado, sustitución | Flujos completos (planeado) | [plan-flujos-completos-3](plan-flujos-completos-3.md) |
 
@@ -58,7 +58,7 @@ No es un sprint del backlog: es el avance para que **CC, PS y RHF** recorran el 
 
 ## Insumos de la planeación
 
-- El análisis técnico y funcional del equipo (HU-12 a 16 y HU-28, 2026-12-06) está en la raíz, sin versionar: `PROBOSQUE análisis técnico y funcional HU-12 a HU-16 y HU-28.md`. Se revisó y se corrigió en [plan-sprint4y5.md](plan-sprint4y5.md), sección 3.
+- El análisis técnico y funcional del equipo (HU-12 a 16 y HU-28, 2026-12-06) está en `sprint-4/PROBOSQUE análisis técnico y funcional HU-12 a HU-16 y HU-28.md`. Se revisó y se corrigió en [plan-sprint4y5.md](plan-sprint4y5.md), sección 3.
 - Decisiones tomadas el 2026-12-06: comité con votos de integrantes ficticios, tres listados de resultados configurables, sanción PROFEPA que solo resta puntos, separar el grupo "Mujeres / pueblos indígenas", roles nuevos `unidad_juridica` y `finanzas`, firma autógrafa digitalizada y HU-28 con sesión y por folio.
 
 ## Pendientes y límites conocidos

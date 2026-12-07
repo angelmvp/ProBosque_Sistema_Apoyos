@@ -178,3 +178,59 @@ def hasta_factible(como, pdf, dictamen_juridico=None, **kwargs):
                                      json={**DICTAMEN_JURIDICO, **(dictamen_juridico or {})})
     assert r.status_code == 200, r.text
     return cliente, solicitud_id
+
+
+# Cuatro solicitantes con puntajes 75, 70, 55 y 30 y montos de 40k, 16k, 80k y 40k (tarifa de 8,000/ha).
+ESPECIFICACIONES = (("solicitante", 5, {"zona_prioritaria": True, "sin_sobreposicion": True, "primera_vez": True}),
+                    ("solicitante2", 2, {"zona_prioritaria": True, "sin_sobreposicion": True, "primera_vez": True}),
+                    ("solicitante3", 10, {"zona_prioritaria": True}),
+                    ("solicitante4", 5, {}))
+PRIORIZACION_DEMO = {"presupuesto_total": "100000", "cupos_maximos": 3, "tarifa_por_ha": "8000"}
+
+
+def hasta_propuesta_enviada(como, pdf, programa="capturando_carbono", especificaciones=ESPECIFICACIONES,
+                            priorizacion=None, dictamen_juridico=None):
+    """Factibles de varias personas → puntaje → propuesta → envío al comité.
+    Devuelve `(publicacion_id, [solicitud_id, ...])` en el orden de las especificaciones."""
+    ids = []
+    for usuario, hectareas, viabilidad in especificaciones:
+        _, solicitud_id = hasta_factible(como, pdf, programa=programa, usuario=usuario, hectareas=hectareas,
+                                         viabilidad=viabilidad, priorizacion=priorizacion or PRIORIZACION_DEMO,
+                                         dictamen_juridico=dictamen_juridico)
+        ids.append(solicitud_id)
+    direccion = como("direccion.restauracion")
+    publicacion_id = next(c["id"] for c in direccion.get("/api/priorizacion/convocatorias").json()["convocatorias"]
+                          if c["programa_clave"] == programa)
+    r = direccion.post(f"/api/priorizacion/convocatorias/{publicacion_id}/propuesta")
+    assert r.status_code == 200, r.text
+    r = direccion.post(f"/api/priorizacion/convocatorias/{publicacion_id}/propuesta/enviar")
+    assert r.status_code == 200, r.text
+    return publicacion_id, ids
+
+
+def registrar_votos(como, publicacion_id, a_favor=5, en_contra=0, abstenciones=0, ausentes=0):
+    """La Secretaría Técnica captura asistencia y votos de los integrantes ficticios."""
+    secretaria = como("direccion.general")
+    integrantes = secretaria.get(f"/api/comite/convocatorias/{publicacion_id}").json()["integrantes"]
+    votos = (["a_favor"] * a_favor + ["en_contra"] * en_contra + ["abstencion"] * abstenciones)
+    entrada = [{"integrante_id": i["id"], "presente": True, "voto": votos[n]} for n, i in
+               enumerate(integrantes[:len(votos)])]
+    entrada += [{"integrante_id": i["id"], "presente": False, "voto": None} for i in integrantes[len(votos):]]
+    assert len(entrada) == len(integrantes) and ausentes <= len(integrantes) - len(votos)
+    r = secretaria.put(f"/api/comite/convocatorias/{publicacion_id}/votos", json={"votos": entrada})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def hasta_acta(como, pdf, acuerdos=None, **kwargs):
+    """Hasta el acta emitida. `acuerdos` = lista de {solicitud_id, decision, motivo} que cambian la propuesta."""
+    from app.nucleo.tiempo import fecha_hoy
+    publicacion_id, ids = hasta_propuesta_enviada(como, pdf, **kwargs)
+    secretaria = como("direccion.general")
+    r = secretaria.put(f"/api/comite/convocatorias/{publicacion_id}/acuerdos", json={
+        "fecha_sesion": fecha_hoy().isoformat(), "acuerdos": acuerdos or []})
+    assert r.status_code == 200, r.text
+    registrar_votos(como, publicacion_id)
+    r = secretaria.post(f"/api/comite/convocatorias/{publicacion_id}/acta/emitir")
+    assert r.status_code == 200, r.text
+    return publicacion_id, ids

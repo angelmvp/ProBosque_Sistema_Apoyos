@@ -8,15 +8,15 @@ Sistema web para gestionar los programas de apoyo forestal de PROBOSQUE (Estado 
 
 | Historia | Qué hace | Documento |
 |---|---|---|
-| HU-08 | Aviso de documentos faltantes por correo, plazo en días hábiles y vencimiento | [docs/hu-08.md](docs/hu-08.md) |
-| HU-09 | Agendar visita técnica y registrar el diagnóstico del predio | [docs/hu-09.md](docs/hu-09.md) |
-| HU-10 | Polígono georreferenciado y validación de superficie | [docs/hu-10.md](docs/hu-10.md) |
-| HU-11 | Dictamen técnico de elegibilidad | [docs/hu-11.md](docs/hu-11.md) |
+| HU-08 | Aviso de documentos faltantes por correo, plazo en días hábiles y vencimiento | [docs/sprint-3/hu-08.md](docs/sprint-3/hu-08.md) |
+| HU-09 | Agendar visita técnica y registrar el diagnóstico del predio | [docs/sprint-3/hu-09.md](docs/sprint-3/hu-09.md) |
+| HU-10 | Polígono georreferenciado y validación de superficie | [docs/sprint-3/hu-10.md](docs/sprint-3/hu-10.md) |
+| HU-11 | Dictamen técnico de elegibilidad | [docs/sprint-3/hu-11.md](docs/sprint-3/hu-11.md) |
 | HU-MAF-01 a 05 | Masa forestal: historial, comparación, origen de cambios, especies y análisis (módulo independiente en `masa-forestal/`) | [masa-forestal/README.md](masa-forestal/README.md) |
 
 Los correos se guardan siempre en la bandeja de salida; solo se envían si configuras `SMTP_SERVIDOR`. Con `HABILITAR_AUTOLLENADO=true` (solo desarrollo) hay un botón de autollenado en la solicitud para pruebas.
 
-Masa forestal se ejecuta aparte de Docker (Python en su propio `.venv`); ver su README. Las historias anteriores (HU-01 a HU-07) están documentadas en `docs/hu-XX.md` y listadas en el estado del repositorio.
+Masa forestal se ejecuta aparte de Docker (Python en su propio `.venv`); ver su README. Las historias anteriores (HU-01 a HU-07) están documentadas en `docs/sprint-1/` y `docs/sprint-2/` y listadas en el estado del repositorio.
 
 ## Cómo correrlo en tu computadora (Windows o Mac)
 

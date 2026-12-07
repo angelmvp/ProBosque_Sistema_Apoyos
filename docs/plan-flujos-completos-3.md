@@ -104,5 +104,5 @@ Cuando se retomen, el orden sugerido es HU-29 y 31 (RHF), HU-33 (CC) y HU-39 (PS
 ## 6. Terminado
 
 - Todas las pruebas nuevas pasan, con las mismas 6 fallas ya conocidas como únicas fallas, y `npm run tipos` y `next build` sin errores.
-- Documentación: `docs/hu-23.md` a `docs/hu-26.md`, `docs/hu-28.md` y `docs/hu-35.md`, `api.md`, `base-de-datos.md`, `decisiones.md` (incluida la nota de HU-24), la matriz de roles, el `README.md` y el `estado-del-repo.md`.
+- Documentación: `docs/flujos-completos/hu-23.md` a `hu-26.md`, `hu-28.md` y `hu-35.md`, `api.md`, `base-de-datos.md`, `decisiones.md` (incluida la nota de HU-24), la matriz de roles, el `README.md` y el `estado-del-repo.md`.
 - Un guion de demostración que lleve una solicitud de un programa de la convocatoria a `concluida`, más el caso de baja y sustitución.
