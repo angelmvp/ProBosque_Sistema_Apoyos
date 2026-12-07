@@ -10,6 +10,7 @@ from app.servicios.archivos.almacenamiento import guardar_archivo
 from app.servicios.autenticacion.modelos import Usuario
 from app.servicios.bitacora.servicio import registrar
 from app.servicios.juridico.modelos import DictamenJuridico, PersonaIncumplida
+from app.servicios.priorizacion import puntaje
 from app.servicios.seguimiento import correo, expediente as exp
 from app.servicios.solicitudes.modelos import Solicitud
 from app.servicios.solicitudes.pdf import construir_pdf
@@ -180,4 +181,9 @@ def emitir(sesion: Session, solicitud: Solicitud, usuario: Usuario, datos: dict)
     correo.enviar(sesion, destinatario=solicitud.solicitante.correo, tipo="dictamen_juridico",
                   asunto=f"Dictamen jurídico de su solicitud {expediente.folio}", cuerpo="\n".join(cuerpo),
                   solicitud_id=solicitud.id)
+    if favorable:  # HU-13: el puntaje se calcula al quedar factible
+        try:
+            puntaje.calcular(sesion, solicitud, usuario)
+        except Conflicto:  # propuesta ya enviada al comité: el dictamen igual se emite
+            pass
     return dictamen

@@ -9,6 +9,7 @@ from app.modulos.seguimiento.definicion import DEFINICION as SEGUIMIENTO
 from app.modulos.visitas.definicion import DEFINICION as VISITAS
 from app.modulos.poligonos.definicion import DEFINICION as POLIGONOS
 from app.modulos.juridico.definicion import DEFINICION as JURIDICO
+from app.modulos.priorizacion.definicion import DEFINICION as PRIORIZACION
 
 MODULOS = (ACCESO, CONVOCATORIAS, EXPEDIENTES, DICTAMENES, SOLICITUDES, RECEPCION,
-           SEGUIMIENTO, VISITAS, POLIGONOS, JURIDICO)
+           SEGUIMIENTO, VISITAS, POLIGONOS, JURIDICO, PRIORIZACION)
