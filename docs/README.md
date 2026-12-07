@@ -4,6 +4,7 @@
 |---|---|
 | [pruebas-manuales.md](pruebas-manuales.md) | Guía para probar a mano cada historia: usuario, datos de prueba y recorridos de demostración |
 | [estado-del-repo.md](estado-del-repo.md) | Avance por sprint, ramas y pendientes |
+| [diagramas/](diagramas/) | Diagramas de flujo del ciclo de vida de CC, PS y RHF con su trazabilidad (HU → necesidad → módulo); se abren en el navegador |
 | [sprint-1/](sprint-1) | HU-01 a HU-03: acceso, portal de convocatorias, publicaciones |
 | [sprint-2/](sprint-2) | HU-04 a HU-07: solicitud, documentos, envío, recepción |
 | [sprint-3/](sprint-3) | HU-08 a HU-11: faltantes, visita, polígono, dictamen técnico |

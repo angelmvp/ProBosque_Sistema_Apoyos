@@ -206,41 +206,65 @@ Necesitan solicitudes **dictaminadas** (sección 5, recorrido A). Para ver prior
 
 Se corre aparte: `masa-forestal/.venv/Scripts/python.exe masa-forestal/server/http_server.py` y se abre <http://127.0.0.1:4173/>. Ver `masa-forestal/README.md`.
 
-### 3 programas completos · entrega 1 (HU-17 a HU-26)
+### 3 programas completos · entregas 1 y 2 (HU-17 a HU-26, HU-28 y HU-35)
 
-Con el escenario de demostración (`docker compose exec backend python -m app.semillas.flujo_demo`, base sin solicitudes) ya hay solicitudes en cada etapa. Contraseña `Probosque2026!`.
+> **Estado (2026-12-07): ninguna de estas pruebas manuales se ha ejecutado.** Las entregas solo tienen pruebas automáticas (`test_ciclo_de_vida.py`, `test_entrega2.py`). Marca cada casilla al comprobarla y anota la fecha y quién probó; lo que falle va como hallazgo en `estado-del-repo.md`. La rama estable es `main`: `3ProgramasCompletos` no se fusiona hasta cerrar este recorrido.
 
-| Qué probar | Con quién | Dónde |
-|---|---|---|
-| Elaborar contrato de una aprobada, enviarlo | `direccion.general` o `direccion.restauracion` | `/contratos` |
-| Observar y liberar el contrato | `unidad.juridica` | `/contratos/{id}` |
-| Descargar, subir el firmado | `solicitante` (dueña) | `/solicitudes/{id}/contrato` |
-| Aceptar o rechazar la firma; procesar vencidos | `delegacion.toluca` | `/contratos/{id}` |
-| Calcular apoyo y ver ministraciones | `finanzas` | `/apoyos` |
-| Solicitar el pago de una ministración | `direccion.restauracion` | `/pagos` |
-| Registrar el pago con cheque | `finanzas` | `/pagos` |
-| Informe final (solo CC) | `solicitante` | `/solicitudes/{id}/contrato` |
-| Verificar en campo (probar 69 % y 100 %) | `delegacion.toluca` | `/verificaciones` |
-| Cierre del ejercicio (bloqueos y cierre) | `direccion.general` | `/cierre` |
+Datos: el escenario de demostración (`docker compose exec backend python -m app.semillas.flujo_demo`, con la base **sin solicitudes**). Deja CC con solicitudes en varias etapas (contratada con CLABE, verificada, una en lista de espera), PS con acta emitida y contratos por liberar y firmar, y RHF con la convocatoria ya cerrada. Contraseña `Probosque2026!`. Los diagramas `docs/diagramas/ciclo-de-vida-*.html` muestran el orden de cada programa.
 
-Comprueba también el acceso denegado (por ejemplo `/pagos` con `solicitante`) y que en la convocatoria cerrada de RHF ya no se puede operar.
+**HU-17 · Contrato** · `direccion.restauracion` (elabora) y `unidad.juridica` (revisa) · `/contratos`, `/contratos/{id}`
+- [ ] Sobre una `aprobada`: el contrato trae la superficie y el monto del comité; captura las actividades y envíalo. Queda `en_revision` y se genera el PDF.
+- [ ] `unidad.juridica` lo **observa** sin texto → se rechaza; con observaciones → `observado`, editable. La Dirección corrige y reenvía; Jurídica lo **libera**.
+- [ ] Con `delegacion.toluca` o `finanzas`, elaborar o liberar responde acceso denegado.
 
-### 3 programas completos · entrega 2 (HU-19, 25, 28 y 35)
+**HU-18 · Firma** · `solicitante` (dueña) y `delegacion.toluca` · `/solicitudes/{id}/contrato`, `/contratos/{id}`
+- [ ] Al liberar se ve el plazo de **10 días hábiles**. La dueña descarga el PDF y sube el firmado: `firma_cargada`. Otra solicitante no puede subirlo.
+- [ ] La Delegación **rechaza** sin motivo → se rechaza; con motivo → vuelve a `liberado`. Al **aceptar**: contrato `firmado`, solicitud `contratada`.
+- [ ] «Procesar vencidos» con un contrato fuera de plazo: contrato `vencido`, solicitud `baja` (requiere mover la fecha en la base; ver sección 4).
 
-> **Estado:** estas pruebas manuales **todavía no se han hecho** (solo hay pruebas automáticas). La rama estable es `main`; `3ProgramasCompletos` no lo es hasta cerrar este recorrido.
+**HU-19 · CLABE** · `solicitante` (dueña, contrato firmado) · `/solicitudes/{id}/datos-bancarios`
+- [ ] Antes de firmar responde que falta el contrato firmado. Con 17 dígitos o un dígito verificador incorrecto se rechaza con el error en el campo CLABE.
+- [ ] Guardada, se ve **enmascarada** (`**************1234`) aquí y en `/pagos`. Después de un pago por depósito ya no se puede corregir.
 
-Con el mismo escenario de demostración. La solicitud de Capturando Carbono `contratada` ya trae su CLABE; la persona en lista de espera de esa convocatoria sirve para la sustitución. Para no gastar los datos de la demo, repite los pasos 3 y 4 con una base limpia o con solicitudes nuevas.
+**HU-22 · Cálculo del apoyo** · `finanzas` · `/apoyos`, `/apoyos/{id}`
+- [ ] CC de 5 ha o menos: una ministración del 100 % tras la verificación. CC de más de 5 ha, PS y RHF: 70 % al firmar y 30 % tras la verificación; la suma da el monto exacto.
+- [ ] Con una superficie mayor al tope (CC 200 ha; PS y RHF 50 ha) se usa el tope y se marca. Después de la primera solicitud de pago ya no se recalcula.
 
-| Qué probar | Con quién | Dónde |
-|---|---|---|
-| Registrar o corregir la CLABE (probar 17 dígitos y un dígito verificador incorrecto) | `solicitante` (dueña, contrato firmado) | `/solicitudes/{id}/datos-bancarios` |
-| Pagar por depósito (sin CLABE responde error) | `finanzas` | `/pagos` |
-| Registrar una suspensión o baja con evidencia (sin evidencia se rechaza) | `unidad.juridica` | `/incumplimientos` |
-| Levantar una suspensión con motivo | `unidad.juridica` | `/incumplimientos/{id}` |
-| Sustituir una baja con la lista de espera | `direccion.general` o `direccion.restauracion` | `/sustituciones` |
-| Consultar el resultado por folio propio, ajeno e inexistente | `solicitante` | `/mi-resultado` |
+**HU-23 · Solicitud de pago** · `direccion.restauracion` · `/pagos`
+- [ ] Solicita la ministración «al firmar»: se genera el oficio PDF y la fecha límite de 5 días hábiles. Sin contrato firmado responde error.
+- [ ] La ministración «tras la verificación» no se puede solicitar sin verificación favorable.
 
-Comprueba que un folio ajeno responde igual que uno inexistente, que con la solicitud suspendida `/pagos` ya no deja pagar, y que `/cierre` queda bloqueado mientras haya una suspensión sin resolver.
+**HU-24 · Pago** · `finanzas` · `/pagos`
+- [ ] Paga con **cheque** (fecha, monto igual al de la ministración y referencia). Con monto distinto se rechaza.
+- [ ] Paga por **depósito** sin CLABE → error; con CLABE → se registra. Pagada la última ministración, la solicitud queda `pagada`.
+- [ ] Una solicitud de pago vencida (más de 5 días hábiles) aparece `vencida`, se puede pagar y queda «con retraso».
+
+**HU-20 · Informe final (solo CC)** · `solicitante` · `/solicitudes/{id}/contrato`
+- [ ] Sube el informe en PDF sin evidencias → se rechaza; con al menos una evidencia → queda en el expediente. Después de la fecha fin se acepta como extemporáneo.
+- [ ] En una solicitud de PS o RHF la sección no aparece o responde que no aplica.
+
+**HU-21 · Verificación en campo** · `delegacion.toluca` · `/verificaciones`, `/verificaciones/{id}`
+- [ ] En CC sin informe final no deja verificar. Con 69 % en CC o RHF (o menos de 100 % en PS): minuta, **sin** solicitud de pago, solicitud `posible_incumplimiento`.
+- [ ] Con el mínimo o más: minuta PDF, solicitud `verificada` y aviso a Dirección y Finanzas.
+
+**HU-25 · Incumplimientos** · `unidad.juridica` · `/incumplimientos`, `/incumplimientos/{id}`
+- [ ] La bandeja muestra primero las `posible_incumplimiento`. Registrar sin evidencia → se rechaza.
+- [ ] **Suspensión** con evidencia: `suspendida`; `/pagos` ya no deja solicitar ni pagar. **Levantar** con motivo: vuelve a `contratada` y queda en la bitácora.
+- [ ] **Baja** con evidencia: `baja`; las ministraciones no pagadas se cancelan y la persona aparece en el catálogo de incumplidos (se ve en un nuevo dictamen jurídico).
+
+**HU-35 · Sustitución** · `direccion.general` · `/sustituciones`, `/sustituciones/{id}`
+- [ ] La baja muestra el recurso liberado y la lista de espera con quién cabe. «Reasignar recurso al candidato» toma la primera que cabe; elegir otra exige motivo.
+- [ ] La sustituta queda `aprobada` y aparece en `/contratos`; el acta y `/resultados` no cambian. Sin lista de espera: «No hay candidatos en la lista de espera».
+
+**HU-26 · Cierre del ejercicio** · `direccion.general` · `/cierre`, `/cierre/{id}`
+- [ ] Con un pago solicitado sin pagar, una suspensión o un posible incumplimiento, el cierre se bloquea y dice por qué.
+- [ ] Sin bloqueos: resumen (beneficiarias, monto pagado, bajas, lista de espera no atendida), PDF, y las `pagada` pasan a `concluida`. Después, contratos, apoyos, pagos y verificación responden que la convocatoria está cerrada.
+
+**HU-28 · Consulta del resultado** · `solicitante` · `/mi-resultado`
+- [ ] Con un folio propio antes de publicar: estado e hitos, sin puntaje ni posición. Después de publicar: resultado con motivo, puntaje desglosado y siguiente paso (firmar, CLABE, informe o esperar).
+- [ ] Un folio ajeno y uno inexistente dan exactamente el mismo mensaje: «No se encontró una solicitud con ese folio.»
+
+**Acceso denegado:** `/pagos` y `/cierre` con `solicitante`, `/incumplimientos` con `delegacion.toluca`.
 
 ## 5. Recorridos completos (con datos listos)
 
@@ -261,3 +285,23 @@ Comprueba que un folio ajeno responde igual que uno inexistente, que con la soli
 **D. Faltantes y vencimiento:** a una solicitud nueva ponle un ✗ en la recepción (HU-08), repone los documentos o fuerza el vencimiento con el `UPDATE` de la sección 4.
 
 **E. Acceso denegado:** con cada rol abre una pantalla que no es suya (por ejemplo `/comite` con `unidad.juridica`).
+
+**F. Ciclo de vida completo de Capturando Carbono (diagrama `ciclo-de-vida-cc.html`)** — parte de una solicitud `aprobada` y publicada (recorrido A). Hazlo dos veces: con 5 ha o menos y con más de 5 ha.
+1. `direccion.restauracion` elabora y envía el contrato; `unidad.juridica` lo libera (HU-17). [ ]
+2. `solicitante` sube el firmado; `delegacion.toluca` lo acepta → `contratada` (HU-18). Opcional: registra la CLABE (HU-19). [ ]
+3. `finanzas` calcula: 100 % al final (5 ha o menos) o 70/30 (más de 5 ha) (HU-22). [ ]
+4. Solo con más de 5 ha: `direccion.restauracion` solicita la 1.ª ministración y `finanzas` la paga (HU-23, HU-24). [ ]
+5. `solicitante` entrega el informe final con evidencia (HU-20). [ ]
+6. `delegacion.toluca` verifica con 70 % o más → `verificada` (HU-21). [ ]
+7. `direccion.restauracion` solicita la última ministración; `finanzas` la paga → `pagada` (HU-23, HU-24). [ ]
+8. `direccion.general` cierra la convocatoria → `concluida`; `solicitante` lo ve en `/mi-resultado` (HU-26, HU-28). [ ]
+
+**G. Ciclo de vida completo de Plantaciones Sustentables (`ciclo-de-vida-ps.html`)** — igual que F, pero sin informe final y siempre en dos pagos.
+1. Contrato, liberación y firma → `contratada` (HU-17, HU-18). [ ]
+2. `finanzas` calcula 70/30 (HU-22); se solicita y paga la 1.ª ministración (HU-23, HU-24). [ ]
+3. `delegacion.toluca` verifica: con 99 % → `posible_incumplimiento` (probar en otra solicitud); con 100 % → `verificada` (HU-21). [ ]
+4. Última ministración del 30 % → `pagada`; cierre → `concluida` (HU-23, HU-24, HU-26). [ ]
+
+**H. Ciclo de vida completo de Restauración Hidrológico-Forestal (`ciclo-de-vida-rhf.html`)** — igual que G con el mínimo del 70 %. En la demo la convocatoria de RHF ya está cerrada: revisa su resumen en `/cierre` y que no deja operar; para recorrerlo desde el contrato, usa una base limpia o una convocatoria nueva de RHF. [ ]
+
+**I. Baja y sustitución** — una `contratada` de CC no cumple (HU-21) → `unidad.juridica` la da de baja con evidencia (HU-25) → `direccion.general` sustituye con la lista de espera (HU-35) → la sustituta está `aprobada` y recibe contrato (HU-17). Gasta datos de la demo: hazlo al final. [ ]

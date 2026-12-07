@@ -1,0 +1,1288 @@
+{
+ "fuentes": {
+  "backlog": "Backlog_PROBOSQUE_v5.xlsx (hojas Backlog y Trazabilidad)",
+  "matriz": "PROBOSQUE_Modulos_Trazabilidad.xlsx (hoja Necesidades), Google Drive",
+  "corte": "2026-12-07"
+ },
+ "programas": {
+  "CC": {
+   "historias": {
+    "HU-01": {
+     "modulo": "Transversal",
+     "marcada": false,
+     "necesidades": []
+    },
+    "HU-02": {
+     "modulo": "M01",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "CC-N01",
+       "modulos_matriz": [
+        "M01"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-03": {
+     "modulo": "M01",
+     "marcada": false,
+     "necesidades": []
+    },
+    "HU-04": {
+     "modulo": "M02",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "CC-N02",
+       "modulos_matriz": [
+        "M02"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-05": {
+     "modulo": "M02",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "CC-N03",
+       "modulos_matriz": [
+        "M02"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-06": {
+     "modulo": "M02",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "CC-N03",
+       "modulos_matriz": [
+        "M02"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-07": {
+     "modulo": "M02",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "CC-N04",
+       "modulos_matriz": [
+        "M02",
+        "M03"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-08": {
+     "modulo": "M03",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "CC-N04",
+       "modulos_matriz": [
+        "M02",
+        "M03"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-09": {
+     "modulo": "M04",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "CC-N05",
+       "modulos_matriz": [
+        "M04"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-10": {
+     "modulo": "M04",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "CC-N05",
+       "modulos_matriz": [
+        "M04"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-11": {
+     "modulo": "M06",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "CC-N06",
+       "modulos_matriz": [
+        "M06"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-12": {
+     "modulo": "M06",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "CC-N07",
+       "modulos_matriz": [
+        "M06"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-13": {
+     "modulo": "M06",
+     "marcada": false,
+     "necesidades": []
+    },
+    "HU-14": {
+     "modulo": "M06",
+     "marcada": false,
+     "necesidades": []
+    },
+    "HU-15": {
+     "modulo": "M07",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "CC-N08",
+       "modulos_matriz": [
+        "M07"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-16": {
+     "modulo": "M01",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "CC-N09",
+       "modulos_matriz": [
+        "M01"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-17": {
+     "modulo": "M08",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "CC-N10",
+       "modulos_matriz": [
+        "M08"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-18": {
+     "modulo": "M08",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "CC-N11",
+       "modulos_matriz": [
+        "M08"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-19": {
+     "modulo": "M08",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "CC-N11",
+       "modulos_matriz": [
+        "M08"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-20": {
+     "modulo": "M09",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "CC-N13",
+       "modulos_matriz": [
+        "M09"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-21": {
+     "modulo": "M04",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "CC-N14",
+       "modulos_matriz": [
+        "M04",
+        "M10"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-22": {
+     "modulo": "M10",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "CC-N15",
+       "modulos_matriz": [
+        "M10"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-23": {
+     "modulo": "M10",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "CC-N14",
+       "modulos_matriz": [
+        "M04",
+        "M10"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-24": {
+     "modulo": "M10",
+     "marcada": false,
+     "necesidades": []
+    },
+    "HU-25": {
+     "modulo": "M11",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "CC-N16",
+       "modulos_matriz": [
+        "M11"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-26": {
+     "modulo": "M07",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "CC-N18",
+       "modulos_matriz": [
+        "M07",
+        "M09"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-28": {
+     "modulo": "M01",
+     "marcada": false,
+     "necesidades": []
+    },
+    "HU-35": {
+     "modulo": "M11",
+     "marcada": false,
+     "necesidades": []
+    }
+   },
+   "necesidades": {
+    "CC-N01": {
+     "texto": "consulta de convocatoria y requisitos para conocer requisitos, formatos y la delegación de su municipio.",
+     "historias": "HU-02",
+     "estado": "Cubierta"
+    },
+    "CC-N02": {
+     "texto": "llenado de la Solicitud Única (FO-PB-501, A o B por confirmar), el Registro (FO-PB-502) y la propuesta de actividades (FO-PB-520-B) para registrar su plantación o reforestación.",
+     "historias": "HU-04",
+     "estado": "Cubierta"
+    },
+    "CC-N03": {
+     "texto": "carga de documentos del predio y registro de plantación para adjuntar identificación, acreditación del predio y registro de plantación ",
+     "historias": "HU-05, HU-06",
+     "estado": "Cubierta"
+    },
+    "CC-N04": {
+     "texto": "recepción de solicitudes y generación de folio para revisar que estén completas y dar un acuse",
+     "historias": "HU-07, HU-08",
+     "estado": "Cubierta"
+    },
+    "CC-N05": {
+     "texto": "diagnóstico y verificación de campo para registrar el diagnóstico del predio y la verificación de campo",
+     "historias": "HU-09, HU-10",
+     "estado": "Cubierta"
+    },
+    "CC-N06": {
+     "texto": "dictamen técnico para revisar la evidencia del predio y emitir el dictamen técnico de elegibilidad.",
+     "historias": "HU-11",
+     "estado": "Cubierta"
+    },
+    "CC-N07": {
+     "texto": "dictamen jurídico para revisar los documentos legales y consultar incumplidos, conflictos y procedimientos administrativos.",
+     "historias": "HU-12",
+     "estado": "Cubierta"
+    },
+    "CC-N08": {
+     "texto": "aprobación de solicitudes para revisar los dictámenes, aprobar según prioridad y presupuesto y dejar constancia de sus acuerdos.",
+     "historias": "HU-15",
+     "estado": "Cubierta"
+    },
+    "CC-N09": {
+     "texto": "publicación de resultados y padrón para publicar los resultados autorizados y mantener actualizado el padrón de beneficiarios.",
+     "historias": "HU-16, HU-30",
+     "estado": "Cubierta"
+    },
+    "CC-N10": {
+     "texto": "formalización de contratos para elaborar el contrato con la superficie y actividades aprobadas y que la Unidad Jurídica lo revise antes de su firma.",
+     "historias": "HU-17",
+     "estado": "Cubierta"
+    },
+    "CC-N11": {
+     "texto": "firma de contrato y registro bancario para firmar en plazo y registrar sus datos bancarios para recibir el pago.",
+     "historias": "HU-18, HU-19",
+     "estado": "Cubierta"
+    },
+    "CC-N12": {
+     "texto": "captura de monitoreo de carbono para participar en el monitoreo y registrar sus mediciones con su historial.",
+     "historias": "HU-33",
+     "estado": "Cubierta"
+    },
+    "CC-N13": {
+     "texto": "entrega del informe final (FO-PB-509-A) para presentar su informe final con evidencias que acrediten el cumplimiento de sus actividades.",
+     "historias": "HU-20",
+     "estado": "Cubierta"
+    },
+    "CC-N14": {
+     "texto": "verificación del informe final y solicitud de pago para revisar en campo, emitir el informe final o minuta (15 días hábiles) y solicitar el pago.",
+     "historias": "HU-21, HU-23",
+     "estado": "Cubierta"
+    },
+    "CC-N15": {
+     "texto": "cálculo y pago de apoyos para calcular el pago según la superficie (100% único hasta 5 ha; 70/30 en más de 5 ha) y controlar lo pagado y pendiente.",
+     "historias": "HU-22, HU-32",
+     "estado": "Cubierta"
+    },
+    "CC-N16": {
+     "texto": "incumplimientos y reintegros para registrar incidencias, resolver suspensiones y bajas y gestionar devoluciones.",
+     "historias": "HU-25, HU-34",
+     "estado": "Cubierta"
+    },
+    "CC-N17": {
+     "texto": "auditoría, quejas y transparencia para acceder a la información, auditar, recibir quejas y proteger los datos personales.",
+     "historias": "HU-38",
+     "estado": "Cubierta — módulo por confirmar"
+    },
+    "CC-N18": {
+     "texto": "cierre de resultados del ejercicio para consolidar los resultados finales, presentarlos a la instancia normativa para su aprobación y dar por concluidos a los beneficiarios.",
+     "historias": "HU-26",
+     "estado": "Cubierta"
+    }
+   }
+  },
+  "PS": {
+   "historias": {
+    "HU-01": {
+     "modulo": "Transversal",
+     "marcada": false,
+     "necesidades": []
+    },
+    "HU-02": {
+     "modulo": "M01",
+     "marcada": false,
+     "necesidades": []
+    },
+    "HU-03": {
+     "modulo": "M01",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "PS-N01",
+       "modulos_matriz": [
+        "M01"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-04": {
+     "modulo": "M02",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "PS-N02",
+       "modulos_matriz": [
+        "M02"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-05": {
+     "modulo": "M02",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "PS-N03",
+       "modulos_matriz": [
+        "M02"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-06": {
+     "modulo": "M02",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "PS-N04",
+       "modulos_matriz": [
+        "M02"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-07": {
+     "modulo": "M02",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "PS-N05",
+       "modulos_matriz": [
+        "M02",
+        "M03"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-08": {
+     "modulo": "M03",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "PS-N05",
+       "modulos_matriz": [
+        "M02",
+        "M03"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-09": {
+     "modulo": "M04",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "PS-N06",
+       "modulos_matriz": [
+        "M04"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-10": {
+     "modulo": "M04",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "PS-N06",
+       "modulos_matriz": [
+        "M04"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-11": {
+     "modulo": "M06",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "PS-N08",
+       "modulos_matriz": [
+        "M06"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-12": {
+     "modulo": "M06",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "PS-N09",
+       "modulos_matriz": [
+        "M06"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-13": {
+     "modulo": "M06",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "PS-N10",
+       "modulos_matriz": [
+        "M06",
+        "M10"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-14": {
+     "modulo": "M06",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "PS-N10",
+       "modulos_matriz": [
+        "M06",
+        "M10"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-15": {
+     "modulo": "M07",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "PS-N11",
+       "modulos_matriz": [
+        "M07"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-16": {
+     "modulo": "M01",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "PS-N12",
+       "modulos_matriz": [
+        "M01"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-17": {
+     "modulo": "M08",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "PS-N13",
+       "modulos_matriz": [
+        "M08"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-18": {
+     "modulo": "M08",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "PS-N14",
+       "modulos_matriz": [
+        "M08"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-19": {
+     "modulo": "M08",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "PS-N14",
+       "modulos_matriz": [
+        "M08"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-20": {
+     "modulo": "M09",
+     "marcada": false,
+     "necesidades": []
+    },
+    "HU-21": {
+     "modulo": "M04",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "PS-N16",
+       "modulos_matriz": [
+        "M04",
+        "M10"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-22": {
+     "modulo": "M10",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "PS-N17",
+       "modulos_matriz": [
+        "M10"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-23": {
+     "modulo": "M10",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "PS-N16",
+       "modulos_matriz": [
+        "M04",
+        "M10"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-24": {
+     "modulo": "M10",
+     "marcada": false,
+     "necesidades": []
+    },
+    "HU-25": {
+     "modulo": "M11",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "PS-N18",
+       "modulos_matriz": [
+        "M11"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-26": {
+     "modulo": "M07",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "PS-N20",
+       "modulos_matriz": [
+        "M07",
+        "M09"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-28": {
+     "modulo": "M01",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "PS-N12",
+       "modulos_matriz": [
+        "M01"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-35": {
+     "modulo": "M11",
+     "marcada": false,
+     "necesidades": []
+    }
+   },
+   "necesidades": {
+    "PS-N01": {
+     "texto": "publicación de reglas y difusión de convocatoria para que las personas interesadas las consulten.",
+     "historias": "HU-03",
+     "estado": "Cubierta"
+    },
+    "PS-N02": {
+     "texto": "llenado de la Solicitud Única (FO-PB-501, A o B por confirmar) y del Registro de Información (FO-PB-502) para registrar sus datos, el concepto de apoyo, su correo y a la segunda persona beneficiaria.",
+     "historias": "HU-04",
+     "estado": "Cubierta"
+    },
+    "PS-N03": {
+     "texto": "carga de documentos de identidad para adjuntar identificación oficial, CURP y comprobante de domicilio. ",
+     "historias": "HU-05",
+     "estado": "Cubierta"
+    },
+    "PS-N04": {
+     "texto": "carga de documentos de propiedad o posesión para acreditar su predio (escritura, contrato, certificado parcelario o constancia de posesión).",
+     "historias": "HU-06",
+     "estado": "Cubierta"
+    },
+    "PS-N05": {
+     "texto": "recepción de solicitudes y generación de folio para revisar que estén completas, dar acuse con folio y controlar los 5 días hábiles para completar faltantes.",
+     "historias": "HU-07, HU-08",
+     "estado": "Cubierta"
+    },
+    "PS-N06": {
+     "texto": "visita técnica y levantamiento de polígonos para agendar la visita, georreferenciar el polígono y capturar los datos técnicos del predio.",
+     "historias": "HU-09, HU-10",
+     "estado": "Cubierta"
+    },
+    "PS-N07": {
+     "texto": "verificacion de expedientes para revisar, registrar y digitalizar los expedientes enviados por las delegaciones ademas de adjuntar documetacion extra.",
+     "historias": "HU-27",
+     "estado": "Cubierta"
+    },
+    "PS-N08": {
+     "texto": "dictamen técnico para revisar la información de campo y emitir la factibilidad, verificando restricciones (incendios, servicios ambientales, ANP).",
+     "historias": "HU-11",
+     "estado": "Cubierta"
+    },
+    "PS-N09": {
+     "texto": "dictamen jurídico para revisar los documentos y consultar incumplidos, conflictos y procedimientos administrativos de cada solicitud.",
+     "historias": "HU-12",
+     "estado": "Cubierta"
+    },
+    "PS-N10": {
+     "texto": "priorización y control presupuestal para calcular el puntaje, listar solicitudes factibles y no factibles y asignar según el presupuesto, con lista de insuficiencia presupuestal.",
+     "historias": "HU-13, HU-14",
+     "estado": "Cubierta"
+    },
+    "PS-N11": {
+     "texto": "aprobación de solicitudes para revisar los dictámenes, aprobar las factibles y autorizar la publicación de los listados.",
+     "historias": "HU-15",
+     "estado": "Cubierta"
+    },
+    "PS-N12": {
+     "texto": "publicación de resultados para que el solicitante consulte su resultado.",
+     "historias": "HU-16, HU-28",
+     "estado": "Cubierta"
+    },
+    "PS-N13": {
+     "texto": "formalización de contratos para elaborar el Contrato de Adhesión con superficie, conceptos y compromisos y que la Unidad Jurídica lo revise antes de su firma.",
+     "historias": "HU-17",
+     "estado": "Cubierta"
+    },
+    "PS-N14": {
+     "texto": "firma de contrato y registro bancario para firmar en plazo y registrar su CLABE (cuenta mancomunada en núcleos).",
+     "historias": "HU-18, HU-19",
+     "estado": "Cubierta"
+    },
+    "PS-N15": {
+     "texto": "control y entrega de planta para controlar las existencias de viveros, asignar planta por predio y emitir el Vale de Salida.",
+     "historias": "HU-39",
+     "estado": "Cubierta — módulo por confirmar"
+    },
+    "PS-N16": {
+     "texto": "verificación de campo para revisar el cumplimiento (planta en el 100% de la superficie y sobrevivencia), registrar el formato y enviarlo con el oficio de pago.",
+     "historias": "HU-21, HU-23",
+     "estado": "Cubierta"
+    },
+    "PS-N17": {
+     "texto": "cálculo y pago de apoyos para calcular el apoyo ($10,000 o $5,000 por hectárea), pagar 70% y 30% y controlar los reintegros.",
+     "historias": "HU-22, HU-32, HU-34",
+     "estado": "Cubierta"
+    },
+    "PS-N18": {
+     "texto": "incumplimientos y reintegros para registrar incumplimientos, suspender o dar de baja, mantener el listado de incumplidos y gestionar el reintegro.",
+     "historias": "HU-25, HU-34, HU-36",
+     "estado": "Cubierta"
+    },
+    "PS-N19": {
+     "texto": "padrón y transparencia para integrar el padrón de beneficiarios, emitir el informe anual y proteger la información clasificada.",
+     "historias": "HU-30, HU-37",
+     "estado": "Cubierta"
+    },
+    "PS-N20": {
+     "texto": "cierre de resultados del ejercicio para consolidar los resultados finales, presentarlos a la instancia normativa para su aprobación y dar por concluidos a los beneficiarios.",
+     "historias": "HU-26",
+     "estado": "Cubierta"
+    }
+   }
+  },
+  "RHF": {
+   "historias": {
+    "HU-01": {
+     "modulo": "Transversal",
+     "marcada": false,
+     "necesidades": []
+    },
+    "HU-02": {
+     "modulo": "M01",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "RHF-N01",
+       "modulos_matriz": [
+        "M01"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-03": {
+     "modulo": "M01",
+     "marcada": false,
+     "necesidades": []
+    },
+    "HU-04": {
+     "modulo": "M02",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "RHF-N02",
+       "modulos_matriz": [
+        "M02"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-05": {
+     "modulo": "M02",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "RHF-N03",
+       "modulos_matriz": [
+        "M02"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-06": {
+     "modulo": "M02",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "RHF-N03",
+       "modulos_matriz": [
+        "M02"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-07": {
+     "modulo": "M02",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "RHF-N05",
+       "modulos_matriz": [
+        "M02",
+        "M03"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-08": {
+     "modulo": "M03",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "RHF-N05",
+       "modulos_matriz": [
+        "M02",
+        "M03"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-09": {
+     "modulo": "M04",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "RHF-N06",
+       "modulos_matriz": [
+        "M04"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-10": {
+     "modulo": "M04",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "RHF-N06",
+       "modulos_matriz": [
+        "M04"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-11": {
+     "modulo": "M06",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "RHF-N07",
+       "modulos_matriz": [
+        "M06"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-12": {
+     "modulo": "M06",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "RHF-N08",
+       "modulos_matriz": [
+        "M06"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-13": {
+     "modulo": "M06",
+     "marcada": false,
+     "necesidades": []
+    },
+    "HU-14": {
+     "modulo": "M06",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "RHF-N09",
+       "modulos_matriz": [
+        "M06",
+        "M10"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-15": {
+     "modulo": "M07",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "RHF-N10",
+       "modulos_matriz": [
+        "M07"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-16": {
+     "modulo": "M01",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "RHF-N11",
+       "modulos_matriz": [
+        "M01"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-17": {
+     "modulo": "M08",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "RHF-N12",
+       "modulos_matriz": [
+        "M08"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-18": {
+     "modulo": "M08",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "RHF-N13",
+       "modulos_matriz": [
+        "M02",
+        "M08"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-19": {
+     "modulo": "M08",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "RHF-N13",
+       "modulos_matriz": [
+        "M02",
+        "M08"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-20": {
+     "modulo": "M09",
+     "marcada": false,
+     "necesidades": []
+    },
+    "HU-21": {
+     "modulo": "M04",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "RHF-N15",
+       "modulos_matriz": [
+        "M04",
+        "M10"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-22": {
+     "modulo": "M10",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "RHF-N16",
+       "modulos_matriz": [
+        "M10"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-23": {
+     "modulo": "M10",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "RHF-N15",
+       "modulos_matriz": [
+        "M04",
+        "M10"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-24": {
+     "modulo": "M10",
+     "marcada": false,
+     "necesidades": []
+    },
+    "HU-25": {
+     "modulo": "M11",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "RHF-N17",
+       "modulos_matriz": [
+        "M11"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-26": {
+     "modulo": "M07",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "RHF-N19",
+       "modulos_matriz": [
+        "M07",
+        "M09"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-28": {
+     "modulo": "M01",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "RHF-N11",
+       "modulos_matriz": [
+        "M01"
+       ],
+       "coincide": true
+      }
+     ]
+    },
+    "HU-35": {
+     "modulo": "M11",
+     "marcada": true,
+     "necesidades": [
+      {
+       "id": "RHF-N17",
+       "modulos_matriz": [
+        "M11"
+       ],
+       "coincide": true
+      }
+     ]
+    }
+   },
+   "necesidades": {
+    "RHF-N01": {
+     "texto": "consulta de conceptos y áreas elegibles para conocer los conceptos de apoyo, las áreas elegibles, los requisitos y su delegación.",
+     "historias": "HU-02",
+     "estado": "Cubierta"
+    },
+    "RHF-N02": {
+     "texto": "llenado de la Solicitud Única (FO-PB-501, A o B por confirmar) y del Registro de Información (FO-PB-502) para registrar sus datos y a su segunda persona beneficiaria.",
+     "historias": "HU-04",
+     "estado": "Cubierta"
+    },
+    "RHF-N03": {
+     "texto": "carga de documentos de identidad, propiedad y representación para adjuntar identificación, CURP, acreditación de propiedad o posesión (PHINA o Carpeta Básica en núcleos) y documentos de representación.",
+     "historias": "HU-05, HU-06",
+     "estado": "Cubierta"
+    },
+    "RHF-N04": {
+     "texto": "carga y revisión del PTRFI para presentar el proyecto técnico (5 años en Modalidad uno), elaborado por su PSF con RFN, y que la delegación lo revise.",
+     "historias": "HU-29",
+     "estado": "Cubierta"
+    },
+    "RHF-N05": {
+     "texto": "recepción de solicitudes y generación de folio para revisar que estén completas, dar acuse con folio y controlar los 5 días hábiles para completar faltantes.",
+     "historias": "HU-07, HU-08",
+     "estado": "Cubierta"
+    },
+    "RHF-N06": {
+     "texto": "diagnóstico técnico y levantamiento de polígonos para agendar la visita, georreferenciar el polígono (mínimo 0.25 ha) y registrar la cobertura arbórea (máx. 49%) y la sobrevivencia.",
+     "historias": "HU-09, HU-10",
+     "estado": "Cubierta"
+    },
+    "RHF-N07": {
+     "texto": "dictamen técnico para revisar el diagnóstico y emitir el dictamen, verificando restricciones (uso de suelo, pago de servicios ambientales, FIPASAHEM).",
+     "historias": "HU-11",
+     "estado": "Cubierta"
+    },
+    "RHF-N08": {
+     "texto": "dictamen jurídico para revisar la documentación legal y consultar incumplidos, conflictos y procedimientos administrativos.",
+     "historias": "HU-12",
+     "estado": "Cubierta"
+    },
+    "RHF-N09": {
+     "texto": "priorización y lista de espera para aplicar los criterios de priorización y asignar según el presupuesto, manteniendo la lista de espera.",
+     "historias": "HU-14",
+     "estado": "Cubierta"
+    },
+    "RHF-N10": {
+     "texto": "aprobación de solicitudes para revisar los dictámenes, aprobar las factibles, autorizar la publicación de listados y aprobar sustituciones.",
+     "historias": "HU-15",
+     "estado": "Cubierta"
+    },
+    "RHF-N11": {
+     "texto": "publicación de resultados para que el solicitante consulte su resultado.",
+     "historias": "HU-16, HU-28",
+     "estado": "Cubierta"
+    },
+    "RHF-N12": {
+     "texto": "formalización de contratos para elaborar el contrato (y su adenda) con la superficie y actividades aprobadas y que la Unidad Jurídica lo revise antes de su firma.",
+     "historias": "HU-17",
+     "estado": "Cubierta"
+    },
+    "RHF-N13": {
+     "texto": "firma de contrato, PTRFI ajustado y registro bancario para firmar el contrato y entregar su PTRFI ajustado y sus datos bancarios dentro de 10 días hábiles.",
+     "historias": "HU-18, HU-19, HU-31",
+     "estado": "Cubierta"
+    },
+    "RHF-N14": {
+     "texto": "control y entrega de planta (Vale de Planta) para asignar planta según cobertura de copa y existencias y emitir el Vale de Planta.",
+     "historias": "HU-39",
+     "estado": "Cubierta — módulo por confirmar"
+    },
+    "RHF-N15": {
+     "texto": "verificación de cumplimiento para revisar actividades y planta establecida, aplicar ajustes (mínimo 70%) y solicitar el pago.",
+     "historias": "HU-21, HU-23",
+     "estado": "Cubierta"
+    },
+    "RHF-N16": {
+     "texto": "pago de ministraciones para calcular el pago por concepto ($30,000, $14,000, $3,500 o $3,000 por ha), pagar 70/30 y controlar los reintegros.",
+     "historias": "HU-22, HU-32, HU-34",
+     "estado": "Cubierta"
+    },
+    "RHF-N17": {
+     "texto": "incumplimientos y reintegros para registrar incumplimientos, suspender o dar de baja, gestionar el reintegro y sustituir beneficiarios.",
+     "historias": "HU-25, HU-34, HU-35",
+     "estado": "Cubierta"
+    },
+    "RHF-N18": {
+     "texto": "padrón, informes, auditoría y quejas para integrar el padrón y el informe anual, permitir auditorías y recibir quejas.",
+     "historias": "HU-30, HU-37",
+     "estado": "Cubierta"
+    },
+    "RHF-N19": {
+     "texto": "cierre de resultados del ejercicio para consolidar los resultados finales, presentarlos a la instancia normativa para su aprobación y dar por concluidos a los beneficiarios.",
+     "historias": "HU-26",
+     "estado": "Cubierta"
+    }
+   }
+  }
+ }
+}
