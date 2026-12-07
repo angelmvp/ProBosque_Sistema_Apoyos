@@ -293,7 +293,7 @@ def test_hu23_ca2_sin_contrato_firmado_responde_409(como, pdf_valido):
 
 
 def test_hu24_ca1_el_pago_se_registra_con_cheque_y_monto_exacto(como, pdf_valido):
-    """HU-24-CA-1. Finanzas registra fecha, monto, medio y referencia; en la entrega 1 el medio es cheque."""
+    """HU-24-CA-1. Finanzas registra fecha, monto, medio y referencia (cheque o depósito)."""
     _, solicitud_id, _ = hasta_contratada(como, pdf_valido, PS, 5)
     apoyo = calcular_apoyo(como, solicitud_id)
     sp = como("direccion.restauracion").post(
@@ -301,7 +301,8 @@ def test_hu24_ca1_el_pago_se_registra_con_cheque_y_monto_exacto(como, pdf_valido
     finanzas = como("finanzas")
     base = {"fecha": fecha_hoy().isoformat(), "monto": sp["monto"], "medio": "cheque", "referencia": "CH-9"}
     ruta = f"/api/pagos/solicitudes/{sp['id']}/pagar"
-    assert finanzas.post(ruta, json={**base, "medio": "deposito"}).status_code == 422
+    assert finanzas.post(ruta, json={**base, "medio": "efectivo"}).status_code == 422
+    assert finanzas.post(ruta, json={**base, "medio": "deposito"}).status_code == 409  # sin CLABE (HU-19)
     assert finanzas.post(ruta, json={**base, "monto": "1.00"}).status_code == 422
     assert finanzas.post(ruta, json={**base, "referencia": ""}).status_code == 422
     assert finanzas.post(ruta, json={**base, "fecha": (fecha_hoy() + timedelta(days=1)).isoformat()}).status_code == 422

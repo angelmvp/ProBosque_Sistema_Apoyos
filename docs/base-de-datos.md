@@ -88,3 +88,9 @@ solicitudes 1─1 expedientes 1─* expediente_documentos *─1 archivos
 - `informes_finales(solicitud_id único, archivo_id, evidencias JSON, extemporaneo)` y `verificaciones_cumplimiento(solicitud_id, porcentaje_cumplimiento, minimo_requerido, cumple, minuta_archivo_id, pago_solicitado_en)`.
 - `solicitudes_pago(ministracion_id único, solicitud_id, estado solicitada|pagada|vencida, fecha_limite_pago, oficio_archivo_id)`, `pagos(solicitud_pago_id único, fecha, monto, medio, referencia, con_retraso)` y `cierres_convocatoria(publicacion_id único, resumen JSON, archivo_id)`.
 - Estados nuevos de `solicitudes.estado`: `contratada`, `baja`, `verificada`, `posible_incumplimiento`, `pagada`, `concluida` y `suspendida` (este último lo usa la entrega 2). Dinero en `Numeric(14,2)` con `Decimal`. `cuentas_bancarias`, incidencias y sustituciones llegan con la entrega 2.
+
+## HU-19, HU-25 y HU-35 (migración 0011)
+- `cuentas_bancarias(solicitud_id único, titular, banco, clabe, caratula_archivo_id, registrada_en, actualizada_en)`: la API solo la devuelve enmascarada.
+- `incidencias(solicitud_id, causa, fecha_deteccion, descripcion, accion suspension|baja, estado vigente|levantada|superada, estado_previo, evidencias JSON, registrada_por_id, motivo_levantamiento, levantada_en)`.
+- `sustituciones(baja_solicitud_id único, sustituta_solicitud_id único, monto_liberado, monto_aprobado, motivo, omitidas JSON, aplicada_por_id, aplicada_en)`: el acta del comité no se edita, el contrato de la sustituta toma de aquí su monto.
+- `ministraciones.estado` y `solicitudes_pago.estado` ganan el valor `cancelada` (baja por HU-25).

@@ -62,7 +62,8 @@ function Contenido() {
         <form className="formulario" onSubmit={subirFirmado}><label>Contrato firmado (PDF)<input name="archivo" type="file" accept="application/pdf" /></label>
           <button className="s2-boton primario" type="submit">Enviar contrato firmado</button></form></>}
       {c.estado === "firma_cargada" && <p className="nota">Tu contrato firmado está en validación por la Delegación.</p>}
-      {c.estado === "firmado" && <p className="nota">Contrato firmado y validado. Vigencia hasta {fechaCorta(c.fecha_fin)}.</p>}
+      {c.estado === "firmado" && <p className="nota">Contrato firmado y validado. Vigencia hasta {fechaCorta(c.fecha_fin)}.
+        {" "}<Link href={`/solicitudes/${id}/datos-bancarios`}>Registrar mis datos bancarios (CLABE)</Link></p>}
       {c.estado === "vencido" && <p className="s2-mensaje error">Venció el plazo de firma y la solicitud causó baja.</p>}
     </section>
     {c.programa_clave === "capturando_carbono" && c.estado === "firmado" && <section className="tarjeta"><h2>Informe final (FO-PB-509-A)</h2>

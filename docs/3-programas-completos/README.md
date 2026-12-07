@@ -1,6 +1,6 @@
-# 3 programas completos · entrega 1
+# 3 programas completos · entregas 1 y 2
 
-Ciclo de vida completo de CC, PS y RHF (de la aprobación del comité a `concluida`), con pago por cheque. Plan: [plan-flujos-completos-3.md](../plan-flujos-completos-3.md).
+Ciclo de vida completo de CC, PS y RHF (de la aprobación del comité a `concluida`). Entrega 1: camino feliz con pago por cheque. Entrega 2: caminos alternos (CLABE y pago por depósito, incumplimientos y bajas, sustitución con la lista de espera y consulta del resultado). Plan: [plan-flujos-completos-3.md](../plan-flujos-completos-3.md).
 
 | HU | Tema | Documento |
 |---|---|---|
@@ -11,8 +11,14 @@ Ciclo de vida completo de CC, PS y RHF (de la aprobación del comité a `conclui
 | 22 | Apoyos y ministraciones | [hu-22](hu-22.md) |
 | 23 | Solicitud de pago | [hu-23](hu-23.md) |
 | 24 | Pago de la ministración | [hu-24](hu-24.md) |
+| 19 | Datos bancarios (CLABE) · entrega 2 | [hu-19](hu-19.md) |
+| 25 | Incumplimientos, suspensiones y bajas · entrega 2 | [hu-25](hu-25.md) |
+| 28 | Consultar mi resultado · entrega 2 | [hu-28](hu-28.md) |
+| 35 | Sustitución con la lista de espera · entrega 2 | [hu-35](hu-35.md) |
 | 26 | Cierre del ejercicio | [hu-26](hu-26.md) |
 
-Pruebas: `backend/pruebas/test_ciclo_de_vida.py` (punta a punta por programa: CC con 5 ha o menos, CC con más de 5 ha, PS y RHF; más una prueba por criterio de aceptación). Migraciones `0009` y `0010`. Pendiente para la entrega 2: HU-19, 25, 28 y 35.
+Pruebas: `backend/pruebas/test_ciclo_de_vida.py` (punta a punta por programa: CC con 5 ha o menos, CC con más de 5 ha, PS y RHF; más una prueba por criterio de aceptación). `backend/pruebas/test_entrega2.py` (una prueba por criterio de aceptación de HU-19, 25, 28 y 35). Migraciones `0009` y `0010` (entrega 1) y `0011` (entrega 2).
 
-Pendiente: comparar las pantallas contra los mockups `HU17` a `HU26` (se exportaron como HTML en `mockupsIMG/Mockups_HTML/desarrollado/`, fuera de git) y el recorrido manual en el portal.
+Las pantallas de la **entrega 2** (HU-19, 25, 28 y 35) se hicieron abriendo antes sus mockups; las diferencias están en `decisiones.md`.
+
+Pendiente: comparar las pantallas de la entrega 1 contra los mockups `HU17` a `HU26` (se exportaron como HTML en `mockupsIMG/Mockups_HTML/desarrollado/`, fuera de git) y el recorrido manual en el portal.

@@ -77,3 +77,25 @@
 - **HU-26:** las solicitudes que se quedan en `aprobada`, `contratada` o `verificada` al cerrar no pasan a `concluida` y se cuentan como «sin concluir». Los reintegros pendientes solo se cuentan (HU-34 queda fuera).
 - Una verificación por debajo del mínimo deja `posible_incumplimiento`; sin HU-25 (entrega 2) bloquea el cierre. El escenario de demostración no deja casos así.
 - `scripts/generar_matriz_roles.py` no traía la descripción de `unidad_juridica` ni de `finanzas` y fallaba; se agregaron.
+
+## HU-19, HU-25, HU-28 y HU-35 (3 programas completos, entrega 2, 2026-12-07)
+
+Las pantallas se hicieron abriendo antes sus mockups (`HU19`, `HU25`, `HU28` y `HU35`). Todo lo que sigue es una **diferencia por confirmar** con el equipo.
+
+**Diferencias contra los mockups**
+- **HU-19:** el mockup no trae cobeneficiario y el plan lo tenía opcional: no se construyó. La carátula bancaria es **opcional** (el mockup la muestra sin decir si es obligatoria). La regla «el titular debe coincidir con el beneficiario del convenio» sigue por confirmar, como dice el mockup: no se valida.
+- **HU-25:** el mockup ofrece tres acciones (Suspensión del pago, Requerimiento al beneficiario y Reintegro). Se construyeron **Suspensión del pago y Baja**, que son las del plan. El **reintegro** es HU-34 (fuera de esta rama) y el **requerimiento** no tiene plazos definidos: el propio mockup dice que acciones y plazos están por confirmar con jurídico. El catálogo de causas es el del plan (el mockup dice «catálogo por confirmar»).
+- **HU-25, evidencia:** el mockup no tiene campo de archivo, pero el CA-2 del backlog la exige: se agregó «Evidencia» a la tarjeta de la causa.
+- **HU-25, rol:** el mockup dice «Técnico verificador / Jurídico». Registra la **Unidad Jurídica** (como en el plan); la Delegación hace la verificación (HU-21) y de ahí nace el caso. La bandeja también la ven `direccion_general` y `direccion_restauracion`.
+- **HU-28:** el mockup solo muestra folio, estado y siguiente paso. Se agregaron hitos, y después de publicar, resultado con motivo, puntaje con desglose, contrato, pagos y cierre, porque así lo piden el plan y el CA-1. El texto de error es el del plan («No se encontró una solicitud con ese folio.»), distinto del de la maqueta. «Datos personales visibles al consultar» sigue por confirmar: solo ve lo suyo.
+- **HU-35:** el plan decía que se toma la primera candidata automáticamente; el mockup tiene un botón «Elegir» por candidata. Se hicieron las dos cosas: la primera que cabe viene preseleccionada y se puede elegir **otra que quepa, con motivo** (como en el comité). El mockup dice «Dirección de programa»: aplican `direccion_general` y `direccion_restauracion` (el plan solo decía `direccion_general`).
+
+**Decisiones de diseño**
+- **La sustitución no edita el acta ni los resultados publicados** (HU-16-CA-5). El plan hablaba de «un acuerdo nuevo»; en lugar de eso se guarda en `sustituciones` y el contrato de la sustituta toma de ahí su monto. La sustituta sigue figurando en lista de espera en lo publicado y HU-28 muestra la sustitución.
+- **Presupuesto libre** de la sustitución = presupuesto de la convocatoria menos lo comprometido por las solicitudes vivas. Si la primera de la lista no cabe se sigue con la siguiente y queda como omitida.
+- **Baja con pagos hechos:** el recurso liberado es lo aprobado menos lo ya pagado; lo pagado queda como reintegro pendiente (HU-34).
+- **Levantar una suspensión** devuelve la solicitud a donde estaba; si venía de `posible_incumplimiento`, a `contratada` para verificarla de nuevo. El plan decía siempre `contratada`; así no se pierde una verificación favorable.
+- **Pago detenido:** con la solicitud `suspendida`, `posible_incumplimiento` o en `baja`, no se solicita ni se registra pago (409), tampoco el ya solicitado.
+- Una baja por HU-25 agrega a la persona a `personas_incumplidas` (CURP o RFC): el siguiente dictamen jurídico la detecta (HU-12) y HU-36 lo mantendrá.
+- **Módulos nuevos:** M13 Incumplimientos y bajas, M14 Sustitución de beneficiarios (los números siguen a M12 Cierre; por confirmar con el equipo).
+- Antes de publicar los resultados, HU-28 muestra «En evaluación del comité» para `aprobada`, `lista_espera` y `no_aprobada`, para no adelantar lo que se publica en HU-16.

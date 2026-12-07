@@ -8,7 +8,9 @@ from app.servicios.bitacora.modelos import Bitacora  # noqa: F401
 from app.servicios.catalogo.modelos import Municipio, Programa, Region  # noqa: F401
 from app.servicios.expedientes.modelos import Expediente, ExpedienteDocumento  # noqa: F401
 from app.servicios.cierre.modelos import CierreConvocatoria  # noqa: F401
-from app.servicios.contratos.modelos import Contrato  # noqa: F401
+from app.servicios.contratos.modelos import Contrato, CuentaBancaria  # noqa: F401
+from app.servicios.incidencias.modelos import Incidencia  # noqa: F401
+from app.servicios.sustituciones.modelos import Sustitucion  # noqa: F401
 from app.servicios.cumplimiento.modelos import InformeFinal, VerificacionCumplimiento  # noqa: F401
 from app.servicios.pagos.modelos import Pago, SolicitudPago  # noqa: F401
 from app.servicios.comite.modelos import (  # noqa: F401

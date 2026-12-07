@@ -1,5 +1,5 @@
 """HU-17 y HU-18: contrato (Dirección), revisión (Unidad Jurídica) y firma (persona beneficiaria y Delegación)."""
-from fastapi import APIRouter, Depends, File, UploadFile
+from fastapi import APIRouter, Depends, File, Form, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
@@ -10,11 +10,11 @@ from app.servicios.archivos.almacenamiento import ruta_de_archivo
 from app.servicios.archivos.modelos import Archivo
 from app.servicios.autenticacion.dependencias import requiere_permiso
 from app.servicios.autenticacion.modelos import Usuario
-from app.servicios.contratos import servicio
+from app.servicios.contratos import clabe, servicio
 from app.servicios.solicitudes import servicio as solicitudes
 from app.servicios.solicitudes.resumen import exigir_region
 
-router = APIRouter(prefix="/api/contratos", tags=["HU-17 y HU-18 Contratos y firma"])
+router = APIRouter(prefix="/api/contratos", tags=["HU-17, HU-18 y HU-19 Contratos, firma y datos bancarios"])
 VER = "contratos.ver"
 ELABORAR = "contratos.elaborar"
 REVISAR = "contratos.revisar"
@@ -73,6 +73,23 @@ def mio_archivo(solicitud_id: int, descargar: bool = False, usuario: Usuario = D
     if contrato is None or contrato.estado in ("borrador", "en_revision", "observado"):
         raise NoEncontrado("Todavía no hay un contrato liberado para esta solicitud.")
     return _pdf(sesion, contrato.archivo_id, descargar, "El contrato no tiene PDF.")
+
+
+@router.get("/mio/{solicitud_id}/datos-bancarios", summary="Mis datos bancarios (CLABE enmascarada)")
+def mis_datos_bancarios(solicitud_id: int, usuario: Usuario = Depends(requiere_permiso(PROPIAS)),
+                        sesion: Session = Depends(obtener_sesion)):
+    return clabe.propia(sesion, solicitud_id, usuario)
+
+
+@router.put("/mio/{solicitud_id}/datos-bancarios",
+            summary="La persona beneficiaria registra o corrige su CLABE (con el contrato firmado)")
+def guardar_datos_bancarios(solicitud_id: int, titular: str = Form(""), banco: str = Form(""), clabe_interbancaria: str = Form("", alias="clabe"),
+                            caratula: UploadFile | None = File(default=None),
+                            usuario: Usuario = Depends(requiere_permiso(PROPIAS)),
+                            sesion: Session = Depends(obtener_sesion)):
+    archivo = (caratula.filename or "caratula", caratula.file.read()) if caratula is not None and caratula.filename else None
+    clabe.guardar(sesion, solicitud_id, usuario, titular, banco, clabe_interbancaria, archivo)
+    return clabe.propia(sesion, solicitud_id, usuario)
 
 
 @router.get("/{contrato_id}", summary="Detalle de un contrato")

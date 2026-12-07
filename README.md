@@ -101,5 +101,6 @@ docker-compose.yml
 - **Windows: error `exec ./entrada.sh: no such file`:** el archivo quedó con saltos de línea CRLF. El repo trae `.gitattributes` para evitarlo; si ya clonaste, ejecuta `git rm --cached -r . && git reset --hard`.
 - **Cambié algo y no se ve:** backend y frontend recargan solos; si cambiaste dependencias usa `docker compose up --build`.
 
-### Ciclo de vida completo (3 programas completos, entrega 1)
+### Ciclo de vida completo (3 programas completos, entregas 1 y 2)
 Contratos (`contratos.*`), apoyos (`apoyos.*`), pagos (`pagos.*`), verificación (`cumplimiento.verificar`) y cierre (`cierre.ejecutar`) se asignan así: Dirección General y Restauración elaboran contratos y solicitan pagos; Jurídica revisa contratos; la Delegación valida la firma y verifica; Finanzas calcula y paga; solo la Dirección General cierra. Detalle en `docs/3-programas-completos/` y en la matriz de roles.
+Entrega 2: `incidencias.*` (solo `unidad_juridica` registra suspensiones y bajas con evidencia; la Dirección las consulta), `sustituciones.*` (las dos Direcciones sustituyen una baja con la lista de espera) y, para la persona solicitante, la CLABE (HU-19) y la consulta del resultado por folio en `/mi-resultado` (HU-28).

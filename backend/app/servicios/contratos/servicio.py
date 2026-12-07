@@ -2,7 +2,7 @@
 
 Flujo: borrador → en_revision → (observado ↔ en_revision) → liberado → firma_cargada → firmado.
 Si se agota el plazo de firma (10 días hábiles desde la liberación) el contrato pasa a `vencido` y la
-solicitud a `baja`; la sustitución con la lista de espera es HU-35 (segunda entrega).
+solicitud a `baja`; la sustitución con la lista de espera es HU-35.
 """
 from datetime import date, datetime
 
@@ -24,6 +24,7 @@ from app.servicios.seguimiento.plazos import dias_habiles_restantes, inhabiles, 
 from app.servicios.solicitudes import servicio as solicitudes
 from app.servicios.solicitudes.modelos import Solicitud
 from app.servicios.solicitudes.pdf import construir_pdf
+from app.servicios.sustituciones.modelos import Sustitucion
 from app.servicios.solicitudes.resumen import (
     dinero, exigir_region, folio_de, nombre_de, obtener_solicitud, sumar_meses,
 )
@@ -71,11 +72,17 @@ def crear(sesion: Session, solicitud_id: int, usuario: Usuario, actividades: str
         raise Conflicto("Solo se elabora contrato para una solicitud aprobada por el comité.")
     if de_solicitud(sesion, solicitud_id) is not None:
         raise Conflicto("La solicitud ya tiene contrato.")
+    # La sustituta (HU-35) sigue en `lista_espera` dentro del acta, que no se edita: su monto viene de la sustitución.
+    sustitucion = sesion.scalar(select(Sustitucion).where(Sustitucion.sustituta_solicitud_id == solicitud_id))
     acuerdo = acuerdo_aprobado(sesion, solicitud_id)
-    if acuerdo is None or acuerdo.monto_aprobado is None:
+    if sustitucion is not None:
+        monto = sustitucion.monto_aprobado
+    elif acuerdo is not None and acuerdo.monto_aprobado is not None:
+        monto = acuerdo.monto_aprobado
+    else:
         raise Conflicto("La solicitud no tiene un acuerdo de aprobación con monto.")
     superficie = calculo.superficie_apoyable(sesion, solicitud)
-    contrato = Contrato(solicitud_id=solicitud_id, superficie_ha=superficie, monto_total=acuerdo.monto_aprobado,
+    contrato = Contrato(solicitud_id=solicitud_id, superficie_ha=superficie, monto_total=monto,
                         actividades=(actividades or "").strip(), elaborado_por_id=usuario.id)
     sesion.add(contrato)
     sesion.flush()

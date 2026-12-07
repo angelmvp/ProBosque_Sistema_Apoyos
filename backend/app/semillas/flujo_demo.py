@@ -21,7 +21,9 @@ Qué deja (todo ficticio):
   técnica).
 - Restauración Hidrológico-Forestal: seis con acta emitida; las tres aprobadas recorren todo el ciclo (contrato,
   firma, apoyo, pagos con cheque, verificación) y la convocatoria se **cierra**: quedan **concluida**.
-- No se deja ningún caso en `posible_incumplimiento` (sin HU-25 no se podría resolver).
+- La solicitud de Capturando Carbono `contratada` ya tiene su CLABE registrada (HU-19). La baja con evidencia (HU-25)
+  y la sustitución con la lista de espera (HU-35) se muestran en vivo con ella y con la persona en lista de espera.
+- No se deja ningún caso en `posible_incumplimiento`: se resuelve en vivo (HU-25) o no se cierra la convocatoria.
 - La lista de espera por presupuesto solo sale en Capturando Carbono: PS y RHF tienen un tope de hectáreas que
   limita el monto.
 """
@@ -274,6 +276,14 @@ class Escenario:
         self.como("finanzas").post(f"/api/pagos/solicitudes/{pago['id']}/pagar", json={
             "fecha": fecha_hoy().isoformat(), "monto": pago["monto"], "medio": "cheque", "referencia": referencia})
 
+    def clabe(self, solicitud_id: int) -> None:
+        """HU-19: la persona beneficiaria registra su CLABE (datos ficticios; dígito verificador calculado)."""
+        from app.servicios.contratos.clabe import digito_verificador
+        base = "01218000011835971"
+        self.como(self.duenos[solicitud_id]).put(f"/api/contratos/mio/{solicitud_id}/datos-bancarios", data={
+            "titular": "Titular ficticio de demostración", "banco": "Banco ficticio",
+            "clabe": base + str(digito_verificador(base))})
+
     def verificada(self, solicitud_id: int, programa: str) -> list[dict]:
         """Contratada → apoyo → 1.ª ministración (si hay) → informe (CC) → verificación. Devuelve las ministraciones."""
         self.contratada(solicitud_id)
@@ -310,7 +320,8 @@ class Escenario:
         print(f"    solicitud {verificada}: verificada, pago final por solicitar")
         self.contratada(contratada)
         self.apoyo(contratada)
-        print(f"    solicitud {contratada}: contratada, apoyo calculado")
+        self.clabe(contratada)
+        print(f"    solicitud {contratada}: contratada, apoyo calculado y CLABE registrada")
 
     def plantaciones(self) -> None:
         print("Plantaciones Sustentables: acta emitida, sin publicar, y solicitudes en etapas anteriores")

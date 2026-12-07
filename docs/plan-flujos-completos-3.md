@@ -160,7 +160,7 @@ Se construye siguiendo los estados, y la prueba de punta a punta crece con cada 
 
 Si falta tiempo, se recorta en este orden: el PDF de cierre (queda la pantalla), el PDF de la minuta (queda el registro) y el oficio PDF de la solicitud de pago. **Nunca** la prueba de punta a punta ni los CA-1 y CA-2 del backlog. El PDF del contrato **no** se recorta: la beneficiaria lo descarga para firmarlo.
 
-**Referencia de pantallas:** al construir cualquier pantalla de este plan, la referencia son los mockups del equipo (`mockupsIMG/Mockups_HTML/HUxx*.dc.html`), no la tabla de rutas por sí sola. La entrega 1 se hizo sin compararlos y esa comparación está pendiente (ver `estado-del-repo.md`). En la entrega 2 y en lo que siga, se abren los mockups antes de escribir la pantalla.
+**Referencia de pantallas:** al construir cualquier pantalla de este plan, la referencia son los mockups del equipo (`mockupsIMG/Mockups_HTML/HUxx*.dc.html`), no la tabla de rutas por sí sola. La entrega 1 se hizo sin compararlos y esa comparación está pendiente (ver `estado-del-repo.md`). La entrega 2 se hizo abriendo los mockups antes de cada pantalla.
 
 ## 6. Pruebas
 
@@ -203,6 +203,6 @@ El escenario de demostración (`app/semillas/flujo_demo.py`) crece por tramos, r
 - `docker compose exec backend pytest -q` sin fallas nuevas (solo las ya conocidas en `estado-del-repo.md`); `npm run tipos` y `next build` sin errores.
 - Un guion de demostración (`docs/guion-demo-3-programas.md`) que lleve una solicitud de cada programa de la convocatoria a `concluida`, más masa forestal.
 
-**Entrega 2:** el camino de baja y sustitución, el pago por depósito con CLABE y la consulta del resultado, con sus pruebas.
+**Entrega 2** (construida el 2026-12-07): el camino de baja y sustitución, el pago por depósito con CLABE y la consulta del resultado, con sus pruebas (`test_entrega2.py`). Las diferencias frente a los mockups y frente a este plan están en `decisiones.md`: la sustitución no edita el acta (se guarda en `sustituciones`), las acciones de HU-25 son suspensión y baja, y HU-35 permite elegir otra candidata con motivo.
 
 **Documentación** (en las dos entregas): `docs/3-programas-completos/hu-17.md` a `hu-26.md`, `hu-28.md` y `hu-35.md`; `api.md`, `base-de-datos.md`, `decisiones.md` (con la nota de HU-24 y las constantes "por confirmar"); la matriz de roles; el `README.md`; el `estado-del-repo.md`, y la sección de `pruebas-manuales.md` para estas historias.

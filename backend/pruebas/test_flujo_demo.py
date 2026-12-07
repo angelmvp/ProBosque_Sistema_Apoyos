@@ -39,6 +39,7 @@ def test_el_escenario_de_demostracion_deja_solicitudes_en_cada_etapa():
     assert _filas("SELECT count(*) FROM actas_comite WHERE estado = 'emitida'")[0][0] == 3
     assert _filas("SELECT count(*) FROM cierres_convocatoria")[0][0] == 1  # solo RHF se cierra
     assert _filas("SELECT count(*) FROM contratos WHERE estado = 'firmado'")[0][0] == 7
+    assert _filas("SELECT count(*) FROM cuentas_bancarias")[0][0] == 1  # HU-19: la CC contratada
     # Con solicitudes ya cargadas no se vuelve a ejecutar ni duplica nada.
     assert ejecutar() == 1
     assert _filas("SELECT count(*) FROM solicitudes")[0][0] == 24

@@ -1,6 +1,7 @@
 """HU-23 y HU-24: solicitud de pago por ministración (Dirección) y registro del pago (Finanzas).
 
-Entrega 1: el único medio es `cheque`. El depósito exige la CLABE (HU-19) y llega en la segunda entrega.
+Medios: `cheque` o `deposito`. El depósito exige la CLABE registrada por la persona beneficiaria (HU-19); sin ella
+responde 409. Con la solicitud suspendida, en posible incumplimiento o en baja el pago queda detenido (HU-25).
 Nota (por confirmar con el área): en el backlog HU-24 es de la Fiduciaria del FIPASAHEM (SAH); aquí lo registra
 Finanzas para poder cerrar el ciclo de CC, PS y RHF.
 """
@@ -17,6 +18,7 @@ from app.servicios.archivos.almacenamiento import guardar_pdf
 from app.servicios.autenticacion.modelos import Usuario
 from app.servicios.bitacora.servicio import registrar
 from app.servicios.cierre.guardia import exigir_abierta
+from app.servicios.contratos import clabe as cuentas
 from app.servicios.contratos.modelos import Contrato
 from app.servicios.cumplimiento.modelos import VerificacionCumplimiento
 from app.servicios.pagos.modelos import Pago, SolicitudPago
@@ -27,7 +29,8 @@ from app.servicios.solicitudes.pdf import construir_pdf
 from app.servicios.solicitudes.resumen import dinero, folio_de, nombre_de, notificar_rol, obtener_solicitud
 
 PLAZO_PAGO_DIAS_HABILES = 5
-MEDIOS_ENTREGA_1 = ("cheque",)
+MEDIOS = ("cheque", "deposito")
+ESTADOS_QUE_DETIENEN_EL_PAGO = ("suspendida", "posible_incumplimiento", "baja")
 # Documentos del expediente que respaldan toda solicitud de pago (más la minuta en la última ministración).
 SOPORTE = (("contrato_firmado", "Contrato firmado"), ("identificacion", "Identificación"),
            ("dictamen_tecnico", "Dictamen técnico"), ("dictamen_juridico", "Dictamen jurídico"))
@@ -52,6 +55,8 @@ def _faltantes_de_soporte(sesion: Session, solicitud: Solicitud, ministracion: M
 def solicitar(sesion: Session, ministracion_id: int, usuario: Usuario, hoy: date | None = None) -> SolicitudPago:
     ministracion, calculo, solicitud = _ministracion(sesion, ministracion_id)
     exigir_abierta(sesion, solicitud)
+    if solicitud.estado in ESTADOS_QUE_DETIENEN_EL_PAGO:
+        raise Conflicto(f"El pago está detenido: la solicitud está «{solicitud.estado.replace('_', ' ')}».")
     if sesion.scalar(select(SolicitudPago.id).where(SolicitudPago.ministracion_id == ministracion.id)):
         raise Conflicto("Esta ministración ya tiene solicitud de pago.")
     contrato = sesion.scalar(select(Contrato).where(Contrato.solicitud_id == solicitud.id))
@@ -120,12 +125,15 @@ def pagar(sesion: Session, solicitud_pago_id: int, usuario: Usuario, datos: dict
     ministracion, calculo, solicitud = _ministracion(sesion, solicitud_pago.ministracion_id)
     exigir_abierta(sesion, solicitud)
     if solicitud_pago.estado not in ("solicitada", "vencida"):
-        raise Conflicto("Esta solicitud de pago ya fue pagada.")
+        raise Conflicto("Esta solicitud de pago ya fue pagada o fue cancelada.")
+    if solicitud.estado in ESTADOS_QUE_DETIENEN_EL_PAGO:
+        raise Conflicto(f"El pago está detenido: la solicitud está «{solicitud.estado.replace('_', ' ')}».")
     errores = []
     medio = (datos.get("medio") or "").strip()
-    if medio not in MEDIOS_ENTREGA_1:
-        errores.append({"campo": "medio", "mensaje": "El medio de pago debe ser «cheque» (el depósito con CLABE "
-                                                     "se habilita en la segunda entrega)."})
+    if medio not in MEDIOS:
+        errores.append({"campo": "medio", "mensaje": "El medio de pago debe ser «cheque» o «deposito»."})
+    elif medio == "deposito" and cuentas.de_solicitud(sesion, solicitud.id) is None:
+        raise Conflicto("No se puede pagar por depósito: la persona beneficiaria no ha registrado su CLABE.")
     fecha = datos.get("fecha")
     if fecha is None:
         errores.append({"campo": "fecha", "mensaje": "Captura la fecha del pago."})
@@ -139,7 +147,7 @@ def pagar(sesion: Session, solicitud_pago_id: int, usuario: Usuario, datos: dict
         errores.append({"campo": "monto", "mensaje": f"El monto debe ser igual al de la ministración "
                                                      f"(${ministracion.monto:,.2f})."})
     if not (datos.get("referencia") or "").strip():
-        errores.append({"campo": "referencia", "mensaje": "Captura la referencia (número de cheque)."})
+        errores.append({"campo": "referencia", "mensaje": "Captura la referencia (número de cheque o clave de rastreo)."})
     if errores:
         raise DatosInvalidos("El pago no es válido.", errores)
     retraso = solicitud_pago.estado == "vencida" or hoy > solicitud_pago.fecha_limite_pago
@@ -174,6 +182,8 @@ def _fila_solicitud_pago(sesion: Session, sp: SolicitudPago) -> dict:
             "monto": dinero(ministracion.monto), "condicion": ministracion.condicion, "estado": sp.estado,
             "solicitada_en": sp.solicitada_en, "fecha_limite_pago": sp.fecha_limite_pago,
             "tiene_oficio": bool(sp.oficio_archivo_id), "soporte": sp.soporte,
+            "cuenta": cuentas.a_dict(cuentas.de_solicitud(sesion, solicitud.id)),
+            "estado_solicitud": solicitud.estado,
             "pago": None if pago is None else {"fecha": pago.fecha, "monto": dinero(pago.monto),
                                                "medio": pago.medio, "referencia": pago.referencia,
                                                "con_retraso": pago.con_retraso}}

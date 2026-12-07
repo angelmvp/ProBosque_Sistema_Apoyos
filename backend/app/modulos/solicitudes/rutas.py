@@ -17,6 +17,7 @@ from app.servicios.archivos.almacenamiento import ruta_de_archivo
 from app.servicios.archivos.modelos import Archivo
 from app.servicios.solicitudes.modelos import Acuse, Recepcion
 from app.servicios.catalogo import servicio as catalogo
+from app.servicios.consulta import servicio as consulta
 from app.servicios.seguimiento import requerimientos
 from app.servicios.solicitudes import servicio
 
@@ -109,6 +110,12 @@ def conceptos(programa: str, anio: int | None = None, usuario: Usuario = Depends
         select(ConceptoSuperficie).where(ConceptoSuperficie.programa_clave == programa)
         .order_by(ConceptoSuperficie.orden)
     )]
+
+
+@router.get("/resultado", summary="HU-28: resultado de mi solicitud, consultado por folio")
+def resultado(folio: str = "", usuario: Usuario = Depends(requiere_permiso(PERMISO)),
+              sesion: Session = Depends(obtener_sesion)):
+    return consulta.consultar(sesion, usuario, folio)
 
 
 @router.post("", response_model=SolicitudSalida, status_code=201)

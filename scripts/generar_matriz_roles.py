@@ -21,7 +21,7 @@ DESCRIPCIONES_ROLES = {
     "coordinador_tecnico": "Programa visitas de campo y asigna a la persona técnica (HU-09).",
     "tecnico_campo": "Registra el diagnóstico de las visitas y captura el polígono del predio (HU-09, HU-10).",
     "tecnico_dictaminador": "Emite el dictamen técnico de elegibilidad (HU-11).",
-    "unidad_juridica": "Emite el dictamen jurídico (HU-12) y revisa los contratos (HU-17).",
+    "unidad_juridica": "Emite el dictamen jurídico (HU-12), revisa los contratos (HU-17) y registra incumplimientos, suspensiones y bajas (HU-25).",
     "finanzas": "Calcula el apoyo y las ministraciones (HU-22) y registra los pagos (HU-24).",
 }
 

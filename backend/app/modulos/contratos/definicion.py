@@ -4,7 +4,7 @@ from app.nucleo.modulos import BloqueInicio, DefinicionModulo, OpcionMenu, Permi
 DEFINICION = DefinicionModulo(
     clave="contratos",
     nombre="M08 Contratos y firma",
-    historias=("HU-17", "HU-18"),
+    historias=("HU-17", "HU-18", "HU-19"),
     routers=(router,),
     permisos=(PermisoDef(VER, "Consultar la bandeja de contratos"),
               PermisoDef(ELABORAR, "Elaborar el contrato de una solicitud aprobada y enviarlo a revisión"),

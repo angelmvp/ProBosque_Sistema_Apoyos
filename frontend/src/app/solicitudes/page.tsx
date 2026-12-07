@@ -51,6 +51,7 @@ function Contenido() {
                 </Link>
                 {solicitud.estado === "borrador" &&
                   <button className="s2-enlace" type="button" onClick={() => void descartar(solicitud)}>Descartar borrador</button>}
+                {solicitud.folio && <Link href={`/mi-resultado?folio=${encodeURIComponent(solicitud.folio)}`}>Mi resultado</Link>}
                 {solicitud.acuse_envio_disponible &&
                   <a href={`/api/solicitudes/${solicitud.id}/acuse-envio?descargar=true`}>Acuse de envío</a>}
                 {solicitud.acuse_disponible &&

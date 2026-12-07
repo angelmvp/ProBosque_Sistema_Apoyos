@@ -9,17 +9,17 @@ from app.nucleo import base_datos
 from app.servicios.bitacora.modelos import Bitacora
 
 MENU_ESPERADO = {
-    "solicitante": {"inicio", "mis_solicitudes"},
+    "solicitante": {"inicio", "mis_solicitudes", "mi_resultado"},
     "delegacion.toluca": {"inicio", "expedientes", "recepcion", "plazos", "visitas", "poligonos", "contratos",
                           "verificaciones"},
     "direccion.general": {"inicio", "publicaciones", "expedientes_todos", "juridico", "priorizacion", "comite", "resultados",
-                          "contratos", "pagos", "cierre"},
+                          "contratos", "pagos", "cierre", "incidencias", "sustituciones"},
     "direccion.restauracion": {"inicio", "dictamenes", "expedientes_todos", "juridico", "priorizacion", "resultados",
-                               "contratos", "pagos"},
+                               "contratos", "pagos", "incidencias", "sustituciones"},
     "coordinador.tecnico": {"inicio", "visitas", "expedientes_todos"},
     "tecnico.campo": {"inicio", "visitas", "poligonos", "expedientes_todos"},
     "tecnico.dictaminador": {"inicio", "dictamenes", "visitas", "poligonos", "expedientes_todos"},
-    "unidad.juridica": {"inicio", "juridico", "priorizacion", "contratos"},
+    "unidad.juridica": {"inicio", "juridico", "priorizacion", "contratos", "incidencias"},
     "finanzas": {"inicio", "apoyos", "pagos"},
 }
 
@@ -28,13 +28,13 @@ BLOQUES_ESPERADOS = {
     "delegacion.toluca": {"expedientes_delegacion", "perfil", "recepcion", "plazos", "visitas", "poligonos", "contratos",
                           "verificaciones"},
     "direccion.general": {"publicaciones", "expedientes_todos", "perfil", "juridico", "priorizacion", "comite", "resultados",
-                          "contratos", "pagos", "cierre"},
+                          "contratos", "pagos", "cierre", "incidencias", "sustituciones"},
     "direccion.restauracion": {"dictamenes", "expedientes_todos", "perfil", "juridico", "priorizacion", "resultados",
-                               "contratos", "pagos"},
+                               "contratos", "pagos", "incidencias", "sustituciones"},
     "coordinador.tecnico": {"visitas", "expedientes_todos", "perfil"},
     "tecnico.campo": {"visitas", "poligonos", "expedientes_todos", "perfil"},
     "tecnico.dictaminador": {"dictamenes", "visitas", "poligonos", "expedientes_todos", "perfil"},
-    "unidad.juridica": {"juridico", "priorizacion", "perfil", "contratos"},
+    "unidad.juridica": {"juridico", "priorizacion", "perfil", "contratos", "incidencias"},
     "finanzas": {"apoyos", "pagos", "perfil"},
 }
 

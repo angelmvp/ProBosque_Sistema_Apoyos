@@ -225,9 +225,22 @@ Con el escenario de demostración (`docker compose exec backend python -m app.se
 
 Comprueba también el acceso denegado (por ejemplo `/pagos` con `solicitante`) y que en la convocatoria cerrada de RHF ya no se puede operar.
 
-### Sprint 5 pendiente (entrega 2)
+### 3 programas completos · entrega 2 (HU-19, 25, 28 y 35)
 
-CLABE (HU-19), incumplimientos (HU-25), consulta del resultado (HU-28) y sustitución (HU-35).
+> **Estado:** estas pruebas manuales **todavía no se han hecho** (solo hay pruebas automáticas). La rama estable es `main`; `3ProgramasCompletos` no lo es hasta cerrar este recorrido.
+
+Con el mismo escenario de demostración. La solicitud de Capturando Carbono `contratada` ya trae su CLABE; la persona en lista de espera de esa convocatoria sirve para la sustitución. Para no gastar los datos de la demo, repite los pasos 3 y 4 con una base limpia o con solicitudes nuevas.
+
+| Qué probar | Con quién | Dónde |
+|---|---|---|
+| Registrar o corregir la CLABE (probar 17 dígitos y un dígito verificador incorrecto) | `solicitante` (dueña, contrato firmado) | `/solicitudes/{id}/datos-bancarios` |
+| Pagar por depósito (sin CLABE responde error) | `finanzas` | `/pagos` |
+| Registrar una suspensión o baja con evidencia (sin evidencia se rechaza) | `unidad.juridica` | `/incumplimientos` |
+| Levantar una suspensión con motivo | `unidad.juridica` | `/incumplimientos/{id}` |
+| Sustituir una baja con la lista de espera | `direccion.general` o `direccion.restauracion` | `/sustituciones` |
+| Consultar el resultado por folio propio, ajeno e inexistente | `solicitante` | `/mi-resultado` |
+
+Comprueba que un folio ajeno responde igual que uno inexistente, que con la solicitud suspendida `/pagos` ya no deja pagar, y que `/cierre` queda bloqueado mientras haya una suspensión sin resolver.
 
 ## 5. Recorridos completos (con datos listos)
 

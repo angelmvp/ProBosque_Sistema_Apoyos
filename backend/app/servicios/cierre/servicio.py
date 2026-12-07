@@ -18,6 +18,7 @@ from app.servicios.seguimiento import correo
 from app.servicios.solicitudes.modelos import Solicitud
 from app.servicios.solicitudes.pdf import construir_pdf
 from app.servicios.solicitudes.resumen import dinero, folio_de
+from app.servicios.sustituciones.modelos import Sustitucion
 
 ESTADOS_QUE_BLOQUEAN = ("posible_incumplimiento", "suspendida")
 FINALES = ("concluida", "baja", "no_aprobada", "no_procedente", "desechada", "lista_espera")
@@ -65,8 +66,10 @@ def resumen(sesion: Session, publicacion_id: int) -> dict:
     bajas_con_pago = [s for s in solicitudes if s.estado == "baja" and sesion.scalar(
         select(func.count(Pago.id)).join(SolicitudPago, SolicitudPago.id == Pago.solicitud_pago_id).where(
             SolicitudPago.solicitud_id == s.id))]
+    sustituciones = sesion.scalar(select(func.count(Sustitucion.id)).where(
+        Sustitucion.baja_solicitud_id.in_(ids))) if ids else 0
     return {
-        "beneficiarias": cuenta.get("pagada", 0) + cuenta.get("concluida", 0),
+        "beneficiarias": cuenta.get("pagada", 0) + cuenta.get("concluida", 0), "sustituciones": sustituciones,
         "monto_pagado": dinero(Decimal(pagado)), "bajas": cuenta.get("baja", 0),
         "reintegros_pendientes": len(bajas_con_pago),  # solo se cuentan; HU-34 queda fuera
         "lista_espera_no_atendida": cuenta.get("lista_espera", 0), "no_aprobadas": cuenta.get("no_aprobada", 0),
@@ -104,7 +107,8 @@ def cerrar(sesion: Session, publicacion_id: int, usuario: Usuario) -> CierreConv
               f"Convocatoria: {publicacion.titulo} ({publicacion.programa.nombre})",
               f"Fecha de cierre: {ahora.strftime('%d/%m/%Y %H:%M')}",
               f"Personas beneficiarias: {datos['beneficiarias']}", f"Monto pagado: ${datos['monto_pagado']}",
-              f"Bajas: {datos['bajas']}", f"Reintegros pendientes (solo conteo): {datos['reintegros_pendientes']}",
+              f"Bajas: {datos['bajas']}    Sustituciones aplicadas: {datos['sustituciones']}",
+              f"Reintegros pendientes (solo conteo): {datos['reintegros_pendientes']}",
               f"Lista de espera no atendida: {datos['lista_espera_no_atendida']}",
               f"No aprobadas: {datos['no_aprobadas']}    No procedentes: {datos['no_procedentes']}    "
               f"Desechadas: {datos['desechadas']}", f"Sin concluir: {datos['sin_concluir']}"]

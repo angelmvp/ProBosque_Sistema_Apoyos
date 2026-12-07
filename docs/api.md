@@ -77,4 +77,11 @@ Todos los errores 422 incluyen `{"codigo":"datos_invalidos","mensaje":"...","cam
 - Pagos: `GET /api/pagos` (por solicitar y solicitudes), `POST /api/pagos/ministraciones/{id}/solicitar` (`pagos.solicitar`), `POST /api/pagos/solicitudes/{id}/pagar {fecha, monto, medio:"cheque", referencia}` y `POST /api/pagos/vencidas/procesar` (`pagos.registrar`), `GET .../solicitudes/{id}` y `.../oficio` (`pagos.ver`).
 - Informe final (solo CC): `POST|GET /api/solicitudes/{id}/informe-final` (multipart `informe` y `evidencias`; persona dueña).
 - Verificación: `GET /api/cumplimiento/pendientes`, `POST /api/cumplimiento/solicitudes/{id}/verificacion {porcentaje_cumplimiento, observaciones}`, `GET .../solicitudes/{id}` y `.../minuta` (`cumplimiento.verificar`).
+- Pagos, medios: `medio` puede ser `cheque` o `deposito` (este exige CLABE; 409 sin ella) y el pago se detiene (409) con la solicitud `suspendida`, `posible_incumplimiento` o en `baja`.
 - Cierre: `GET /api/cierre/convocatorias`, `GET .../{id}`, `POST .../{id}/cerrar`, `GET .../{id}/archivo` (`cierre.ejecutar`). Cerrada, la convocatoria responde 409 a contratos, apoyos, pagos, informe y verificación.
+
+### HU-19, HU-25, HU-28 y HU-35 (3 programas completos, entrega 2)
+- CLABE: `GET|PUT /api/contratos/mio/{solicitud_id}/datos-bancarios` (multipart `titular`, `banco`, `clabe`, `caratula` opcional; solo con contrato firmado; la CLABE sale enmascarada; persona dueña).
+- Incumplimientos: `GET /api/incidencias`, `GET .../solicitudes/{id}`, `POST .../solicitudes/{id}` (multipart `causa`, `fecha_deteccion`, `descripcion`, `accion` suspension|baja, `evidencias` obligatoria) y `POST .../{id}/levantar {motivo}` (`incidencias.ver` / `incidencias.registrar`).
+- Sustitución: `GET /api/sustituciones`, `GET .../bajas/{id}` y `POST .../bajas/{id} {candidata_id?, motivo?}` (`sustituciones.ver` / `sustituciones.aplicar`). 409 sin candidatos, si no cabe o si ya se sustituyó; 422 si elige otra que no es la primera sin motivo.
+- Consulta: `GET /api/solicitudes/resultado?folio=...` (persona solicitante; un folio ajeno responde 404 igual que uno inexistente).

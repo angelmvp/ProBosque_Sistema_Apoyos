@@ -27,4 +27,9 @@ Duración: 8 a 10 minutos. Contraseña de todos los usuarios: `Probosque2026!`. 
 
 ## Para cerrar
 - Muestra el menú distinto por rol (cada quien ve solo lo suyo) y un acceso denegado (`/pagos` con `solicitante`).
-- Pendiente para la entrega 2: CLABE y pago por depósito, incumplimientos y bajas, sustitución con la lista de espera y consulta del resultado por folio.
+
+## Caminos alternos (entrega 2)
+- **CLABE y depósito:** `solicitante` (la de Capturando Carbono contratada) → `/solicitudes/{id}/datos-bancarios`: la CLABE sale enmascarada; prueba una de 17 dígitos. `finanzas` → `/pagos`: el pago por depósito muestra la CLABE enmascarada y sin CLABE se rechaza.
+- **Baja y sustitución:** `unidad.juridica` → `/incumplimientos`: registra una **baja con evidencia** a la solicitud contratada de Capturando Carbono (sin evidencia se rechaza). `direccion.general` → `/sustituciones`: la baja libera el recurso; elige a la persona en lista de espera y «Reasignar recurso al candidato». Pasa a `aprobada` y `direccion.restauracion` le elabora el contrato en `/contratos`.
+- **Consulta:** `solicitante` → `/mi-resultado`: con su folio ve estado, avance y siguiente paso; con un folio ajeno responde igual que con uno inexistente.
+- Estas acciones consumen los datos de la demostración: hazlas al final del recorrido o con una base limpia.
