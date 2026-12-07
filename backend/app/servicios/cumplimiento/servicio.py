@@ -1,0 +1,169 @@
+"""HU-20 (informe final, solo CC) y HU-21 (verificación en campo y minuta)."""
+from datetime import date, datetime
+from decimal import Decimal, InvalidOperation
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.nucleo.excepciones import Conflicto, DatosInvalidos, NoEncontrado
+from app.nucleo.tiempo import ZONA, fecha_hoy
+from app.servicios.archivos.almacenamiento import guardar_archivo, guardar_pdf
+from app.servicios.autenticacion.modelos import Usuario
+from app.servicios.bitacora.servicio import registrar
+from app.servicios.cierre.guardia import exigir_abierta
+from app.servicios.contratos.modelos import Contrato
+from app.servicios.cumplimiento.modelos import InformeFinal, VerificacionCumplimiento
+from app.servicios.seguimiento import correo, expediente as exp
+from app.servicios.solicitudes import servicio as solicitudes
+from app.servicios.solicitudes.modelos import Solicitud
+from app.servicios.solicitudes.pdf import construir_pdf
+from app.servicios.solicitudes.resumen import (
+    dinero, exigir_region, folio_de, nombre_de, notificar_rol, obtener_solicitud,
+)
+
+CC = "capturando_carbono"
+# Porcentaje mínimo de cumplimiento por programa. Por confirmar con el área (CC es ficticio).
+MINIMOS = {"restauracion_hidrologico_forestal": Decimal("70"), "plantaciones_sustentables": Decimal("100"),
+           CC: Decimal("70")}
+
+
+def informe_de(sesion: Session, solicitud_id: int) -> InformeFinal | None:
+    return sesion.scalar(select(InformeFinal).where(InformeFinal.solicitud_id == solicitud_id))
+
+
+def _contrato_firmado(sesion: Session, solicitud_id: int) -> Contrato:
+    contrato = sesion.scalar(select(Contrato).where(Contrato.solicitud_id == solicitud_id))
+    if contrato is None or contrato.estado != "firmado":
+        raise Conflicto("La solicitud no tiene contrato firmado.")
+    return contrato
+
+
+def entregar_informe(sesion: Session, solicitud_id: int, usuario: Usuario, informe: tuple[str, bytes],
+                     evidencias: list[tuple[str, bytes]], hoy: date | None = None) -> InformeFinal:
+    """HU-20: informe PDF (FO-PB-509-A) con al menos una evidencia. Fuera de plazo se acepta, como extemporáneo."""
+    solicitud = solicitudes.exigir_propietario(sesion, solicitud_id, usuario)
+    exigir_abierta(sesion, solicitud)
+    if solicitud.programa.clave != CC:
+        raise Conflicto("El informe final solo aplica a Capturando Carbono.")  # HU-20-CA-3
+    if solicitud.estado != "contratada":
+        raise Conflicto("El informe final se entrega con el contrato vigente (solicitud contratada).")
+    contrato = _contrato_firmado(sesion, solicitud_id)
+    if informe_de(sesion, solicitud_id) is not None:
+        raise Conflicto("El informe final ya fue entregado.")
+    if not evidencias:
+        raise DatosInvalidos("Agrega al menos una evidencia.",
+                             [{"campo": "evidencias", "mensaje": "El informe necesita al menos una evidencia."}])
+    archivo = guardar_pdf(sesion, informe[0] or "informe-final.pdf", informe[1])
+    ids = [guardar_archivo(sesion, nombre or "evidencia", contenido).id for nombre, contenido in evidencias]
+    registro = InformeFinal(solicitud_id=solicitud_id, archivo_id=archivo.id, evidencias=ids,
+                            entregado_en=datetime.now(ZONA),
+                            extemporaneo=(hoy or fecha_hoy()) > contrato.fecha_fin)
+    sesion.add(registro)
+    expediente = exp.de_solicitud(sesion, solicitud)
+    exp.agregar_documento(sesion, expediente, archivo.id, "informe_final", "Informe final")
+    for evidencia in ids:
+        exp.agregar_documento(sesion, expediente, evidencia, "evidencia_informe", "Evidencia del informe final")
+    registrar(sesion, accion="informe_final_entregado", recurso=f"solicitud:{solicitud_id}", resultado="exitoso",
+              detalle="extemporáneo" if registro.extemporaneo else "en tiempo", usuario_id=usuario.id)
+    sesion.flush()
+    return registro
+
+
+def informe_dict(sesion: Session, solicitud_id: int) -> dict:
+    informe = informe_de(sesion, solicitud_id)
+    if informe is None:
+        raise NoEncontrado("Todavía no se entregó el informe final.")
+    return {"solicitud_id": solicitud_id, "entregado_en": informe.entregado_en,
+            "extemporaneo": informe.extemporaneo, "evidencias": len(informe.evidencias)}
+
+
+def verificar(sesion: Session, solicitud_id: int, usuario: Usuario, porcentaje, observaciones: str = "") -> VerificacionCumplimiento:
+    """HU-21: cumple si el porcentaje alcanza el mínimo del programa; en ambos casos se emite la minuta."""
+    solicitud = obtener_solicitud(sesion, solicitud_id)
+    exigir_region(usuario, solicitud)
+    exigir_abierta(sesion, solicitud)
+    if solicitud.estado != "contratada":
+        raise Conflicto("Solo se verifica una solicitud con contrato firmado (contratada).")
+    clave = solicitud.programa.clave
+    if clave == CC and informe_de(sesion, solicitud_id) is None:
+        raise Conflicto("En Capturando Carbono se verifica después de entregar el informe final.")
+    try:
+        valor = Decimal(str(porcentaje))
+    except InvalidOperation:
+        valor = None
+    if valor is None or not (Decimal("0") <= valor <= Decimal("100")):
+        raise DatosInvalidos("El porcentaje de cumplimiento no es válido.",
+                             [{"campo": "porcentaje_cumplimiento", "mensaje": "Captura un porcentaje de 0 a 100."}])
+    minimo = MINIMOS[clave]
+    cumple = valor >= minimo
+    folio = folio_de(sesion, solicitud_id)
+    ahora = datetime.now(ZONA)
+    lineas = ["PROBOSQUE - MINUTA DE VERIFICACIÓN EN CAMPO (documento de demostración)",
+              f"Folio de la solicitud: {folio}", f"Programa: {solicitud.programa.nombre}",
+              f"Persona beneficiaria: {nombre_de(solicitud)}",
+              f"Cumplimiento verificado: {valor}%    Mínimo requerido: {minimo}%",
+              f"Resultado: {'CUMPLE' if cumple else 'NO CUMPLE'}",
+              f"Observaciones: {observaciones or 'Sin observaciones'}",
+              f"Fecha: {ahora.strftime('%d/%m/%Y %H:%M')}"]
+    minuta = guardar_pdf(sesion, f"minuta-verificacion-{folio}.pdf", construir_pdf(lineas))
+    exp.agregar_documento(sesion, exp.de_solicitud(sesion, solicitud), minuta.id, "minuta_verificacion",
+                          "Minuta de la verificación en campo")
+    verificacion = VerificacionCumplimiento(
+        solicitud_id=solicitud_id, porcentaje_cumplimiento=valor, minimo_requerido=minimo,
+        observaciones=(observaciones or "").strip(), evidencias=[], cumple=cumple, minuta_archivo_id=minuta.id,
+        pago_solicitado_en=ahora if cumple else None, verificada_por_id=usuario.id, verificada_en=ahora)
+    sesion.add(verificacion)
+    if cumple:
+        solicitud.estado = "verificada"
+        for rol in ("direccion_general", "direccion_restauracion", "finanzas"):
+            notificar_rol(sesion, rol, tipo="verificacion_favorable", solicitud_id=solicitud_id,
+                          asunto=f"Verificación favorable: {folio}",
+                          cuerpo=f"Folio {folio}: cumplió ({valor}%). Ya se puede solicitar el pago final.")
+    else:
+        solicitud.estado = "posible_incumplimiento"
+        notificar_rol(sesion, "unidad_juridica", tipo="posible_incumplimiento", solicitud_id=solicitud_id,
+                      asunto=f"Posible incumplimiento: {folio}",
+                      cuerpo=f"Folio {folio}: cumplimiento de {valor}% frente al mínimo de {minimo}%.")
+    correo.enviar(sesion, destinatario=solicitud.solicitante.correo, tipo="verificacion", solicitud_id=solicitud_id,
+                  asunto=f"Resultado de la verificación de su solicitud {folio}",
+                  cuerpo=f"Folio {folio}: cumplimiento {valor}% ({'cumple' if cumple else 'no cumple'}).")
+    registrar(sesion, accion="verificacion_cumplimiento", recurso=f"solicitud:{solicitud_id}", resultado="exitoso",
+              detalle="cumple" if cumple else "no cumple", usuario_id=usuario.id)
+    sesion.flush()
+    return verificacion
+
+
+def verificacion_de(sesion: Session, solicitud_id: int) -> VerificacionCumplimiento | None:
+    return sesion.scalar(select(VerificacionCumplimiento).where(
+        VerificacionCumplimiento.solicitud_id == solicitud_id).order_by(VerificacionCumplimiento.id.desc()))
+
+
+def verificacion_dict(verificacion: VerificacionCumplimiento) -> dict:
+    return {"id": verificacion.id, "solicitud_id": verificacion.solicitud_id,
+            "porcentaje_cumplimiento": dinero(verificacion.porcentaje_cumplimiento),
+            "minimo_requerido": dinero(verificacion.minimo_requerido), "cumple": verificacion.cumple,
+            "observaciones": verificacion.observaciones, "verificada_en": verificacion.verificada_en,
+            "pago_solicitado": verificacion.pago_solicitado_en is not None,
+            "tiene_minuta": bool(verificacion.minuta_archivo_id)}
+
+
+def minuta_archivo_id(sesion: Session, solicitud_id: int) -> int:
+    verificacion = verificacion_de(sesion, solicitud_id)
+    if verificacion is None or not verificacion.minuta_archivo_id:
+        raise NoEncontrado("La solicitud todavía no tiene minuta.")
+    return verificacion.minuta_archivo_id
+
+
+def pendientes(sesion: Session, usuario: Usuario) -> list[dict]:
+    """Solicitudes contratadas de la región; en CC, solo listas si ya hay informe final."""
+    filas = []
+    for solicitud in sesion.scalars(select(Solicitud).where(Solicitud.estado == "contratada").order_by(Solicitud.id)):
+        if usuario.region_id is not None and solicitud.region_id != usuario.region_id:
+            continue
+        requiere = solicitud.programa.clave == CC
+        tiene = informe_de(sesion, solicitud.id) is not None
+        filas.append({"solicitud_id": solicitud.id, "folio": folio_de(sesion, solicitud.id),
+                      "programa": solicitud.programa.nombre, "nombre": nombre_de(solicitud),
+                      "minimo": dinero(MINIMOS[solicitud.programa.clave]), "requiere_informe": requiere,
+                      "tiene_informe": tiene, "lista": (not requiere) or tiene})
+    return filas

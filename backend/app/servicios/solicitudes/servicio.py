@@ -27,7 +27,8 @@ from app.servicios.solicitudes.pdf import construir_pdf
 
 ZONA = ZoneInfo("America/Mexico_City")
 ESTADOS = ("borrador", "enviada", "recibida", "con_faltantes", "desechada", "no_procedente", "dictaminada",
-           "factible", "aprobada", "lista_espera", "no_aprobada")
+           "factible", "aprobada", "lista_espera", "no_aprobada", "contratada", "baja", "verificada",
+           "posible_incumplimiento", "pagada", "concluida", "suspendida")
 ENTIDAD_PREDETERMINADA = "Estado de México"
 # Personas que se capturan según el tipo de persona (I.1). Las demás no se muestran ni se guardan.
 PERSONAS_POR_TIPO = {

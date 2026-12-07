@@ -1,11 +1,16 @@
 """Importa todos los modelos para que Alembic y `crear_todo` los conozcan.
 Al agregar un servicio con modelos nuevos, importarlo aquí."""
 from app.nucleo.base_datos import Base
+from app.servicios.apoyos.modelos import CalculoApoyo, Ministracion  # noqa: F401
 from app.servicios.archivos.modelos import Archivo  # noqa: F401
 from app.servicios.autenticacion.modelos import Permiso, Rol, Usuario, roles_permisos  # noqa: F401
 from app.servicios.bitacora.modelos import Bitacora  # noqa: F401
 from app.servicios.catalogo.modelos import Municipio, Programa, Region  # noqa: F401
 from app.servicios.expedientes.modelos import Expediente, ExpedienteDocumento  # noqa: F401
+from app.servicios.cierre.modelos import CierreConvocatoria  # noqa: F401
+from app.servicios.contratos.modelos import Contrato  # noqa: F401
+from app.servicios.cumplimiento.modelos import InformeFinal, VerificacionCumplimiento  # noqa: F401
+from app.servicios.pagos.modelos import Pago, SolicitudPago  # noqa: F401
 from app.servicios.comite.modelos import (  # noqa: F401
     ActaComite, AcuerdoComite, IntegranteComite, VotoComite,
 )

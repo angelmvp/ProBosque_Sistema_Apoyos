@@ -12,6 +12,12 @@ from app.modulos.juridico.definicion import DEFINICION as JURIDICO
 from app.modulos.priorizacion.definicion import DEFINICION as PRIORIZACION
 from app.modulos.comite.definicion import DEFINICION as COMITE
 from app.modulos.resultados.definicion import DEFINICION as RESULTADOS
+from app.modulos.contratos.definicion import DEFINICION as CONTRATOS
+from app.modulos.apoyos.definicion import DEFINICION as APOYOS
+from app.modulos.pagos.definicion import DEFINICION as PAGOS
+from app.modulos.cumplimiento.definicion import DEFINICION as CUMPLIMIENTO
+from app.modulos.cierre.definicion import DEFINICION as CIERRE
 
 MODULOS = (ACCESO, CONVOCATORIAS, EXPEDIENTES, DICTAMENES, SOLICITUDES, RECEPCION,
-           SEGUIMIENTO, VISITAS, POLIGONOS, JURIDICO, PRIORIZACION, COMITE, RESULTADOS)
+           SEGUIMIENTO, VISITAS, POLIGONOS, JURIDICO, PRIORIZACION, COMITE, RESULTADOS,
+           CONTRATOS, APOYOS, PAGOS, CUMPLIMIENTO, CIERRE)

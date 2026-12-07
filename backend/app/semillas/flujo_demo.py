@@ -11,12 +11,17 @@ presupuesto, cupos y tarifa) y una base **sin solicitudes**; si ya hay, se detie
 
 Qué deja (todo ficticio):
 - Capturando Carbono: seis solicitudes llevadas hasta los **resultados publicados** (HU-16): tres aprobadas, una
-  en lista de espera por presupuesto, una no aprobada por el comité y una no procedente jurídica.
+  en lista de espera por presupuesto, una no aprobada por el comité y una no procedente jurídica. Las tres
+  aprobadas siguen el ciclo de vida: una **pagada** (con informe final y verificación), una **verificada** (pago
+  final por solicitar) y una **contratada** (con apoyo calculado). La convocatoria queda abierta.
 - Plantaciones Sustentables: seis hasta el **acta emitida**, **sin publicar** (se ve «Por publicar»): tres
-  aprobadas, dos en lista de espera por cupo y una no procedente jurídica; más seis solicitudes en etapas
+  aprobadas, dos en lista de espera por cupo y una no procedente jurídica; las aprobadas quedan **contratada**,
+  con el contrato **en revisión** y con el contrato **liberado** para firma. Más seis solicitudes en etapas
   anteriores (enviada, con faltantes, recibida, visita programada, dictaminada por el técnico y no procedente
   técnica).
-- Restauración Hidrológico-Forestal: seis con la **propuesta enviada** al comité, pendiente de sesión (HU-15).
+- Restauración Hidrológico-Forestal: seis con acta emitida; las tres aprobadas recorren todo el ciclo (contrato,
+  firma, apoyo, pagos con cheque, verificación) y la convocatoria se **cierra**: quedan **concluida**.
+- No se deja ningún caso en `posible_incumplimiento` (sin HU-25 no se podría resolver).
 - La lista de espera por presupuesto solo sale en Capturando Carbono: PS y RHF tienen un tope de hectáreas que
   limita el monto.
 """
@@ -98,6 +103,7 @@ class Escenario:
         self._arranque.__enter__()
         self.pdf = generar_pdf("Documento de demostración", ["Contenido ficticio de demostración."])
         self._personas: dict[str, Persona] = {}
+        self.duenos: dict[int, str] = {}  # solicitud_id → usuario solicitante
 
     def como(self, usuario: str) -> Persona:
         if usuario not in self._personas:
@@ -208,6 +214,7 @@ class Escenario:
             ids.append(self.dictaminada(indice, programa, hectareas, viabilidad,
                                         curp=CURP_INCUMPLIDA if incumplida else None))
             self.juridico(ids[-1], procedente)
+            self.duenos[ids[-1]] = PERSONAS[indice][0]
             print(f"    {PERSONAS[indice][0]}: solicitud {ids[-1]} → {'factible' if procedente else 'no procedente (jurídico)'}")
         return ids
 
@@ -235,6 +242,58 @@ class Escenario:
     def publicar_resultados(self, publicacion_id: int) -> None:
         self.como("direccion.restauracion").post(f"/api/resultados/convocatorias/{publicacion_id}/publicar", json={})
 
+    # ---------- 3 programas completos: contrato, firma, apoyo, pagos, verificación y cierre ----------
+    def aprobadas(self, publicacion_id: int) -> list[int]:
+        """Solicitudes aprobadas por el comité, en el orden de la propuesta."""
+        contexto = self.como("direccion.general").get(f"/api/comite/convocatorias/{publicacion_id}")
+        return [a["solicitud_id"] for a in sorted(contexto["acuerdos"], key=lambda a: a["posicion"])
+                if a["decision"] == "aprobada"]
+
+    def contrato_elaborado(self, solicitud_id: int, hasta: str = "liberado") -> int:
+        """`hasta`: `borrador`, `en_revision` o `liberado`. Devuelve el id del contrato."""
+        direccion = self.como("direccion.restauracion")
+        contrato_id = direccion.post(f"/api/contratos/solicitudes/{solicitud_id}", json={
+            "actividades": "Establecimiento y mantenimiento de la superficie apoyada (dato ficticio)."}).json()["id"]
+        if hasta in ("en_revision", "liberado"):
+            direccion.post(f"/api/contratos/{contrato_id}/enviar")
+        if hasta == "liberado":
+            self.como("unidad.juridica").post(f"/api/contratos/{contrato_id}/liberar")
+        return contrato_id
+
+    def contratada(self, solicitud_id: int) -> None:
+        contrato_id = self.contrato_elaborado(solicitud_id)
+        self.como(self.duenos[solicitud_id]).post(f"/api/contratos/{contrato_id}/firmado",
+                                                  files={"archivo": ("contrato-firmado.pdf", self.pdf, "application/pdf")})
+        self.como("delegacion.toluca").post(f"/api/contratos/{contrato_id}/validar-firma", json={"aceptar": True})
+
+    def apoyo(self, solicitud_id: int) -> dict:
+        return self.como("finanzas").post(f"/api/apoyos/solicitudes/{solicitud_id}").json()
+
+    def pagar(self, ministracion_id: int, referencia: str) -> None:
+        pago = self.como("direccion.restauracion").post(f"/api/pagos/ministraciones/{ministracion_id}/solicitar").json()
+        self.como("finanzas").post(f"/api/pagos/solicitudes/{pago['id']}/pagar", json={
+            "fecha": fecha_hoy().isoformat(), "monto": pago["monto"], "medio": "cheque", "referencia": referencia})
+
+    def verificada(self, solicitud_id: int, programa: str) -> list[dict]:
+        """Contratada → apoyo → 1.ª ministración (si hay) → informe (CC) → verificación. Devuelve las ministraciones."""
+        self.contratada(solicitud_id)
+        ministraciones = self.apoyo(solicitud_id)["ministraciones"]
+        for m in ministraciones:
+            if m["condicion"] == "firma_contrato":
+                self.pagar(m["id"], f"CH-FIRMA-{solicitud_id}")
+        if programa == "capturando_carbono":
+            self.como(self.duenos[solicitud_id]).post(f"/api/solicitudes/{solicitud_id}/informe-final", files=[
+                ("informe", ("informe-final.pdf", self.pdf, "application/pdf")),
+                ("evidencias", ("evidencia.png", b"\x89PNG\r\n\x1a\n" + b"0" * 64, "image/png"))])
+        self.como("delegacion.toluca").post(f"/api/cumplimiento/solicitudes/{solicitud_id}/verificacion", json={
+            "porcentaje_cumplimiento": "100", "observaciones": "Cumple lo pactado (dato ficticio)."})
+        return ministraciones
+
+    def pagada(self, solicitud_id: int, programa: str) -> None:
+        ministraciones = self.verificada(solicitud_id, programa)
+        ultima = next(m for m in ministraciones if m["condicion"] == "verificacion")
+        self.pagar(ultima["id"], f"CH-FINAL-{solicitud_id}")
+
     # ---------- Escenarios por programa ----------
     def capturando_carbono(self) -> None:
         print("Capturando Carbono: hasta resultados publicados")
@@ -244,11 +303,27 @@ class Escenario:
         self.acta(publicacion_id, [{"solicitud_id": ids[4], "decision": "no_aprobada",
                                     "motivo": "El comité no la aprueba (dato ficticio de demostración)."}])
         self.publicar_resultados(publicacion_id)
+        pagada, verificada, contratada = self.aprobadas(publicacion_id)
+        self.pagada(pagada, "capturando_carbono")
+        print(f"    solicitud {pagada}: pagada (informe, verificación y pagos con cheque)")
+        self.verificada(verificada, "capturando_carbono")
+        print(f"    solicitud {verificada}: verificada, pago final por solicitar")
+        self.contratada(contratada)
+        self.apoyo(contratada)
+        print(f"    solicitud {contratada}: contratada, apoyo calculado")
 
     def plantaciones(self) -> None:
         print("Plantaciones Sustentables: acta emitida, sin publicar, y solicitudes en etapas anteriores")
         self.factibles("plantaciones_sustentables")
-        self.acta(self.propuesta_enviada("plantaciones_sustentables"))
+        publicacion_id = self.propuesta_enviada("plantaciones_sustentables")
+        self.acta(publicacion_id)
+        contratada, en_revision, liberado = self.aprobadas(publicacion_id)
+        self.contratada(contratada)
+        self.apoyo(contratada)
+        self.contrato_elaborado(en_revision, "en_revision")
+        self.contrato_elaborado(liberado, "liberado")
+        print(f"    solicitudes {contratada} (contratada), {en_revision} (contrato en revisión) y {liberado} "
+              "(contrato liberado, esperando firma)")
         print("  Etapas anteriores:")
         programa = "plantaciones_sustentables"
         self.enviar(0, programa, 5)
@@ -269,9 +344,15 @@ class Escenario:
         print("    solicitante6: no procedente por el dictamen técnico")
 
     def restauracion(self) -> None:
-        print("Restauración Hidrológico-Forestal: propuesta enviada, pendiente de sesión del comité")
+        print("Restauración Hidrológico-Forestal: ciclo completo y convocatoria cerrada (concluida)")
         self.factibles("restauracion_hidrologico_forestal")
-        self.propuesta_enviada("restauracion_hidrologico_forestal")
+        publicacion_id = self.propuesta_enviada("restauracion_hidrologico_forestal")
+        self.acta(publicacion_id)
+        for solicitud_id in self.aprobadas(publicacion_id):
+            self.pagada(solicitud_id, "restauracion_hidrologico_forestal")
+            print(f"    solicitud {solicitud_id}: pagada")
+        self.como("direccion.general").post(f"/api/cierre/convocatorias/{publicacion_id}/cerrar")
+        print("    convocatoria cerrada: las pagadas pasan a concluida")
 
     def ejecutar(self) -> None:
         try:

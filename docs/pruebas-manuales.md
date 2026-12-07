@@ -206,9 +206,28 @@ Necesitan solicitudes **dictaminadas** (sección 5, recorrido A). Para ver prior
 
 Se corre aparte: `masa-forestal/.venv/Scripts/python.exe masa-forestal/server/http_server.py` y se abre <http://127.0.0.1:4173/>. Ver `masa-forestal/README.md`.
 
-### Sprint 5 y flujos completos
+### 3 programas completos · entrega 1 (HU-17 a HU-26)
 
-Se agregarán aquí cuando se construyan (contrato, firma, CLABE, informe, verificación, apoyos, pago, incumplimientos, cierre, consulta del resultado y sustitución).
+Con el escenario de demostración (`docker compose exec backend python -m app.semillas.flujo_demo`, base sin solicitudes) ya hay solicitudes en cada etapa. Contraseña `Probosque2026!`.
+
+| Qué probar | Con quién | Dónde |
+|---|---|---|
+| Elaborar contrato de una aprobada, enviarlo | `direccion.general` o `direccion.restauracion` | `/contratos` |
+| Observar y liberar el contrato | `unidad.juridica` | `/contratos/{id}` |
+| Descargar, subir el firmado | `solicitante` (dueña) | `/solicitudes/{id}/contrato` |
+| Aceptar o rechazar la firma; procesar vencidos | `delegacion.toluca` | `/contratos/{id}` |
+| Calcular apoyo y ver ministraciones | `finanzas` | `/apoyos` |
+| Solicitar el pago de una ministración | `direccion.restauracion` | `/pagos` |
+| Registrar el pago con cheque | `finanzas` | `/pagos` |
+| Informe final (solo CC) | `solicitante` | `/solicitudes/{id}/contrato` |
+| Verificar en campo (probar 69 % y 100 %) | `delegacion.toluca` | `/verificaciones` |
+| Cierre del ejercicio (bloqueos y cierre) | `direccion.general` | `/cierre` |
+
+Comprueba también el acceso denegado (por ejemplo `/pagos` con `solicitante`) y que en la convocatoria cerrada de RHF ya no se puede operar.
+
+### Sprint 5 pendiente (entrega 2)
+
+CLABE (HU-19), incumplimientos (HU-25), consulta del resultado (HU-28) y sustitución (HU-35).
 
 ## 5. Recorridos completos (con datos listos)
 

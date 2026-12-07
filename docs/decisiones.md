@@ -68,3 +68,12 @@
 - `unidad_juridica` y `finanzas` nacieron sin permisos; cada uno se asigna con su módulo. Los montos viajan como texto con dos decimales.
 - **Pantallas contra mockups:** se compararon con `HU-11` a `HU-16` y se ajustaron etiquetas y columnas (ver `sprint-4/avance-sprint4.md`, sección 6). Lo que los mockups dejan «por confirmar» sigue así: criterios jurídicos, tabla de puntos, desempate y datos personales públicos.
 - Pendientes con el área: superficie mínima de RHF (0.25 ha en el código frente a 0.5 ha según las RO), tabla de puntaje y valores del comité. Regla «una persona por núcleo» (HU-13): fuera de alcance.
+
+## HU-17 a HU-26 (3 programas completos, entrega 1, 2026-12-07)
+- **Constantes por confirmar con el área** (marcadas así en el código): vigencia del contrato (6 meses), calendario de ministraciones de PS y RHF (70/30) y de CC (100 % hasta 5 ha; 70/30 con más), topes de PS y RHF (50 ha), mínimos de cumplimiento (RHF 70 %, PS 100 %, CC 70 %) y plazos (10 días hábiles para firmar; 5 para pagar).
+- **HU-24, quién paga:** en el backlog es de la Fiduciaria del FIPASAHEM (SAH) y no está marcada para CC, PS ni RHF. Para cerrar el ciclo, aquí registra el pago `finanzas`, solo con cheque. Pendiente con el área: quién paga en CC, PS y RHF.
+- **HU-22, cálculo fijo:** el plan decía «recalculable hasta que exista un pago»; se fija desde la **primera solicitud de pago** para no dejar solicitudes apuntando a ministraciones que cambian. Al recalcular se conservan las filas de las ministraciones.
+- **HU-22 solo con `contratada`:** cuando la solicitud avanza a `verificada` ya no se calcula; el flujo calcula justo después de la firma.
+- **HU-26:** las solicitudes que se quedan en `aprobada`, `contratada` o `verificada` al cerrar no pasan a `concluida` y se cuentan como «sin concluir». Los reintegros pendientes solo se cuentan (HU-34 queda fuera).
+- Una verificación por debajo del mínimo deja `posible_incumplimiento`; sin HU-25 (entrega 2) bloquea el cierre. El escenario de demostración no deja casos así.
+- `scripts/generar_matriz_roles.py` no traía la descripción de `unidad_juridica` ni de `finanzas` y fallaba; se agregaron.

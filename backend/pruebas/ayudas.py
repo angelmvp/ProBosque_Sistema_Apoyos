@@ -234,3 +234,107 @@ def hasta_acta(como, pdf, acuerdos=None, **kwargs):
     r = secretaria.post(f"/api/comite/convocatorias/{publicacion_id}/acta/emitir")
     assert r.status_code == 200, r.text
     return publicacion_id, ids
+
+
+# ---------- ciclo de vida completo (3 programas completos) ----------
+PRIORIZACION_CICLO = {"presupuesto_total": "1000000", "cupos_maximos": 3, "tarifa_por_ha": "8000"}
+VIABILIDAD_CICLO = {"zona_prioritaria": True, "sin_sobreposicion": True, "primera_vez": True}
+ACTIVIDADES = "Establecimiento y mantenimiento de la superficie apoyada."
+
+
+def _pdf(contenido: bytes):
+    return {"archivo": ("documento.pdf", io.BytesIO(contenido), "application/pdf")}
+
+
+def hasta_aprobada(como, pdf, programa="capturando_carbono", hectareas=5, usuario="solicitante"):
+    """Una persona llega hasta el acta del comité (aprobada). Devuelve `(publicacion_id, solicitud_id)`."""
+    publicacion_id, ids = hasta_acta(
+        como, pdf, programa=programa, priorizacion=PRIORIZACION_CICLO,
+        especificaciones=((usuario, hectareas, VIABILIDAD_CICLO),))
+    return publicacion_id, ids[0]
+
+
+def contrato_hasta_liberado(como, solicitud_id, observar_primero=False):
+    """Dirección elabora y envía; Jurídica (observa y luego) libera. Devuelve el id del contrato."""
+    direccion = como("direccion.restauracion")
+    r = direccion.post(f"/api/contratos/solicitudes/{solicitud_id}", json={"actividades": ACTIVIDADES})
+    assert r.status_code == 201, r.text
+    contrato_id = r.json()["id"]
+    juridica = como("unidad.juridica")
+    if observar_primero:
+        assert direccion.post(f"/api/contratos/{contrato_id}/enviar").status_code == 200
+        r = juridica.post(f"/api/contratos/{contrato_id}/observar", json={"observaciones": "Falta precisar plazos."})
+        assert r.status_code == 200, r.text
+    r = direccion.post(f"/api/contratos/{contrato_id}/enviar")
+    assert r.status_code == 200, r.text
+    r = juridica.post(f"/api/contratos/{contrato_id}/liberar")
+    assert r.status_code == 200, r.text
+    return contrato_id
+
+
+def hasta_contratada(como, pdf, programa="capturando_carbono", hectareas=5, usuario="solicitante",
+                     observar_primero=False):
+    """Hasta el contrato firmado y validado. Devuelve `(publicacion_id, solicitud_id, contrato_id)`."""
+    publicacion_id, solicitud_id = hasta_aprobada(como, pdf, programa, hectareas, usuario)
+    contrato_id = contrato_hasta_liberado(como, solicitud_id, observar_primero)
+    r = como(usuario).post(f"/api/contratos/{contrato_id}/firmado", files=_pdf(pdf))
+    assert r.status_code == 200, r.text
+    r = como("delegacion.toluca").post(f"/api/contratos/{contrato_id}/validar-firma", json={"aceptar": True})
+    assert r.status_code == 200, r.text
+    return publicacion_id, solicitud_id, contrato_id
+
+
+def calcular_apoyo(como, solicitud_id):
+    """Finanzas calcula el apoyo. Devuelve el JSON con las ministraciones."""
+    r = como("finanzas").post(f"/api/apoyos/solicitudes/{solicitud_id}")
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def solicitar_y_pagar(como, ministracion_id, referencia="CH-0001"):
+    """Dirección solicita el pago de una ministración y Finanzas lo registra con cheque."""
+    from app.nucleo.tiempo import fecha_hoy
+    r = como("direccion.restauracion").post(f"/api/pagos/ministraciones/{ministracion_id}/solicitar")
+    assert r.status_code == 201, r.text
+    solicitud_pago = r.json()
+    r = como("finanzas").post(f"/api/pagos/solicitudes/{solicitud_pago['id']}/pagar", json={
+        "fecha": fecha_hoy().isoformat(), "monto": solicitud_pago["monto"], "medio": "cheque",
+        "referencia": referencia})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def entregar_informe(como, pdf, solicitud_id, usuario="solicitante"):
+    r = como(usuario).post(f"/api/solicitudes/{solicitud_id}/informe-final",
+                           files=[("informe", ("informe.pdf", io.BytesIO(pdf), "application/pdf")),
+                                  ("evidencias", ("evidencia.png", io.BytesIO(FOTO), "image/png"))])
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+def verificar_en_campo(como, solicitud_id, porcentaje="100", observaciones="Cumple lo pactado."):
+    return como("delegacion.toluca").post(f"/api/cumplimiento/solicitudes/{solicitud_id}/verificacion", json={
+        "porcentaje_cumplimiento": str(porcentaje), "observaciones": observaciones})
+
+
+def hasta_verificada(como, pdf, programa="capturando_carbono", hectareas=5, usuario="solicitante"):
+    """Contrato firmado → apoyo calculado → 1.ª ministración (si hay) → informe (CC) → verificación favorable.
+    Devuelve `(publicacion_id, solicitud_id, ministraciones)`."""
+    publicacion_id, solicitud_id, _ = hasta_contratada(como, pdf, programa, hectareas, usuario)
+    apoyo = calcular_apoyo(como, solicitud_id)
+    for ministracion in apoyo["ministraciones"]:
+        if ministracion["condicion"] == "firma_contrato":
+            solicitar_y_pagar(como, ministracion["id"], "CH-FIRMA")
+    if programa == "capturando_carbono":
+        entregar_informe(como, pdf, solicitud_id, usuario)
+    r = verificar_en_campo(como, solicitud_id)
+    assert r.status_code == 201, r.text
+    return publicacion_id, solicitud_id, apoyo["ministraciones"]
+
+
+def hasta_pagada(como, pdf, programa="capturando_carbono", hectareas=5, usuario="solicitante"):
+    """Hasta pagar la última ministración (condición verificación). Devuelve `(publicacion_id, solicitud_id)`."""
+    publicacion_id, solicitud_id, ministraciones = hasta_verificada(como, pdf, programa, hectareas, usuario)
+    ultima = next(m for m in ministraciones if m["condicion"] == "verificacion")
+    solicitar_y_pagar(como, ultima["id"], "CH-FINAL")
+    return publicacion_id, solicitud_id

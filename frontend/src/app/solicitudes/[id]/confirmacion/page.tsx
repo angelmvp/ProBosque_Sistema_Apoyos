@@ -13,6 +13,8 @@ const ETIQUETA_ESTADO: Record<string, string> = {
   con_faltantes: "Con documentos faltantes", desechada: "Desechada por vencer el plazo",
   no_procedente: "No procedente", dictaminada: "Dictaminada", factible: "Factible",
   aprobada: "Aprobada", lista_espera: "En lista de espera", no_aprobada: "No aprobada",
+  contratada: "Contratada", baja: "Baja", verificada: "Verificada", posible_incumplimiento: "Posible incumplimiento",
+  pagada: "Pagada", concluida: "Concluida", suspendida: "Suspendida",
 };
 
 function Contenido() {
@@ -56,6 +58,8 @@ function Contenido() {
             nombreDescarga={`acuse-envio-${solicitud.prefolio}.pdf`} alto={recibida ? "30vh" : "50vh"} />
         </>}
         <div className="acciones">
+          {["aprobada", "contratada", "verificada", "pagada", "concluida", "baja"].includes(solicitud.estado) &&
+            <Link className="s2-boton primario" href={`/solicitudes/${id}/contrato`}>Mi contrato</Link>}
           <Link className="s2-boton secundario" href="/solicitudes">Mis solicitudes</Link>
         </div>
       </article>

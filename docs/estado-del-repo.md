@@ -1,6 +1,6 @@
 # Estado del repositorio
 
-Corte: 2026-12-07 · Rama estable: `main` (PR #3 fusionado, `8b8f68f`) · **Trabajo en curso: rama `Sprint4y5`** (Sprint 4, por cerrar). **Siguiente: rama `3ProgramasCompletos`** (Sprint 5 más pago y cierre, como camino crítico).
+Corte: 2026-12-07 · Rama estable: `main` (PR #3 fusionado, `8b8f68f`) · **Sprint 4 terminado en la rama `Sprint4y5`** (todo con commit; la fusión a `main` queda pendiente hasta revisarlo con el profesor). **Trabajo en curso: rama `3ProgramasCompletos`** (creada el 2026-12-07 desde la punta de `Sprint4y5`, `1665ed7`): Sprint 5 más pago y cierre, como camino crítico.
 
 **Cambio de prioridad (2026-12-07):** ya no se entrega por sprints, sino por **ciclos de vida completos**. La meta es presentar pronto al menos 3 ciclos de vida completos de la solicitud (CC, PS y RHF), de la convocatoria a `concluida`, más masa forestal. El Sprint 5 no se puede posponer porque es la mitad de ese flujo, así que se junta con el pago y el cierre en la rama `3ProgramasCompletos`. Ver [plan-flujos-completos-3.md](plan-flujos-completos-3.md).
 
@@ -13,8 +13,8 @@ Fuente de la planeación: `Backlog_PROBOSQUE_v5.xlsx` (hojas Parametros y Sprint
 | Sprint 1 | 2026-11-10 a 11-23 (merge a `main` el 11-23) | HU-01, HU-02, HU-03 | Acceso por rol y bitácora, portal de convocatorias, gestión de publicaciones |
 | Sprint 2 | 2026-11-23 a 11-30 (rama `sprint2`, 11-25) | HU-04, HU-05, HU-06, HU-07 | Asistente de solicitud (501 y 502), documentos, envío con acuse, recepción regional con folio y acuse |
 | Sprint 3 | 2026-11-30 a 12-06 (PR #3 a `main`) | HU-08, HU-09, HU-10, HU-11 y HU-MAF-01 a 05 | Documentos faltantes y plazo, visita técnica, polígono, dictamen técnico, y masa forestal (módulo independiente) |
-| **Sprint 4** | Backlog: 12-01 a 12-07 · rama `Sprint4y5` | HU-12 a HU-16 hechas (HU-16 sin commit); pantallas comparadas con los mockups | Dictamen jurídico, puntaje, priorización con lista de espera, comité con votos y publicación de resultados. Avance: [avance-sprint4](sprint-4/avance-sprint4.md) · Plan: [plan-sprint4y5.md](plan-sprint4y5.md) |
-| **Sprint 5** | Backlog: 12-08 a 12-14 · **se mueve a la rama `3ProgramasCompletos`** | HU-17 a HU-22 (planeadas, sin construir) | Contrato, firma, CLABE, informe final, verificación en campo y cálculo de apoyos. Reglas: [plan-sprint4y5.md](plan-sprint4y5.md) · Orden y entregas: [plan-flujos-completos-3.md](plan-flujos-completos-3.md) |
+| **Sprint 4** | Backlog: 12-01 a 12-07 · rama `Sprint4y5` | HU-12 a HU-16 hechas y con commit; pantallas comparadas con los mockups; falta fusionar a `main` (pendiente de revisión con el profesor) | Dictamen jurídico, puntaje, priorización con lista de espera, comité con votos y publicación de resultados. Avance: [avance-sprint4](sprint-4/avance-sprint4.md) · Plan: [plan-sprint4y5.md](plan-sprint4y5.md) |
+| **Sprint 5** | Backlog: 12-08 a 12-14 · **se construye en la rama `3ProgramasCompletos`** (ya creada) | HU-17 a HU-22 (planeadas, sin construir) | Contrato, firma, CLABE, informe final, verificación en campo y cálculo de apoyos. Reglas: [plan-sprint4y5.md](plan-sprint4y5.md) · Orden y entregas: [plan-flujos-completos-3.md](plan-flujos-completos-3.md) |
 
 "Entregada" significa documentada e implementada en el repo.
 
@@ -24,11 +24,11 @@ No es un sprint del backlog: es el avance para que **CC, PS y RHF** recorran el 
 
 | Etapa | Rama | Historias | Estado | Plan |
 |---|---|---|---|---|
-| 3 programas completos · entrega 1 (camino feliz a `concluida`, pago con cheque) | `3ProgramasCompletos` (rama hermana; sale de la punta de `Sprint4y5` con el Sprint 4 terminado, aunque el Sprint 5 no esté hecho) | HU-17, 18, 22, 23, 24, 20 (CC), 21 y 26 · 49 pts | Planeada, sin crear la rama | [plan-flujos-completos-3.md](plan-flujos-completos-3.md) |
+| 3 programas completos · entrega 1 (camino feliz a `concluida`, pago con cheque) | `3ProgramasCompletos` (rama hermana; creada desde la punta de `Sprint4y5`) | HU-17, 18, 22, 23, 24, 20 (CC), 21 y 26 · 49 pts | **Construida, sin commit** (2026-12-07). Docs: [3-programas-completos](3-programas-completos/README.md) | [plan-flujos-completos-3.md](plan-flujos-completos-3.md) |
 | 3 programas completos · entrega 2 (caminos alternos) | `3ProgramasCompletos` | HU-25, 35, 19 y 28 · 17 pts | Planeada | [plan-flujos-completos-3.md](plan-flujos-completos-3.md) |
 | Variantes por programa | Por definir | HU-29, 31 (RHF), HU-33 (CC), HU-39 (PS y RHF) y transversales (HU-27, 30, 32, 34, 36, 37) | Solo documentadas | Sección 7 del plan anterior |
 
-**Orden de las entregas:** 1) `Sprint4y5` (Sprint 4) → PR a `main`; 2) `3ProgramasCompletos` → PR a `main`, abierto cuando `Sprint4y5` ya esté fusionado. La rama `flujosCompletos3` del plan anterior ya no se crea.
+**Orden de las entregas:** 1) `Sprint4y5` (Sprint 4) → PR a `main`, **pendiente**: no se fusiona hasta revisarlo con el profesor; 2) `3ProgramasCompletos` → PR a `main`, abierto cuando `Sprint4y5` ya esté fusionado. Las dos son ramas hermanas: el trabajo de una no depende de que la otra se fusione. La rama `flujosCompletos3` del plan anterior ya no se crea.
 
 ## Historias de usuario (tabla general)
 
@@ -52,17 +52,19 @@ Estado: **Hecha** = backend, pantalla y pruebas en el repo · **Pendiente** = si
 | 13 | Puntaje | 4 | Hecha | [avance-sprint4](sprint-4/avance-sprint4.md) |
 | 14 | Priorización y lista de espera | 4 | Hecha | [avance-sprint4](sprint-4/avance-sprint4.md) |
 | 15 | Comité con votos | 4 | Hecha | [avance-sprint4](sprint-4/avance-sprint4.md) |
-| 16 | Publicación de resultados | 4 | Hecha (sin commit) | [avance-sprint4](sprint-4/avance-sprint4.md) |
-| 17 a 22 | Contrato, firma, CLABE, informe final, verificación, apoyos | 5 → 3 programas completos (HU-19 en la entrega 2) | Planeada | [plan-sprint4y5](plan-sprint4y5.md) · [plan-flujos-completos-3](plan-flujos-completos-3.md) |
-| 23 a 26, 28, 35 | Pago, incumplimientos, cierre, consulta del resultado, sustitución | 3 programas completos (23, 24 y 26 en la entrega 1; 25, 28 y 35 en la 2) | Planeada | [plan-flujos-completos-3](plan-flujos-completos-3.md) |
+| 16 | Publicación de resultados | 4 | Hecha | [avance-sprint4](sprint-4/avance-sprint4.md) |
+| 17, 18, 20, 21, 22 | Contrato, firma, informe final (CC), verificación y apoyos | 5 → 3 programas completos (entrega 1) | Hecha (sin commit) | [3-programas-completos](3-programas-completos/README.md) |
+| 19 | CLABE | 3 programas completos (entrega 2) | Planeada | [plan-flujos-completos-3](plan-flujos-completos-3.md) |
+| 23, 24, 26 | Solicitud de pago, pago (cheque) y cierre | 3 programas completos (entrega 1) | Hecha (sin commit) | [3-programas-completos](3-programas-completos/README.md) |
+| 25, 28, 35 | Incumplimientos, consulta del resultado, sustitución | 3 programas completos (entrega 2) | Planeada | [plan-flujos-completos-3](plan-flujos-completos-3.md) |
 
 ## Ramas
 
 | Rama | Situación |
 |---|---|
 | `main` | Estable. Tiene HU-01 a HU-11 y masa forestal (PR #3 fusionado el 2026-12-06). |
-| `Sprint4y5` | Creada desde `main` el 2026-12-06. Ya tiene HU-12 a HU-15 (commits `1ac90a1`, `4ee9944`, `0e72c39`); HU-16, la prueba de flujo y los ajustes contra mockups están en el árbol de trabajo, sin commit. Publicada en `origin/Sprint4y5`. |
-| `3ProgramasCompletos` | Todavía no existe. Rama hermana: sale de la punta de `Sprint4y5` cuando el Sprint 4 esté en un commit, aunque el Sprint 5 no esté hecho. Sustituye a `flujosCompletos3`, que ya no se crea. |
+| `Sprint4y5` | Creada desde `main` el 2026-12-06. Tiene el Sprint 4 completo (HU-12 a HU-16, la prueba de flujo, los ajustes contra mockups y la documentación), punta en `1665ed7`. Publicada en `origin/Sprint4y5`. **Fusión a `main` pendiente** de revisión con el profesor. |
+| `3ProgramasCompletos` | Creada el 2026-12-07 desde la punta de `Sprint4y5` (`1665ed7`), solo local por ahora. La entrega 1 está construida en el árbol de trabajo, **sin commit**. Rama hermana: no espera la fusión de `Sprint4y5`. Sustituye a `flujosCompletos3`, que ya no se crea. |
 | `cambios-2026-11-30`, `masa-forestal-sprint3` | Ya fusionadas en `main` por el PR #3. |
 | `masa-forestal`, `masa-forestal-sprint1`, `sprint2`, `modificaciones-sprint1` | Anteriores; su contenido ya está en `main`. |
 
@@ -73,7 +75,7 @@ Estado: **Hecha** = backend, pantalla y pruebas en el repo · **Pendiente** = si
 
 ## Pendientes y límites conocidos
 
-- Pruebas del backend en Docker (última corrida, 2026-12-07): 199 pasan y 2 fallan, ambas del entorno: `HABILITAR_AUTOLLENADO=true` en el compose y la carpeta `scripts/` no montada en el contenedor.
+- Pruebas del backend en Docker (última corrida, 2026-12-07, con la entrega 1): 225 pasan y 2 fallan, ambas del entorno: `HABILITAR_AUTOLLENADO=true` en el compose y la carpeta `scripts/` no montada en el contenedor (la matriz de roles se regenera aparte y se comprobó a mano). `npm run tipos` y `next build` sin errores.
 - Sin FO-PB-520-B ni programa Guardabosques; PSAHEM está catalogado pero no habilitado.
 - Fuera de alcance: shapefile (HU-46), traslapes entre programas, notificar a no aprobados (HU-51).
 - Varias reglas están "por confirmar" con PROBOSQUE o el profesor: ver `decisiones.md`. Se suman las de los planes nuevos: superficie mínima de RHF (0.25 frente a 0.5 ha), mínimos de cumplimiento, ministraciones de PS y RHF y quién paga en CC, PS y RHF.

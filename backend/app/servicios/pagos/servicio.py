@@ -1,0 +1,212 @@
+"""HU-23 y HU-24: solicitud de pago por ministración (Dirección) y registro del pago (Finanzas).
+
+Entrega 1: el único medio es `cheque`. El depósito exige la CLABE (HU-19) y llega en la segunda entrega.
+Nota (por confirmar con el área): en el backlog HU-24 es de la Fiduciaria del FIPASAHEM (SAH); aquí lo registra
+Finanzas para poder cerrar el ciclo de CC, PS y RHF.
+"""
+from datetime import date, datetime
+from decimal import Decimal
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.nucleo.excepciones import Conflicto, DatosInvalidos, NoEncontrado
+from app.nucleo.tiempo import ZONA, fecha_hoy
+from app.servicios.apoyos.modelos import CalculoApoyo, Ministracion
+from app.servicios.archivos.almacenamiento import guardar_pdf
+from app.servicios.autenticacion.modelos import Usuario
+from app.servicios.bitacora.servicio import registrar
+from app.servicios.cierre.guardia import exigir_abierta
+from app.servicios.contratos.modelos import Contrato
+from app.servicios.cumplimiento.modelos import VerificacionCumplimiento
+from app.servicios.pagos.modelos import Pago, SolicitudPago
+from app.servicios.seguimiento import correo, expediente as exp
+from app.servicios.seguimiento.plazos import inhabiles, sumar_dias_habiles
+from app.servicios.solicitudes.modelos import Solicitud
+from app.servicios.solicitudes.pdf import construir_pdf
+from app.servicios.solicitudes.resumen import dinero, folio_de, nombre_de, notificar_rol, obtener_solicitud
+
+PLAZO_PAGO_DIAS_HABILES = 5
+MEDIOS_ENTREGA_1 = ("cheque",)
+# Documentos del expediente que respaldan toda solicitud de pago (más la minuta en la última ministración).
+SOPORTE = (("contrato_firmado", "Contrato firmado"), ("identificacion", "Identificación"),
+           ("dictamen_tecnico", "Dictamen técnico"), ("dictamen_juridico", "Dictamen jurídico"))
+SOPORTE_VERIFICACION = (("minuta_verificacion", "Minuta de la verificación"),)
+
+
+def _ministracion(sesion: Session, ministracion_id: int) -> tuple[Ministracion, CalculoApoyo, Solicitud]:
+    ministracion = sesion.get(Ministracion, ministracion_id)
+    if ministracion is None:
+        raise NoEncontrado("La ministración no existe.")
+    calculo = sesion.get(CalculoApoyo, ministracion.calculo_id)
+    return ministracion, calculo, obtener_solicitud(sesion, calculo.solicitud_id)
+
+
+def _faltantes_de_soporte(sesion: Session, solicitud: Solicitud, ministracion: Ministracion) -> list[str]:
+    expediente = exp.de_solicitud(sesion, solicitud)
+    presentes = {d.tipo for d in expediente.documentos}
+    requeridos = SOPORTE + (SOPORTE_VERIFICACION if ministracion.condicion == "verificacion" else ())
+    return [etiqueta for tipo, etiqueta in requeridos if tipo not in presentes]
+
+
+def solicitar(sesion: Session, ministracion_id: int, usuario: Usuario, hoy: date | None = None) -> SolicitudPago:
+    ministracion, calculo, solicitud = _ministracion(sesion, ministracion_id)
+    exigir_abierta(sesion, solicitud)
+    if sesion.scalar(select(SolicitudPago.id).where(SolicitudPago.ministracion_id == ministracion.id)):
+        raise Conflicto("Esta ministración ya tiene solicitud de pago.")
+    contrato = sesion.scalar(select(Contrato).where(Contrato.solicitud_id == solicitud.id))
+    if contrato is None or contrato.estado != "firmado":
+        raise Conflicto("No se puede solicitar el pago sin contrato firmado.")  # HU-23-CA-2
+    if ministracion.condicion == "verificacion":
+        verificacion = sesion.scalar(select(VerificacionCumplimiento).where(
+            VerificacionCumplimiento.solicitud_id == solicitud.id, VerificacionCumplimiento.cumple.is_(True),
+            VerificacionCumplimiento.pago_solicitado_en.is_not(None)))
+        if verificacion is None or solicitud.estado != "verificada":
+            raise Conflicto("Esta ministración exige una verificación en campo favorable.")
+    elif solicitud.estado not in ("contratada", "verificada"):
+        raise Conflicto(f"No se puede solicitar el pago de una solicitud «{solicitud.estado}».")
+    faltantes = _faltantes_de_soporte(sesion, solicitud, ministracion)
+    if faltantes:
+        raise Conflicto("Falta soporte en el expediente: " + ", ".join(faltantes) + ".")
+    hoy = hoy or fecha_hoy()
+    limite = sumar_dias_habiles(hoy, PLAZO_PAGO_DIAS_HABILES, inhabiles(sesion))
+    folio = folio_de(sesion, solicitud.id)
+    lineas = ["PROBOSQUE - OFICIO DE SOLICITUD DE PAGO (documento de demostración)",
+              f"Folio de la solicitud: {folio}", f"Programa: {solicitud.programa.nombre}",
+              f"Persona beneficiaria: {nombre_de(solicitud)}",
+              f"Ministración {ministracion.numero} ({ministracion.porcentaje}%): ${ministracion.monto:,.2f}",
+              f"Monto total del apoyo: ${calculo.monto_total:,.2f}",
+              f"Fecha límite de pago: {limite.strftime('%d/%m/%Y')}",
+              "Soporte en el expediente: " + ", ".join(e for _, e in SOPORTE) +
+              (", " + SOPORTE_VERIFICACION[0][1] if ministracion.condicion == "verificacion" else "") + "."]
+    oficio = guardar_pdf(sesion, f"oficio-pago-{folio}-{ministracion.numero}.pdf", construir_pdf(lineas))
+    exp.agregar_documento(sesion, exp.de_solicitud(sesion, solicitud), oficio.id, "oficio_pago",
+                          f"Oficio de solicitud de pago {ministracion.numero}")
+    pago = SolicitudPago(ministracion_id=ministracion.id, solicitud_id=solicitud.id, fecha_limite_pago=limite,
+                         solicitada_por_id=usuario.id, oficio_archivo_id=oficio.id,
+                         soporte=", ".join(e for _, e in SOPORTE))
+    sesion.add(pago)
+    ministracion.estado = "solicitada"
+    sesion.flush()
+    notificar_rol(sesion, "finanzas", tipo="pago_solicitado", solicitud_id=solicitud.id,
+                  asunto=f"Pago solicitado: {folio} (ministración {ministracion.numero})",
+                  cuerpo=f"Folio {folio}: registre el pago de ${ministracion.monto:,.2f} antes del "
+                         f"{limite.strftime('%d/%m/%Y')}.")
+    registrar(sesion, accion="pago_solicitado", recurso=f"solicitud:{solicitud.id}", resultado="exitoso",
+              detalle=f"ministracion {ministracion.numero}", usuario_id=usuario.id)
+    return pago
+
+
+def vencer(sesion: Session, hoy: date | None = None) -> list[SolicitudPago]:
+    """HU-24-CA-2: sin atender en 5 días hábiles, la solicitud queda `vencida`. Aún se puede pagar."""
+    hoy = hoy or fecha_hoy()
+    marcadas = []
+    for pago in sesion.scalars(select(SolicitudPago).where(SolicitudPago.estado == "solicitada",
+                                                           SolicitudPago.fecha_limite_pago < hoy)):
+        pago.estado = "vencida"
+        registrar(sesion, accion="solicitud_pago_vencida", recurso=f"solicitud:{pago.solicitud_id}",
+                  resultado="exitoso")
+        marcadas.append(pago)
+    sesion.flush()
+    return marcadas
+
+
+def pagar(sesion: Session, solicitud_pago_id: int, usuario: Usuario, datos: dict,
+          hoy: date | None = None) -> Pago:
+    hoy = hoy or fecha_hoy()
+    solicitud_pago = sesion.get(SolicitudPago, solicitud_pago_id)
+    if solicitud_pago is None:
+        raise NoEncontrado("La solicitud de pago no existe.")
+    ministracion, calculo, solicitud = _ministracion(sesion, solicitud_pago.ministracion_id)
+    exigir_abierta(sesion, solicitud)
+    if solicitud_pago.estado not in ("solicitada", "vencida"):
+        raise Conflicto("Esta solicitud de pago ya fue pagada.")
+    errores = []
+    medio = (datos.get("medio") or "").strip()
+    if medio not in MEDIOS_ENTREGA_1:
+        errores.append({"campo": "medio", "mensaje": "El medio de pago debe ser «cheque» (el depósito con CLABE "
+                                                     "se habilita en la segunda entrega)."})
+    fecha = datos.get("fecha")
+    if fecha is None:
+        errores.append({"campo": "fecha", "mensaje": "Captura la fecha del pago."})
+    elif fecha > hoy:
+        errores.append({"campo": "fecha", "mensaje": "La fecha del pago no puede ser futura."})
+    try:
+        monto = Decimal(str(datos.get("monto")))
+    except Exception:
+        monto = None
+    if monto is None or monto != ministracion.monto:
+        errores.append({"campo": "monto", "mensaje": f"El monto debe ser igual al de la ministración "
+                                                     f"(${ministracion.monto:,.2f})."})
+    if not (datos.get("referencia") or "").strip():
+        errores.append({"campo": "referencia", "mensaje": "Captura la referencia (número de cheque)."})
+    if errores:
+        raise DatosInvalidos("El pago no es válido.", errores)
+    retraso = solicitud_pago.estado == "vencida" or hoy > solicitud_pago.fecha_limite_pago
+    pago = Pago(solicitud_pago_id=solicitud_pago.id, fecha=fecha, monto=monto, medio=medio,
+                referencia=datos["referencia"].strip(), con_retraso=retraso, registrado_por_id=usuario.id,
+                registrado_en=datetime.now(ZONA))
+    sesion.add(pago)
+    solicitud_pago.estado = "pagada"
+    ministracion.estado = "pagada"
+    sesion.flush()
+    todas = list(sesion.scalars(select(Ministracion).where(Ministracion.calculo_id == calculo.id)))
+    if all(m.estado == "pagada" for m in todas):
+        solicitud.estado = "pagada"
+    folio = folio_de(sesion, solicitud.id)
+    correo.enviar(sesion, destinatario=solicitud.solicitante.correo, tipo="pago_registrado",
+                  solicitud_id=solicitud.id, asunto=f"Se registró un pago de su solicitud {folio}",
+                  cuerpo=f"Folio {folio}: se pagó la ministración {ministracion.numero} por ${monto:,.2f} "
+                         f"({medio}, referencia {pago.referencia}).")
+    registrar(sesion, accion="pago_registrado", recurso=f"solicitud:{solicitud.id}", resultado="exitoso",
+              detalle=f"ministracion {ministracion.numero}" + (" con retraso" if retraso else ""),
+              usuario_id=usuario.id)
+    sesion.flush()
+    return pago
+
+
+def _fila_solicitud_pago(sesion: Session, sp: SolicitudPago) -> dict:
+    ministracion, calculo, solicitud = _ministracion(sesion, sp.ministracion_id)
+    pago = sesion.scalar(select(Pago).where(Pago.solicitud_pago_id == sp.id))
+    return {"id": sp.id, "ministracion_id": ministracion.id, "numero": ministracion.numero,
+            "solicitud_id": solicitud.id, "folio": folio_de(sesion, solicitud.id),
+            "programa": solicitud.programa.nombre, "nombre": nombre_de(solicitud),
+            "monto": dinero(ministracion.monto), "condicion": ministracion.condicion, "estado": sp.estado,
+            "solicitada_en": sp.solicitada_en, "fecha_limite_pago": sp.fecha_limite_pago,
+            "tiene_oficio": bool(sp.oficio_archivo_id), "soporte": sp.soporte,
+            "pago": None if pago is None else {"fecha": pago.fecha, "monto": dinero(pago.monto),
+                                               "medio": pago.medio, "referencia": pago.referencia,
+                                               "con_retraso": pago.con_retraso}}
+
+
+def bandeja(sesion: Session) -> dict:
+    """`por_solicitar`: ministraciones programadas con su condición cumplida o no; `solicitudes`: las ya pedidas."""
+    vencer(sesion)
+    solicitudes = [_fila_solicitud_pago(sesion, sp) for sp in sesion.scalars(
+        select(SolicitudPago).order_by(SolicitudPago.id.desc()))]
+    por_solicitar = []
+    for ministracion in sesion.scalars(select(Ministracion).where(Ministracion.estado == "programada")
+                                       .order_by(Ministracion.id)):
+        _, calculo, solicitud = _ministracion(sesion, ministracion.id)
+        listo = (solicitud.estado == "verificada" if ministracion.condicion == "verificacion"
+                 else solicitud.estado in ("contratada", "verificada"))
+        por_solicitar.append({"ministracion_id": ministracion.id, "numero": ministracion.numero,
+                              "solicitud_id": solicitud.id, "folio": folio_de(sesion, solicitud.id),
+                              "programa": solicitud.programa.nombre, "nombre": nombre_de(solicitud),
+                              "monto": dinero(ministracion.monto), "condicion": ministracion.condicion,
+                              "estado_solicitud": solicitud.estado, "lista": listo})
+    return {"por_solicitar": por_solicitar, "solicitudes": solicitudes}
+
+
+def oficio_archivo_id(sesion: Session, solicitud_pago_id: int) -> int:
+    sp = sesion.get(SolicitudPago, solicitud_pago_id)
+    if sp is None or not sp.oficio_archivo_id:
+        raise NoEncontrado("La solicitud de pago no tiene oficio.")
+    return sp.oficio_archivo_id
+
+
+def detalle(sesion: Session, solicitud_pago_id: int) -> dict:
+    sp = sesion.get(SolicitudPago, solicitud_pago_id)
+    if sp is None:
+        raise NoEncontrado("La solicitud de pago no existe.")
+    return _fila_solicitud_pago(sesion, sp)

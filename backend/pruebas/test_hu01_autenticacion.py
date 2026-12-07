@@ -10,24 +10,32 @@ from app.servicios.bitacora.modelos import Bitacora
 
 MENU_ESPERADO = {
     "solicitante": {"inicio", "mis_solicitudes"},
-    "delegacion.toluca": {"inicio", "expedientes", "recepcion", "plazos", "visitas", "poligonos"},
-    "direccion.general": {"inicio", "publicaciones", "expedientes_todos", "juridico", "priorizacion", "comite", "resultados"},
-    "direccion.restauracion": {"inicio", "dictamenes", "expedientes_todos", "juridico", "priorizacion", "resultados"},
+    "delegacion.toluca": {"inicio", "expedientes", "recepcion", "plazos", "visitas", "poligonos", "contratos",
+                          "verificaciones"},
+    "direccion.general": {"inicio", "publicaciones", "expedientes_todos", "juridico", "priorizacion", "comite", "resultados",
+                          "contratos", "pagos", "cierre"},
+    "direccion.restauracion": {"inicio", "dictamenes", "expedientes_todos", "juridico", "priorizacion", "resultados",
+                               "contratos", "pagos"},
     "coordinador.tecnico": {"inicio", "visitas", "expedientes_todos"},
     "tecnico.campo": {"inicio", "visitas", "poligonos", "expedientes_todos"},
     "tecnico.dictaminador": {"inicio", "dictamenes", "visitas", "poligonos", "expedientes_todos"},
-    "unidad.juridica": {"inicio", "juridico", "priorizacion"},
+    "unidad.juridica": {"inicio", "juridico", "priorizacion", "contratos"},
+    "finanzas": {"inicio", "apoyos", "pagos"},
 }
 
 BLOQUES_ESPERADOS = {
     "solicitante": {"consultar_convocatorias", "perfil", "mis_solicitudes"},
-    "delegacion.toluca": {"expedientes_delegacion", "perfil", "recepcion", "plazos", "visitas", "poligonos"},
-    "direccion.general": {"publicaciones", "expedientes_todos", "perfil", "juridico", "priorizacion", "comite", "resultados"},
-    "direccion.restauracion": {"dictamenes", "expedientes_todos", "perfil", "juridico", "priorizacion", "resultados"},
+    "delegacion.toluca": {"expedientes_delegacion", "perfil", "recepcion", "plazos", "visitas", "poligonos", "contratos",
+                          "verificaciones"},
+    "direccion.general": {"publicaciones", "expedientes_todos", "perfil", "juridico", "priorizacion", "comite", "resultados",
+                          "contratos", "pagos", "cierre"},
+    "direccion.restauracion": {"dictamenes", "expedientes_todos", "perfil", "juridico", "priorizacion", "resultados",
+                               "contratos", "pagos"},
     "coordinador.tecnico": {"visitas", "expedientes_todos", "perfil"},
     "tecnico.campo": {"visitas", "poligonos", "expedientes_todos", "perfil"},
     "tecnico.dictaminador": {"dictamenes", "visitas", "poligonos", "expedientes_todos", "perfil"},
-    "unidad.juridica": {"juridico", "priorizacion", "perfil"},
+    "unidad.juridica": {"juridico", "priorizacion", "perfil", "contratos"},
+    "finanzas": {"apoyos", "pagos", "perfil"},
 }
 
 

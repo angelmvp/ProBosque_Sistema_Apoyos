@@ -64,8 +64,8 @@ Contraseña de todos (solo desarrollo): `Probosque2026!`
 | Coordinador técnico | `coordinador.tecnico@probosque.test` | Carmen Coordinación Técnica; programa visitas de campo (HU-09) |
 | Técnico de campo | `tecnico.campo@probosque.test` | Tomás Técnico Campo; diagnóstico de visitas y polígonos (HU-09, HU-10) |
 | Técnico dictaminador | `tecnico.dictaminador@probosque.test` | Diana Técnica Dictaminadora; dictamen técnico (HU-11) |
-| Unidad Jurídica | `unidad.juridica@probosque.test` | Julia Unidad Jurídica; dictamen jurídico (HU-12) |
-| Finanzas | `finanzas@probosque.test` | Fernando Finanzas Administración; sin permisos hasta el pago (flujos completos) |
+| Unidad Jurídica | `unidad.juridica@probosque.test` | Julia Unidad Jurídica; dictamen jurídico (HU-12) y revisión de contratos (HU-17) |
+| Finanzas | `finanzas@probosque.test` | Fernando Finanzas Administración; cálculo de apoyos (HU-22) y registro de pagos (HU-24) |
 
 Para ver y probar cada pantalla paso a paso (usuario, datos de prueba y qué debe verse por sprint e historia) usa la guía **[docs/pruebas-manuales.md](docs/pruebas-manuales.md)**. Para cargar solicitudes ya armadas en cada etapa: `docker compose exec backend python -m app.semillas.flujo_demo` (atajo para demos).
 
@@ -100,3 +100,6 @@ docker-compose.yml
 - **El puerto 5432/3000/8000/5050 ya está en uso:** cierra el programa que lo usa o cambia el puerto izquierdo en `docker-compose.yml`.
 - **Windows: error `exec ./entrada.sh: no such file`:** el archivo quedó con saltos de línea CRLF. El repo trae `.gitattributes` para evitarlo; si ya clonaste, ejecuta `git rm --cached -r . && git reset --hard`.
 - **Cambié algo y no se ve:** backend y frontend recargan solos; si cambiaste dependencias usa `docker compose up --build`.
+
+### Ciclo de vida completo (3 programas completos, entrega 1)
+Contratos (`contratos.*`), apoyos (`apoyos.*`), pagos (`pagos.*`), verificación (`cumplimiento.verificar`) y cierre (`cierre.ejecutar`) se asignan así: Dirección General y Restauración elaboran contratos y solicitan pagos; Jurídica revisa contratos; la Delegación valida la firma y verifica; Finanzas calcula y paga; solo la Dirección General cierra. Detalle en `docs/3-programas-completos/` y en la matriz de roles.

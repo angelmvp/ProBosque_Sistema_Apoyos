@@ -69,3 +69,12 @@ Documentación interactiva: <http://localhost:8000/docs>. Errores: `{"codigo": "
 - Públicas, sin sesión: `GET /api/publico/resultados`, `GET /api/publico/resultados/{id}` (404 si no se ha publicado) y `GET .../pdf` (`?descargar=true`).
 
 Todos los errores 422 incluyen `{"codigo":"datos_invalidos","mensaje":"...","campos":[{"campo":"...","mensaje":"..."}]}`. Las rutas privadas verifican propietario o región en backend.
+
+### HU-17 a HU-26 (3 programas completos, entrega 1)
+- Contratos: `GET /api/contratos` (bandeja y aprobadas sin contrato), `POST /api/contratos/solicitudes/{id}` (`{actividades}`), `PUT /api/contratos/{id}`, `POST .../enviar`, `POST .../liberar`, `POST .../observar {observaciones}`, `GET /api/contratos/{id}`, `GET .../archivo` y `.../archivo-firmado` (`contratos.ver`, `contratos.elaborar`, `contratos.revisar`).
+- Firma: `GET /api/contratos/mio/{solicitud_id}` y `.../archivo` (persona dueña, solo con contrato liberado), `POST /api/contratos/{id}/firmado` (PDF), `POST .../validar-firma {aceptar, motivo}` y `POST /api/contratos/vencidos/procesar` (`contratos.validar_firma`, con alcance por región).
+- Apoyos: `GET /api/apoyos/pendientes`, `POST|GET /api/apoyos/solicitudes/{id}` (`apoyos.calcular` / `apoyos.ver`). 409 si no está `contratada` o si el cálculo ya quedó fijo.
+- Pagos: `GET /api/pagos` (por solicitar y solicitudes), `POST /api/pagos/ministraciones/{id}/solicitar` (`pagos.solicitar`), `POST /api/pagos/solicitudes/{id}/pagar {fecha, monto, medio:"cheque", referencia}` y `POST /api/pagos/vencidas/procesar` (`pagos.registrar`), `GET .../solicitudes/{id}` y `.../oficio` (`pagos.ver`).
+- Informe final (solo CC): `POST|GET /api/solicitudes/{id}/informe-final` (multipart `informe` y `evidencias`; persona dueña).
+- Verificación: `GET /api/cumplimiento/pendientes`, `POST /api/cumplimiento/solicitudes/{id}/verificacion {porcentaje_cumplimiento, observaciones}`, `GET .../solicitudes/{id}` y `.../minuta` (`cumplimiento.verificar`).
+- Cierre: `GET /api/cierre/convocatorias`, `GET .../{id}`, `POST .../{id}/cerrar`, `GET .../{id}/archivo` (`cierre.ejecutar`). Cerrada, la convocatoria responde 409 a contratos, apoyos, pagos, informe y verificación.
