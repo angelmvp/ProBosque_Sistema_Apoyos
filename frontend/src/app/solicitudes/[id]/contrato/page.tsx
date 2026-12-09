@@ -66,13 +66,17 @@ function Contenido() {
         {" "}<Link href={`/solicitudes/${id}/datos-bancarios`}>Registrar mis datos bancarios (CLABE)</Link></p>}
       {c.estado === "vencido" && <p className="s2-mensaje error">Venció el plazo de firma y la solicitud causó baja.</p>}
     </section>
-    {c.programa_clave === "capturando_carbono" && c.estado === "firmado" && <section className="tarjeta"><h2>Informe final (FO-PB-509-A)</h2>
+    {c.programa_clave === "capturando_carbono" && c.estado === "firmado" && <section className="tarjeta"><h2>Informe de actividades</h2>
+      <p className="eyebrow">HU-20 · Rol: Beneficiario</p>
       {informe ? <p>Informe entregado el {fechaCorta(informe.entregado_en)} con {informe.evidencias} evidencia(s).{informe.extemporaneo && " Se recibió fuera de plazo (extemporáneo)."}</p> :
         c.estado_solicitud !== "contratada" ? <p className="nota">El informe ya no está disponible para esta solicitud.</p> :
         <form className="formulario" onSubmit={entregarInforme}>
-          <label>Informe final (PDF)<input name="informe" type="file" accept="application/pdf" /></label>
-          <label>Evidencias (fotos o PDF)<input name="evidencias" type="file" multiple /></label>
-          <button className="s2-boton primario" type="submit">Entregar informe final</button></form>}
+          <label className="s2-campo">Periodo que se reporta<input readOnly value={c.fecha_fin ? "Hasta " + fechaCorta(c.fecha_fin) : ""} /></label>
+          <label className="s2-campo">Actividades realizadas (comprometidas en el contrato)<textarea readOnly rows={3} value={c.actividades} /></label>
+          <label className="s2-campo">Informe final, FO-PB-509-A (PDF)<input name="informe" type="file" accept="application/pdf" /></label>
+          <label className="s2-campo">Evidencia fotográfica<input name="evidencias" type="file" multiple /></label>
+          <button className="s2-boton primario" type="submit">Enviar informe</button>
+          <p className="nota">Verifica: HU-20-CA-1 · HU-20-CA-2 · Servicios: SRV-04, SRV-06</p></form>}
     </section>}
   </div>;
 }

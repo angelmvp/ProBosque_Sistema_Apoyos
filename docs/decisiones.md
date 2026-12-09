@@ -99,3 +99,16 @@ Las pantallas se hicieron abriendo antes sus mockups (`HU19`, `HU25`, `HU28` y `
 - Una baja por HU-25 agrega a la persona a `personas_incumplidas` (CURP o RFC): el siguiente dictamen jurídico la detecta (HU-12) y HU-36 lo mantendrá.
 - **Módulos nuevos:** M13 Incumplimientos y bajas, M14 Sustitución de beneficiarios (los números siguen a M12 Cierre; por confirmar con el equipo).
 - Antes de publicar los resultados, HU-28 muestra «En evaluación del comité» para `aprobada`, `lista_espera` y `no_aprobada`, para no adelantar lo que se publica en HU-16.
+
+## Rollback de pantallas a los mockups originales (HU-17 a HU-26, 3 programas completos, 2026-12-09)
+
+Las pantallas de la entrega 1 se habían construido sin abrir los mockups del equipo. Se rehicieron contra `HU17`, `HU17b`, `HU18`, `HU20`, `HU21`, `HU21b`, `HU22`, `HU23`, `HU24` y `HU26`, **conservando la lógica y la API**. La entrega 2 (HU-19, 25, 28 y 35) ya se había hecho con sus mockups y no se tocó. Se prioriza la usabilidad y el diseño aprobado; si la prueba manual de los flujos muestra una desconcordancia con el backend, se hace la migración después de esa prueba. Todo lo siguiente es una **diferencia por confirmar**:
+
+- **Datos que el mockup pide y el backend no guarda** (no se construyeron): HU-20 «Periodo», «Actividades realizadas» y «Superficie atendida» como captura (se muestran el vencimiento y las actividades del contrato, solo lectura; el contenido va en el PDF del informe); HU-22 fila «Descuentos o ajustes»; HU-24 «Comprobante»; HU-18 «Fecha de firma» editable y firmantes (se muestran, solo lectura).
+- **HU-21:** las tres comprobaciones del mockup se guardan como texto en las observaciones; Cumple/No cumple lo determina el porcentaje de cumplimiento contra el mínimo del programa (el mockup tiene un selector).
+- **HU-17:** se conserva el campo «Actividades del convenio» y «Guardar» (el backend las exige); «Generar convenio» guarda y envía a revisión jurídica.
+- **HU-18:** se conserva «Rechazar firma» (lo piden los criterios de la historia).
+- **HU-23/24:** el mockup es una pantalla por folio; se crearon `/pagos/solicitar/[id]` y `/pagos/registrar/[id]` y `/pagos` quedó como bandeja. La condición «Datos bancarios registrados» se muestra como «se exigen solo para pago por depósito», porque con cheque no hacen falta. Se agregó el medio de pago (cheque o depósito) que el mockup no trae.
+- **HU-26:** el mockup cierra un expediente; el sistema cierra la **convocatoria** completa. Se usaron los rótulos del mockup («Condiciones de cierre», «Historial del trámite») sobre el cierre por convocatoria.
+- **Bandejas** (`/contratos`, `/apoyos`, `/verificaciones`, `/pagos`, `/cierre`): los mockups no las traen y se conservan para llegar a cada folio.
+- **Roles:** los mockups asignan roles distintos a los del sistema (HU-17 «Jurídico», HU-22 a 26 «Administración»); ver `docs/3-programas-completos/discrepancias-diagramas-usuarios.md`.
