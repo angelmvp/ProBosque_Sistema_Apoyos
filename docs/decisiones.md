@@ -112,3 +112,5 @@ Las pantallas de la entrega 1 se habían construido sin abrir los mockups del eq
 - **HU-26:** el mockup cierra un expediente; el sistema cierra la **convocatoria** completa. Se usaron los rótulos del mockup («Condiciones de cierre», «Historial del trámite») sobre el cierre por convocatoria.
 - **Bandejas** (`/contratos`, `/apoyos`, `/verificaciones`, `/pagos`, `/cierre`): los mockups no las traen y se conservan para llegar a cada folio.
 - **Roles:** los mockups asignan roles distintos a los del sistema (HU-17 «Jurídico», HU-22 a 26 «Administración»); ver `docs/3-programas-completos/discrepancias-diagramas-usuarios.md`.
+
+- **HU-01 a HU-10 no se compararon contra los mockups** en este rollback: son de los sprints 1 a 3 y ya estaban probadas. Lo único pendiente es la prueba manual del flujo completo de los 3 programas y las correcciones del profesor.
