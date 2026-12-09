@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>HU-52 Emisión de credencial</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:Arial,Helvetica,sans-serif}
+.pg{width:1280px;height:760px;box-sizing:border-box;background:#F4F6F3;color:#1F2A24;padding:32px 48px;display:flex;flex-direction:column;gap:20px}
+.k{font-size:12px;color:#4A5A52}h1{margin:2px 0 0;font-size:26px}
+.card{background:#fff;border:1px solid #C9D2CC;border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.t{font-weight:700;font-size:15px}.b1{height:44px;padding:0 22px;border:0;background:#1F4D3A;color:#fff;border-radius:6px;font-size:14px}
+.b2{height:44px;padding:0 20px;border:1px solid #1F4D3A;background:#fff;color:#1F4D3A;border-radius:6px;font-size:14px}
+.ft{margin-top:auto;font-size:12px;color:#4A5A52}
+.cred{width:420px;border:2px solid #1F4D3A;border-radius:12px;background:#fff;padding:20px;display:flex;gap:16px}
+.ph{width:110px;height:140px;background:#E3EAE5;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;color:#4A5A52}
+.r{display:flex;justify-content:space-between;font-size:14px;border-bottom:1px solid #E3E8E4;padding-bottom:8px}
+</style>
+</helmet>
+<div class="pg">
+  <div><div class="k">HU-52 · Programa: Guardabosques (PEG) · Rol: Administración de programa</div><h1>Emisión de credencial</h1></div>
+  <div style="display:flex;gap:20px;flex:1">
+    <div class="card" style="flex:1.2;align-items:center;justify-content:center"><div class="t">Vista previa</div>
+      <div class="cred"><div class="ph">Foto JPG</div><div style="font-size:13px;line-height:1.7"><b>GUARDABOSQUES</b><br>[NOMBRE]<br>Núcleo: [NÚCLEO]<br>Folio: [FOLIO]<br>Vigencia: [FECHA] a [FECHA]</div></div></div>
+    <div class="card" style="flex:1"><div class="t">Datos</div>
+      <div class="r"><span>Persona</span><span>[NOMBRE]</span></div>
+      <div class="r"><span>Fotografía</span><span>Cargada (HU-41)</span></div>
+      <div class="r"><span>Vigencia</span><span>[PERIODO]</span></div>
+      <div style="display:flex;gap:10px;margin-top:auto"><button class="b2">Descargar</button><button class="b1">Emitir credencial</button></div></div>
+  </div>
+  <div class="ft">Verifica: HU-52-CA-1 · HU-52-CA-2 · Servicios: SRV-06, SRV-07 · Diseño oficial de la credencial por confirmar.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":760}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

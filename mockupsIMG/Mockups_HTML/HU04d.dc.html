@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>HU-04 Revisar y enviar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:Arial,Helvetica,sans-serif}
+.pg{width:1280px;box-sizing:border-box;background:#F4F6F3;color:#1F2A24;padding:32px 48px;display:flex;flex-direction:column;gap:18px}
+.k{font-size:12px;color:#4A5A52}h1{margin:2px 0 0;font-size:26px}
+.card{background:#fff;border:1px solid #C9D2CC;border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.t{font-weight:700;font-size:16px;color:#1F4D3A;border-bottom:2px solid #1F4D3A;padding-bottom:6px}
+.st{font-weight:700;font-size:13px;margin-top:4px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.fl{display:flex;flex-direction:column;gap:5px}label{font-size:13px;font-weight:700}
+.in{height:40px;border:1px solid #8A9A91;border-radius:6px;padding:0 10px;font-size:14px;box-sizing:border-box;background:#fff;font-family:Arial,Helvetica,sans-serif}
+.ro{background:#EEF1EE;color:#4A5A52}
+.op{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:400}
+.ops{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.b1{height:44px;padding:0 22px;border:0;background:#1F4D3A;color:#fff;border-radius:6px;font-size:14px;text-decoration:none;display:inline-flex;align-items:center}
+.b2{height:44px;padding:0 20px;border:1px solid #1F4D3A;background:#fff;color:#1F4D3A;border-radius:6px;font-size:14px;text-decoration:none;display:inline-flex;align-items:center}
+.ft{font-size:12px;color:#4A5A52}
+.note{font-size:12px;background:#FFF1D6;padding:8px 12px;border-radius:6px;color:#5A4300}
+.tag{font-size:12px;padding:4px 8px;border-radius:4px;width:fit-content;background:#E1F0E6}.bad{background:#FFE3DC}.warn{background:#FFF1D6}
+.sp{display:flex;gap:6px;font-size:12px;flex-wrap:wrap}.sp a,.sp span{padding:6px 10px;border-radius:14px;background:#E3E8E4;color:#4A5A52;text-decoration:none}
+.sp .on{background:#1F4D3A;color:#fff;font-weight:700}
+.up{display:grid;grid-template-columns:34px 1fr 260px 110px;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #E3E8E4;font-size:14px}
+.n{width:26px;height:26px;border-radius:13px;background:#E3E8E4;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+.sub{font-size:12px;color:#4A5A52}
+.hd{display:flex;justify-content:space-between;align-items:flex-end}
+</style>
+</helmet>
+<div class="pg">
+<div class="hd"><div><div class="k">HU-04 · MK-04-4 · Rol: persona solicitante · Paso 6 de 6</div><h1>Revisar y enviar</h1></div></div>
+<div class="sp"><a href="Main.dc.html">1 · Solicitud Única (FO-PB-501)</a><a href="HU04b.dc.html">2 · Registro de Información (FO-PB-502)</a><a href="HU04c.dc.html">3 · Propuesta de actividades (FO-PB-520-B)</a><a href="HU05.dc.html">4 · Documentos: identidad y representación</a><a href="HU06.dc.html">5 · Documentos: propiedad, posesión y requisitos</a><span class="on">6 · Revisar y enviar</span></div>
+<div class="card"><div class="t">Estado de cada parte de la solicitud</div>
+ <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #E3E8E4;padding:10px 0;font-size:14px"><span>Solicitud Única (FO-PB-501)</span><span style="display:flex;gap:12px;align-items:center"><span class="sub">[N] campos obligatorios</span><span class="tag ">Completo</span><a href="Main.dc.html" style="color:#1F4D3A;font-size:13px">Editar</a></span></div>
+ <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #E3E8E4;padding:10px 0;font-size:14px"><span>Registro de Información (FO-PB-502)</span><span style="display:flex;gap:12px;align-items:center"><span class="sub">FO-PB-502</span><span class="tag ">Completo</span><a href="HU04b.dc.html" style="color:#1F4D3A;font-size:13px">Editar</a></span></div>
+ <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #E3E8E4;padding:10px 0;font-size:14px"><span>Propuesta de actividades (FO-PB-520-B)</span><span style="display:flex;gap:12px;align-items:center"><span class="sub">solo si aplica</span><span class="tag ">Completo</span><a href="HU04c.dc.html" style="color:#1F4D3A;font-size:13px">Editar</a></span></div>
+ <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #E3E8E4;padding:10px 0;font-size:14px"><span>Documentos de identidad y representación</span><span style="display:flex;gap:12px;align-items:center"><span class="sub">[N] de [M]</span><span class="tag bad">Incompleto</span><a href="HU05.dc.html" style="color:#1F4D3A;font-size:13px">Editar</a></span></div>
+ <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #E3E8E4;padding:10px 0;font-size:14px"><span>Documentos de propiedad, posesión y requisitos</span><span style="display:flex;gap:12px;align-items:center"><span class="sub">[N] de [M]</span><span class="tag bad">Incompleto</span><a href="HU06.dc.html" style="color:#1F4D3A;font-size:13px">Editar</a></span></div>
+ <div style="font-size:13px;color:#8A2B12">No se puede enviar mientras falten datos o documentos obligatorios (criterio por confirmar con el profesor).</div></div>
+<div style="display:flex;justify-content:space-between"><a class="b2" href="HU06.dc.html">← Anterior</a><a class="b1" href="HU07.dc.html">Enviar solicitud y obtener acuse →</a></div>
+<div class="ft">Verifica: HU-04-CA-1 · HU-04-CA-2 · Servicios: SRV-04, SRV-07</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

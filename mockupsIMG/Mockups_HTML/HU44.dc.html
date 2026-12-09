@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>HU-44 Consulta de zona y monto</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:Arial,Helvetica,sans-serif}
+.pg{width:1280px;height:760px;box-sizing:border-box;background:#F4F6F3;color:#1F2A24;padding:32px 48px;display:flex;flex-direction:column;gap:20px}
+.k{font-size:12px;color:#4A5A52}h1{margin:2px 0 0;font-size:26px}
+.card{background:#fff;border:1px solid #C9D2CC;border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.t{font-weight:700;font-size:15px}.fl{display:flex;flex-direction:column;gap:6px}label{font-size:13px;font-weight:700}
+.in{height:44px;border:1px solid #8A9A91;border-radius:6px;padding:0 10px;font-size:14px;box-sizing:border-box}
+.b1{height:44px;padding:0 22px;border:0;background:#1F4D3A;color:#fff;border-radius:6px;font-size:14px}
+.ft{margin-top:auto;font-size:12px;color:#4A5A52}.tag{font-size:12px;padding:4px 8px;border-radius:4px;width:fit-content;background:#E1F0E6}
+.map{background:repeating-linear-gradient(45deg,#E3EAE5,#E3EAE5 10px,#EDF2EE 10px,#EDF2EE 20px);border:1px dashed #8A9A91;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#4A5A52;font-size:13px;flex:1}
+.r{display:flex;justify-content:space-between;font-size:14px;border-bottom:1px solid #E3E8E4;padding-bottom:8px}
+</style>
+</helmet>
+<div class="pg">
+  <div><div class="k">HU-44 · Programa: Servicios Ambientales Hidrológicos · Rol: Solicitante / Técnico</div><h1>Consulta de zona y monto</h1></div>
+  <div style="display:flex;gap:20px;flex:1">
+    <div class="card" style="flex:1.5"><div class="t">Ubicación del predio</div><div class="map">Espacio de mapa con zonas de elegibilidad</div>
+      <div style="display:flex;gap:10px;align-items:flex-end"><div class="fl" style="flex:1"><label for="la">Latitud</label><input id="la" class="in" type="text"></div><div class="fl" style="flex:1"><label for="lo">Longitud</label><input id="lo" class="in" type="text"></div><button class="b1">Consultar</button></div></div>
+    <div class="card" style="flex:1"><div class="t">Resultado</div>
+      <div class="r"><span>Zona</span><span class="tag">[ZONA]</span></div>
+      <div class="r"><span>Monto por hectárea</span><span>$[MONTO]</span></div>
+      <div class="r"><span>Tope de superficie</span><span>[HA] ha</span></div>
+      <div style="font-size:13px;color:#8A2B12">Estado de error: la coordenada está fuera de las zonas elegibles.</div></div>
+  </div>
+  <div class="ft">Verifica: HU-44-CA-1 · HU-44-CA-2 · Servicios: SRV-09, SRV-03 · Zonas, montos y topes por confirmar (parámetros del programa).</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":760}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

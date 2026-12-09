@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>HU-18 Registro de firma</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:Arial,Helvetica,sans-serif}
+.pg{width:1280px;height:760px;box-sizing:border-box;background:#F4F6F3;color:#1F2A24;padding:32px 48px;display:flex;flex-direction:column;gap:20px}
+.k{font-size:12px;color:#4A5A52}h1{margin:2px 0 0;font-size:26px}
+.card{background:#fff;border:1px solid #C9D2CC;border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.t{font-weight:700;font-size:15px}.fl{display:flex;flex-direction:column;gap:6px}label{font-size:13px;font-weight:700}
+.in{height:44px;border:1px solid #8A9A91;border-radius:6px;padding:0 10px;font-size:14px;box-sizing:border-box}
+.b1{height:44px;padding:0 22px;border:0;background:#1F4D3A;color:#fff;border-radius:6px;font-size:14px}
+.ft{margin-top:auto;font-size:12px;color:#4A5A52}
+.tag{font-size:12px;padding:4px 8px;border-radius:4px;width:fit-content;background:#FFF1D6}
+.up{border:2px dashed #8A9A91;border-radius:8px;padding:28px;text-align:center;font-size:14px;color:#4A5A52}
+</style>
+</helmet>
+<div class="pg">
+  <div style="display:flex;justify-content:space-between;align-items:flex-end"><div><div class="k">HU-18 · Rol: Jurídico · Folio [FOLIO]</div><h1>Registro del convenio firmado</h1></div><span class="tag">Estado: Pendiente de firma</span></div>
+  <div style="display:flex;gap:20px;flex:1">
+    <div class="card" style="flex:1"><div class="t">Documento firmado</div>
+      <div class="up">Arrastra aquí el convenio firmado (PDF) o selecciónalo<br><br><button class="b1">Seleccionar archivo</button></div>
+      <div class="fl"><label for="ff">Fecha de firma</label><input id="ff" class="in" type="date"></div></div>
+    <div class="card" style="flex:1"><div class="t">Firmantes</div>
+      <div style="display:flex;justify-content:space-between;font-size:14px;border-bottom:1px solid #E3E8E4;padding-bottom:10px"><span>Beneficiario: [NOMBRE]</span><input type="checkbox" aria-label="Firmó beneficiario" style="width:20px;height:20px"></div>
+      <div style="display:flex;justify-content:space-between;font-size:14px;border-bottom:1px solid #E3E8E4;padding-bottom:10px"><span>Representante de PROBOSQUE</span><input type="checkbox" aria-label="Firmó PROBOSQUE" style="width:20px;height:20px"></div>
+      <button class="b1" style="margin-top:auto">Registrar firma</button></div>
+  </div>
+  <div class="ft">Verifica: HU-18-CA-1 · HU-18-CA-2 · Servicios: SRV-06, SRV-07 · Firma física, sin firma electrónica externa.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":760}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

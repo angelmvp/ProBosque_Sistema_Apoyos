@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>HU-04 Registro de Información</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:Arial,Helvetica,sans-serif}
+.pg{width:1280px;box-sizing:border-box;background:#F4F6F3;color:#1F2A24;padding:32px 48px;display:flex;flex-direction:column;gap:18px}
+.k{font-size:12px;color:#4A5A52}h1{margin:2px 0 0;font-size:26px}
+.card{background:#fff;border:1px solid #C9D2CC;border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.t{font-weight:700;font-size:16px;color:#1F4D3A;border-bottom:2px solid #1F4D3A;padding-bottom:6px}
+.st{font-weight:700;font-size:13px;margin-top:4px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.fl{display:flex;flex-direction:column;gap:5px}label{font-size:13px;font-weight:700}
+.in{height:40px;border:1px solid #8A9A91;border-radius:6px;padding:0 10px;font-size:14px;box-sizing:border-box;background:#fff;font-family:Arial,Helvetica,sans-serif}
+.ro{background:#EEF1EE;color:#4A5A52}
+.op{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:400}
+.ops{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.b1{height:44px;padding:0 22px;border:0;background:#1F4D3A;color:#fff;border-radius:6px;font-size:14px;text-decoration:none;display:inline-flex;align-items:center}
+.b2{height:44px;padding:0 20px;border:1px solid #1F4D3A;background:#fff;color:#1F4D3A;border-radius:6px;font-size:14px;text-decoration:none;display:inline-flex;align-items:center}
+.ft{font-size:12px;color:#4A5A52}
+.note{font-size:12px;background:#FFF1D6;padding:8px 12px;border-radius:6px;color:#5A4300}
+.tag{font-size:12px;padding:4px 8px;border-radius:4px;width:fit-content;background:#E1F0E6}.bad{background:#FFE3DC}.warn{background:#FFF1D6}
+.sp{display:flex;gap:6px;font-size:12px;flex-wrap:wrap}.sp a,.sp span{padding:6px 10px;border-radius:14px;background:#E3E8E4;color:#4A5A52;text-decoration:none}
+.sp .on{background:#1F4D3A;color:#fff;font-weight:700}
+.up{display:grid;grid-template-columns:34px 1fr 260px 110px;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #E3E8E4;font-size:14px}
+.n{width:26px;height:26px;border-radius:13px;background:#E3E8E4;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+.sub{font-size:12px;color:#4A5A52}
+.hd{display:flex;justify-content:space-between;align-items:flex-end}
+</style>
+</helmet>
+<div class="pg">
+<div class="hd"><div><div class="k">HU-04 · MK-04-2 · Rol: persona solicitante · Formulario web editable basado en FO-PB-502 Registro de Información de la persona solicitante y/o beneficiaria 2026</div><h1>Registro de Información</h1></div><div class="tag warn">Borrador sin enviar</div></div>
+<div class="sp"><a href="Main.dc.html">1 · Solicitud Única (FO-PB-501)</a><span class="on">2 · Registro de Información (FO-PB-502)</span><a href="HU04c.dc.html">3 · Propuesta de actividades (FO-PB-520-B)</a><a href="HU05.dc.html">4 · Documentos: identidad y representación</a><a href="HU06.dc.html">5 · Documentos: propiedad, posesión y requisitos</a><a href="HU04d.dc.html">6 · Revisar y enviar</a></div>
+<div class="card"><div class="t">Encabezado</div>
+ <div class="g4"><div class="fl"><label for="fp">Folio del programa 2026</label><input id="fp" class="in ro" type="text" placeholder="lo asigna el sistema" readonly></div><div class="fl"><label for="fa">Fecha del alta en el Programa (dd/mm/aaaa)</label><input id="fa" class="in ro" type="text" placeholder="se registra al enviar" readonly></div><div class="fl"><label for="r23">Folio de refrendo/mantenimiento 2023</label><input id="r23" class="in" type="text" placeholder=""></div><div class="fl"><label for="r24">Folio de refrendo/mantenimiento 2024</label><input id="r24" class="in" type="text" placeholder=""></div></div>
+ <div class="g4"><div class="fl"><label for="r25">Folio de refrendo/mantenimiento 2025</label><input id="r25" class="in" type="text" placeholder=""></div></div></div>
+<div class="card"><div class="t">Datos de la persona solicitante y/o beneficiaria</div>
+ <div class="g3"><div class="fl"><label for="a2">Primer apellido</label><input id="a2" class="in" type="text" placeholder=""></div><div class="fl"><label for="a3">Segundo apellido</label><input id="a3" class="in" type="text" placeholder=""></div><div class="fl"><label for="a1">Nombre(s)</label><input id="a1" class="in" type="text" placeholder=""></div><div class="fl"><label for="fn">Fecha de nacimiento (dd/mm/aaaa)</label><input id="fn" class="in" type="text" placeholder=""></div><div class="fl"><label>Sexo</label><div class="ops"><label class="op"><input type="radio" name="sx"> H = Hombre</label><label class="op"><input type="radio" name="sx"> M = Mujer</label></div></div><div class="fl"><label for="ec">Estado civil</label><input id="ec" class="in" type="text" placeholder=""></div><div class="fl"><label for="gs">Grado de estudios</label><input id="gs" class="in" type="text" placeholder=""></div><div class="fl"><label for="ti">Tipo de identificación oficial</label><input id="ti" class="in" type="text" placeholder=""></div><div class="fl"><label for="ci">Clave o folio del documento oficial</label><input id="ci" class="in" type="text" placeholder=""></div><div class="fl"><label for="na">Nacionalidad</label><input id="na" class="in" type="text" placeholder=""></div><div class="fl"><label for="en">Entidad de nacimiento</label><input id="en" class="in" type="text" placeholder=""></div><div class="fl"><label for="cu">Clave Única de Registro de Población (CURP)</label><input id="cu" class="in" type="text" placeholder=""></div><div class="fl"><label for="tf">Teléfono fijo</label><input id="tf" class="in" type="tel" placeholder=""></div><div class="fl"><label for="tc">Teléfono celular</label><input id="tc" class="in" type="tel" placeholder=""></div><div class="fl"><label for="ce">Correo electrónico</label><input id="ce" class="in" type="email" placeholder=""></div><div class="fl"><label for="rsn">Cuenta de red social</label><input id="rsn" class="in" type="text" placeholder=""></div></div>
+ <div class="sub">El formato indica que es obligatorio llenar todos los campos, corroborando la información con la identificación oficial o el comprobante de domicilio. El correo capturado es el que la persona autoriza para recibir notificaciones.</div></div>
+<div class="card"><div class="t">Domicilio</div>
+ <div class="g4"><div class="fl"><label for="d1">Calle</label><input id="d1" class="in" type="text" placeholder=""></div><div class="fl"><label for="d2">Número exterior</label><input id="d2" class="in" type="text" placeholder=""></div><div class="fl"><label for="d3">Número interior</label><input id="d3" class="in" type="text" placeholder=""></div><div class="fl"><label for="d4">Colonia</label><input id="d4" class="in" type="text" placeholder=""></div><div class="fl"><label for="d5">Entre calle</label><input id="d5" class="in" type="text" placeholder=""></div><div class="fl"><label for="d6">Y calle</label><input id="d6" class="in" type="text" placeholder=""></div><div class="fl"><label for="d7">Otra referencia</label><input id="d7" class="in" type="text" placeholder=""></div><div class="fl"><label for="d8">Localidad</label><input id="d8" class="in" type="text" placeholder=""></div><div class="fl"><label for="d9">Municipio</label><input id="d9" class="in" type="text" placeholder=""></div><div class="fl"><label for="d10">Entidad</label><input id="d10" class="in" type="text" placeholder=""></div><div class="fl"><label for="d11">Código postal</label><input id="d11" class="in" type="text" placeholder=""></div></div></div>
+<div class="card"><div class="t">Aviso de privacidad</div>
+ <div class="sub" style="font-size:13px">Los datos se incorporan a las bases de datos personales de los programas de PROBOSQUE 2026 para cumplir los requisitos de participación y dar seguimiento. La entrega de los datos es obligatoria; sin ellos no se puede atender el trámite. Se entiende consentimiento si no manifiesta disconformidad. Derechos ARCO: Unidad de Transparencia y UIPPE de PROBOSQUE, Metepec, Estado de México (texto completo en el formato FO-PB-502).</div>
+ <label class="op" style="align-items:flex-start"><input type="checkbox" style="margin-top:3px"> He leído el aviso de privacidad y autorizo el correo electrónico capturado para oír y recibir notificaciones.</label>
+ <div class="g3"><div class="fl"><label for="lf">Lugar y fecha de elaboración</label><input id="lf" class="in" type="text" placeholder=""></div><div class="fl"><label for="nf">Nombre de la persona solicitante y/o beneficiaria</label><input id="nf" class="in" type="text" placeholder=""></div></div>
+ <div class="sub">En el formato impreso la persona firma; cómo se representa la firma en el sistema: por confirmar. El trámite es gratuito.</div></div>
+<div style="display:flex;justify-content:space-between"><a class="b2" href="Main.dc.html">← Anterior: Solicitud Única</a><div style="display:flex;gap:10px"><button class="b2">Guardar borrador</button><a class="b1" href="HU04c.dc.html">Guardar y continuar →</a></div></div>
+<div class="ft">Verifica: HU-04-CA-1 · HU-04-CA-2 · Servicios: SRV-04, SRV-07 · Si aplica igual al programa Guardabosques: por confirmar.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>HU-14 Priorización</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:Arial,Helvetica,sans-serif}
+.pg{width:1280px;height:760px;box-sizing:border-box;background:#F4F6F3;color:#1F2A24;padding:32px 48px;display:flex;flex-direction:column;gap:20px}
+.k{font-size:12px;color:#4A5A52}h1{margin:2px 0 0;font-size:26px}
+.card{background:#fff;border:1px solid #C9D2CC;border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.t{font-weight:700;font-size:15px}.fl{display:flex;flex-direction:column;gap:6px}label{font-size:13px;font-weight:700}
+.in{height:44px;border:1px solid #8A9A91;border-radius:6px;padding:0 10px;font-size:14px;box-sizing:border-box}
+.b1{height:44px;padding:0 22px;border:0;background:#1F4D3A;color:#fff;border-radius:6px;font-size:14px}
+.ft{margin-top:auto;font-size:12px;color:#4A5A52}
+.tag{font-size:12px;padding:4px 8px;border-radius:4px;width:fit-content;background:#E1F0E6}.warn{background:#FFF1D6}
+.tr{display:grid;grid-template-columns:60px 1fr 120px 140px;gap:8px;align-items:center;padding:11px 0;border-bottom:1px solid #E3E8E4;font-size:14px}.th{font-size:12px;color:#4A5A52}
+.note{background:#EAF1EC;border-radius:6px;padding:12px 14px;font-size:13px}
+</style>
+</helmet>
+<div class="pg">
+  <div><div class="k">HU-14 · Rol: Dirección de programa</div><h1>Lista de prelación y corte por presupuesto</h1></div>
+  <div style="display:flex;gap:20px;flex:1">
+    <div class="card" style="flex:1.8"><div class="t">Solicitudes ordenadas por puntaje</div>
+      <div class="tr th"><div>Orden</div><div>Folio</div><div>Puntaje</div><div>Resultado</div></div>
+      <div class="tr"><div>1</div><div>[FOLIO-001]</div><div>[total]</div><div><span class="tag">Dentro del corte</span></div></div>
+      <div class="tr"><div>2</div><div>[FOLIO-002]</div><div>[total]</div><div><span class="tag">Dentro del corte</span></div></div>
+      <div class="tr"><div>3</div><div>[FOLIO-003]</div><div>[total]</div><div><span class="tag warn">Lista de espera</span></div></div>
+      <div class="note">El criterio de desempate está por confirmar con el programa.</div></div>
+    <div class="card" style="flex:1"><div class="t">Presupuesto</div>
+      <div class="fl"><label for="pr">Presupuesto disponible ($)</label><input id="pr" class="in" type="number"></div>
+      <div style="display:flex;justify-content:space-between;font-size:14px"><span>Monto acumulado</span><span style="font-weight:700">$[ACUM]</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:14px"><span>Solicitudes dentro del corte</span><span style="font-weight:700">[N]</span></div>
+      <button class="b1" style="margin-top:auto">Enviar a aprobación</button></div>
+  </div>
+  <div class="ft">Verifica: HU-14-CA-1 · HU-14-CA-2 · Servicios: SRV-05, SRV-07</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":760}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

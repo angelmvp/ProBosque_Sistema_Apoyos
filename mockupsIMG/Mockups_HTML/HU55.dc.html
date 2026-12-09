@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>HU-55 Recepción de reportes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:Arial,Helvetica,sans-serif}
+.pg{width:1280px;height:760px;box-sizing:border-box;background:#F4F6F3;color:#1F2A24;padding:32px 48px;display:flex;flex-direction:column;gap:20px}
+.k{font-size:12px;color:#4A5A52}h1{margin:2px 0 0;font-size:26px}
+.card{background:#fff;border:1px solid #C9D2CC;border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.b2{height:36px;padding:0 14px;border:1px solid #1F4D3A;background:#fff;color:#1F4D3A;border-radius:6px;font-size:13px}
+.ft{margin-top:auto;font-size:12px;color:#4A5A52}.tag{font-size:12px;padding:4px 8px;border-radius:4px;width:fit-content;background:#E1F0E6}.warn{background:#FFF1D6}
+.tr{display:grid;grid-template-columns:1fr 130px 140px 160px;gap:8px;align-items:center;padding:11px 0;border-bottom:1px solid #E3E8E4;font-size:14px}.th{font-size:12px;color:#4A5A52}
+</style>
+</helmet>
+<div class="pg">
+  <div><div class="k">HU-55 · Programa: Guardabosques (PEG) · Rol: Coordinación regional</div><h1>Recepción de reportes mensuales</h1></div>
+  <div class="card" style="flex:1">
+    <div class="tr th"><div>Guardabosques</div><div>Mes</div><div>Estado</div><div>Acción</div></div>
+    <div class="tr"><div>[NOMBRE]</div><div>[MES]</div><div><span class="tag warn">Por revisar</span></div><button class="b2">Revisar y acusar</button></div>
+    <div class="tr"><div>[NOMBRE]</div><div>[MES]</div><div><span class="tag">Acuse registrado</span></div><button class="b2">Ver acuse</button></div>
+    <div class="tr"><div>[NOMBRE]</div><div>[MES]</div><div><span class="tag warn">Sin reporte</span></div><div style="font-size:12px;color:#4A5A52">Plazo vence [FECHA]</div></div></div>
+  <div class="ft">Verifica: HU-55-CA-1 · HU-55-CA-2 · Servicios: SRV-06, SRV-07 · Plazo de entrega por confirmar.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":760}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

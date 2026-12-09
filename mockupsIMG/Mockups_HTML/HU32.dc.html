@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>HU-32 Control de pagos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:Arial,Helvetica,sans-serif}
+.pg{width:1280px;height:760px;box-sizing:border-box;background:#F4F6F3;color:#1F2A24;padding:32px 48px;display:flex;flex-direction:column;gap:20px}
+.k{font-size:12px;color:#4A5A52}h1{margin:2px 0 0;font-size:26px}
+.card{background:#fff;border:1px solid #C9D2CC;border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.t{font-weight:700;font-size:15px}.ft{margin-top:auto;font-size:12px;color:#4A5A52}
+.tag{font-size:12px;padding:4px 8px;border-radius:4px;width:fit-content;background:#E1F0E6}.warn{background:#FFF1D6}.bad{background:#FFE3DC}
+.tr{display:grid;grid-template-columns:1fr 130px 130px 130px 130px;gap:8px;align-items:center;padding:11px 0;border-bottom:1px solid #E3E8E4;font-size:14px}.th{font-size:12px;color:#4A5A52}
+.kp{flex:1;background:#fff;border:1px solid #C9D2CC;border-radius:8px;padding:16px;font-size:13px;color:#4A5A52}.kp b{display:block;font-size:24px;color:#1F2A24;margin-top:4px}
+</style>
+</helmet>
+<div class="pg">
+  <div><div class="k">HU-32 · Rol: Administración</div><h1>Control de pagos por beneficiario</h1></div>
+  <div style="display:flex;gap:16px"><div class="kp">Pagado<b>$[MONTO]</b></div><div class="kp">Pendiente<b>$[MONTO]</b></div><div class="kp">Con alerta<b>[N]</b></div></div>
+  <div class="card" style="flex:1">
+    <div class="tr th"><div>Beneficiario</div><div>Comprometido</div><div>Pagado</div><div>Pendiente</div><div>Estado</div></div>
+    <div class="tr"><div>[NOMBRE]</div><div>$[M]</div><div>$[M]</div><div>$0</div><div><span class="tag">Al corriente</span></div></div>
+    <div class="tr"><div>[NOMBRE]</div><div>$[M]</div><div>$[M]</div><div>$[M]</div><div><span class="tag warn">Pendiente</span></div></div>
+    <div class="tr"><div>[NOMBRE]</div><div>$[M]</div><div>$[M]</div><div>$[M]</div><div><span class="tag bad">Alerta</span></div></div></div>
+  <div class="ft">Verifica: HU-32-CA-1 · HU-32-CA-2 · Servicios: SRV-08, SRV-10 · Criterio de alerta por confirmar.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":760}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

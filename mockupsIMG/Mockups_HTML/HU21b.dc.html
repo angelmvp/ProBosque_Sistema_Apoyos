@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>HU-21 Minuta y solicitud de pago</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:Arial,Helvetica,sans-serif}
+.pg{width:1280px;height:760px;box-sizing:border-box;background:#F4F6F3;color:#1F2A24;padding:32px 48px;display:flex;flex-direction:column;gap:20px}
+.k{font-size:12px;color:#4A5A52}h1{margin:2px 0 0;font-size:26px}
+.card{background:#fff;border:1px solid #C9D2CC;border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.t{font-weight:700;font-size:15px}.b1{height:44px;padding:0 22px;border:0;background:#1F4D3A;color:#fff;border-radius:6px;font-size:14px}
+.ft{margin-top:auto;font-size:12px;color:#4A5A52}.tag{font-size:12px;padding:4px 8px;border-radius:4px;width:fit-content;background:#E1F0E6}
+.up{border:2px dashed #8A9A91;border-radius:8px;padding:22px;text-align:center;font-size:14px;color:#4A5A52}
+.r{display:flex;justify-content:space-between;font-size:14px;border-bottom:1px solid #E3E8E4;padding-bottom:8px}
+</style>
+</helmet>
+<div class="pg">
+  <div><div class="k">HU-21 · MK-21-2 · Rol: Delegación Regional Forestal · Folio [FOLIO]</div><h1>Minuta de verificación y solicitud de pago</h1></div>
+  <div style="display:flex;gap:20px;flex:1">
+    <div class="card" style="flex:1"><div class="t">Minuta firmada</div>
+      <div class="up">Adjunta la minuta firmada (PDF)<br><br><button class="b1">Seleccionar archivo</button></div>
+      <div class="r"><span>Estado de la minuta</span><span class="tag">Firmada</span></div></div>
+    <div class="card" style="flex:1"><div class="t">Solicitud de pago</div>
+      <div class="r"><span>Verificación</span><span class="tag">Cumple</span></div>
+      <div class="r"><span>Monto a solicitar</span><span style="font-weight:700">$[MONTO]</span></div>
+      <button class="b1" style="margin-top:auto">Solicitar pago</button></div>
+  </div>
+  <div class="ft">Verifica: HU-21-CA-1 · HU-21-CA-2 · Servicios: SRV-08, SRV-07</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":760}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

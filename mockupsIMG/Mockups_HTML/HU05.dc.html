@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>HU-05 Documentos de identidad y representación</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:Arial,Helvetica,sans-serif}
+.pg{width:1280px;box-sizing:border-box;background:#F4F6F3;color:#1F2A24;padding:32px 48px;display:flex;flex-direction:column;gap:18px}
+.k{font-size:12px;color:#4A5A52}h1{margin:2px 0 0;font-size:26px}
+.card{background:#fff;border:1px solid #C9D2CC;border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.t{font-weight:700;font-size:16px;color:#1F4D3A;border-bottom:2px solid #1F4D3A;padding-bottom:6px}
+.st{font-weight:700;font-size:13px;margin-top:4px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.fl{display:flex;flex-direction:column;gap:5px}label{font-size:13px;font-weight:700}
+.in{height:40px;border:1px solid #8A9A91;border-radius:6px;padding:0 10px;font-size:14px;box-sizing:border-box;background:#fff;font-family:Arial,Helvetica,sans-serif}
+.ro{background:#EEF1EE;color:#4A5A52}
+.op{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:400}
+.ops{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.b1{height:44px;padding:0 22px;border:0;background:#1F4D3A;color:#fff;border-radius:6px;font-size:14px;text-decoration:none;display:inline-flex;align-items:center}
+.b2{height:44px;padding:0 20px;border:1px solid #1F4D3A;background:#fff;color:#1F4D3A;border-radius:6px;font-size:14px;text-decoration:none;display:inline-flex;align-items:center}
+.ft{font-size:12px;color:#4A5A52}
+.note{font-size:12px;background:#FFF1D6;padding:8px 12px;border-radius:6px;color:#5A4300}
+.tag{font-size:12px;padding:4px 8px;border-radius:4px;width:fit-content;background:#E1F0E6}.bad{background:#FFE3DC}.warn{background:#FFF1D6}
+.sp{display:flex;gap:6px;font-size:12px;flex-wrap:wrap}.sp a,.sp span{padding:6px 10px;border-radius:14px;background:#E3E8E4;color:#4A5A52;text-decoration:none}
+.sp .on{background:#1F4D3A;color:#fff;font-weight:700}
+.up{display:grid;grid-template-columns:34px 1fr 260px 110px;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #E3E8E4;font-size:14px}
+.n{width:26px;height:26px;border-radius:13px;background:#E3E8E4;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+.sub{font-size:12px;color:#4A5A52}
+.hd{display:flex;justify-content:space-between;align-items:flex-end}
+</style>
+</helmet>
+<div class="pg">
+<div class="hd"><div><div class="k">HU-05 · MK-05 · Rol: persona solicitante · Paso 4 de 6 · Folio en borrador [FOLIO]</div><h1>Cargar documentos de identidad y representación</h1></div></div>
+<div class="sp"><a href="Main.dc.html">1 · Solicitud Única (FO-PB-501)</a><a href="HU04b.dc.html">2 · Registro de Información (FO-PB-502)</a><a href="HU04c.dc.html">3 · Propuesta de actividades (FO-PB-520-B)</a><span class="on">4 · Documentos: identidad y representación</span><a href="HU06.dc.html">5 · Documentos: propiedad, posesión y requisitos</a><a href="HU04d.dc.html">6 · Revisar y enviar</a></div>
+<div class="card"><div class="t">Documentos a adjuntar (numeración del comprobante FO-PB-501-A)</div>
+ <div class="up"><div class="n">1</div><div><div>Identificación oficial vigente con fotografía</div><div class="sub">Si no trae domicilio: comprobante de domicilio con antigüedad máxima de 3 meses</div></div><input type="file" aria-label="Archivo: Identificación oficial vigente con fotografía" style="font-size:12px"><span class="tag">Cargado</span></div>
+ <div class="up"><div class="n">2</div><div><div>CURP actualizada</div><div class="sub"></div></div><input type="file" aria-label="Archivo: CURP actualizada" style="font-size:12px"><span class="tag bad">Pendiente</span></div>
+ <div class="up"><div class="n">6</div><div><div>Ejidos y comunidades: acta de elección de órganos de representación</div><div class="sub">O credenciales vigentes del RAN</div></div><input type="file" aria-label="Archivo: Ejidos y comunidades: acta de elección de órganos de representación" style="font-size:12px"><span class="tag warn">Según tipo de persona</span></div>
+ <div class="up"><div class="n">7</div><div><div>Personas jurídicas colectivas: constitución protocolizada</div><div class="sub"></div></div><input type="file" aria-label="Archivo: Personas jurídicas colectivas: constitución protocolizada" style="font-size:12px"><span class="tag warn">Según tipo de persona</span></div>
+ <div class="up"><div class="n">8</div><div><div>Representante legal: documento de representación</div><div class="sub"></div></div><input type="file" aria-label="Archivo: Representante legal: documento de representación" style="font-size:12px"><span class="tag warn">Según tipo de persona</span></div>
+ <div class="sub">Qué documentos se muestran según el tipo de persona elegido en la Solicitud Única, y formatos/tamaño de archivo permitidos: por confirmar. Los refrendos pueden citar el folio del expediente en lugar de volver a adjuntar (regla del formato; funcionamiento en el sistema por confirmar).</div></div>
+<div style="display:flex;justify-content:space-between"><a class="b2" href="HU04c.dc.html">← Anterior</a><div style="display:flex;gap:10px"><button class="b2">Guardar borrador</button><a class="b1" href="HU06.dc.html">Guardar y continuar →</a></div></div>
+<div class="note">Si el programa es Guardabosques, los documentos son otros: <a href="HU04f.dc.html">ver variante Guardabosques</a>.</div>
+<div class="ft">Verifica: HU-05-CA-1 · HU-05-CA-2 · Servicios: SRV-04</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

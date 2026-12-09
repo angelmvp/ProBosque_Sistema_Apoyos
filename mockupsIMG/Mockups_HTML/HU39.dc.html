@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>HU-39 Control de planta y vales</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:Arial,Helvetica,sans-serif}
+.pg{width:1280px;height:760px;box-sizing:border-box;background:#F4F6F3;color:#1F2A24;padding:32px 48px;display:flex;flex-direction:column;gap:20px}
+.k{font-size:12px;color:#4A5A52}h1{margin:2px 0 0;font-size:26px}
+.card{background:#fff;border:1px solid #C9D2CC;border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.t{font-weight:700;font-size:15px}.fl{display:flex;flex-direction:column;gap:6px}label{font-size:13px;font-weight:700}
+.in{height:44px;border:1px solid #8A9A91;border-radius:6px;padding:0 10px;font-size:14px;box-sizing:border-box}
+.b1{height:44px;padding:0 22px;border:0;background:#1F4D3A;color:#fff;border-radius:6px;font-size:14px}
+.ft{margin-top:auto;font-size:12px;color:#4A5A52}.note{background:#FFF1D6;border-radius:6px;padding:12px 14px;font-size:13px}
+.tr{display:grid;grid-template-columns:1fr 130px 130px;gap:8px;padding:10px 0;border-bottom:1px solid #E3E8E4;font-size:14px}.th{font-size:12px;color:#4A5A52}
+</style>
+</helmet>
+<div class="pg">
+  <div><div class="k">HU-39 · Rol: Responsable de vivero / Operación · Alcance por confirmar</div><h1>Control de planta y vales</h1></div>
+  <div class="note">Historia por confirmar: no se sabe aún si la entrega de planta va dentro del sistema.</div>
+  <div style="display:flex;gap:20px;flex:1">
+    <div class="card" style="flex:1.3"><div class="t">Existencias por vivero</div>
+      <div class="tr th"><div>Vivero / especie</div><div>Existencia</div><div>Asignada</div></div>
+      <div class="tr"><div>[VIVERO] · [ESPECIE]</div><div>[N]</div><div>[N]</div></div>
+      <div class="tr"><div>[VIVERO] · [ESPECIE]</div><div>[N]</div><div>[N]</div></div></div>
+    <div class="card" style="flex:1"><div class="t">Asignación y vale</div>
+      <div class="fl"><label for="fo">Folio del predio</label><input id="fo" class="in" type="text"></div>
+      <div class="fl"><label for="ca">Cantidad de planta</label><input id="ca" class="in" type="number"></div>
+      <button class="b1" style="margin-top:auto">Emitir vale</button></div>
+  </div>
+  <div class="ft">Verifica: HU-39-CA-1 · HU-39-CA-2 · Servicios: SRV-08, SRV-06</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":760}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

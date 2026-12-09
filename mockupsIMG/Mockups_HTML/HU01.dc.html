@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>HU-01 Acceso</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0;font-family:Arial,Helvetica,sans-serif}</style>
+</helmet>
+<div style="width:1280px;height:760px;box-sizing:border-box;background:#F4F6F3;color:#1F2A24;display:flex">
+  <div style="flex:1;background:#1F4D3A;color:#fff;padding:64px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between">
+    <div style="font-size:24px;font-weight:700">PROBOSQUE</div>
+    <div>
+      <h1 style="margin:0 0 12px;font-size:36px;line-height:1.2">Programas forestales del Estado de México</h1>
+      <p style="margin:0;font-size:16px;max-width:420px">Un solo acceso para solicitar, dar seguimiento y comprobar apoyos.</p>
+    </div>
+    <div style="font-size:12px">HU-01 · Mockup de baja fidelidad</div>
+  </div>
+  <div style="flex:1;display:flex;align-items:center;justify-content:center">
+    <div style="width:400px;background:#fff;border:1px solid #C9D2CC;border-radius:8px;padding:32px;display:flex;flex-direction:column;gap:16px">
+      <h2 style="margin:0;font-size:22px">Iniciar sesión</h2>
+      <div style="display:flex;flex-direction:column;gap:6px"><label for="u" style="font-size:13px;font-weight:700">Usuario o correo</label>
+        <input id="u" type="text" style="height:44px;border:1px solid #8A9A91;border-radius:6px;padding:0 10px;font-size:14px"></div>
+      <div style="display:flex;flex-direction:column;gap:6px"><label for="p" style="font-size:13px;font-weight:700">Contraseña</label>
+        <input id="p" type="password" style="height:44px;border:1px solid #8A9A91;border-radius:6px;padding:0 10px;font-size:14px"></div>
+      <div style="background:#FBEAE5;color:#8A2B12;border-radius:6px;padding:10px 12px;font-size:13px">Estado de error: usuario o contraseña incorrectos.</div>
+      <button style="height:44px;border:0;background:#1F4D3A;color:#fff;border-radius:6px;font-size:15px">Entrar</button>
+      <a href="#" style="font-size:13px;color:#1F4D3A">Recuperar contraseña</a>
+      <div style="border-top:1px solid #C9D2CC;padding-top:12px;font-size:12px;color:#4A5A52">Roles por confirmar: Solicitante, Técnico, Jurídico, Dirección, Administrador.<br>Verifica: HU-01-CA-1 · HU-01-CA-2 · SRV-01</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

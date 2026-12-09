@@ -21,4 +21,4 @@ Pruebas: `backend/pruebas/test_ciclo_de_vida.py` (punta a punta por programa: CC
 
 Las pantallas de la **entrega 2** (HU-19, 25, 28 y 35) se hicieron abriendo antes sus mockups; las diferencias están en `decisiones.md`.
 
-Pendiente: comparar las pantallas de la entrega 1 contra los mockups `HU17` a `HU26` (se exportaron como HTML en `mockupsIMG/Mockups_HTML/desarrollado/`, fuera de git) y el recorrido manual en el portal.
+Pendiente: comparar las pantallas de la entrega 1 contra los mockups `HU17` a `HU26` (se exportaron como HTML en `mockupsIMG/Mockups_HTML/desarrollado/`, en el repositorio) y el recorrido manual en el portal.

@@ -15,7 +15,7 @@ Este documento dice qué está hecho, qué falta y qué falta comparar contra lo
 | f | HU-16 publicación de resultados | Hecho (sin commit) |
 | g | Pantallas `/resultados` y prueba de flujo de punta a punta por programa (`test_flujo_sprint4y5.py`) | Hecho (sin commit) |
 | h | Documentación (`hu-12.md` a `hu-16.md`, `api.md`, `base-de-datos.md`, `decisiones.md`, README) | Hecha. Falta la matriz de roles (por indicación) |
-| i | Comparación de las pantallas contra los mockups del equipo (`mockupsIMG/`, fuera de git) | Hecha para el Sprint 4 (sección 6) |
+| i | Comparación de las pantallas contra los mockups del equipo (`mockupsIMG/`) | Hecha para el Sprint 4 (sección 6) |
 
 Pruebas del backend en Docker: **199 pasan y 2 fallan**. Las dos fallas son las del entorno (`test_autollenado_deshabilitado_por_defecto` por `HABILITAR_AUTOLLENADO=true` en el compose, y `test_matriz_roles_esta_sincronizada` porque `scripts/` no está montada en el contenedor). No hay fallas nuevas. `npm run tipos` pasa.
 

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>HU-04 Solicitud Única Guardabosques</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:Arial,Helvetica,sans-serif}
+.pg{width:1280px;box-sizing:border-box;background:#F4F6F3;color:#1F2A24;padding:32px 48px;display:flex;flex-direction:column;gap:18px}
+.k{font-size:12px;color:#4A5A52}h1{margin:2px 0 0;font-size:26px}
+.card{background:#fff;border:1px solid #C9D2CC;border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.t{font-weight:700;font-size:16px;color:#1F4D3A;border-bottom:2px solid #1F4D3A;padding-bottom:6px}
+.st{font-weight:700;font-size:13px;margin-top:4px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.fl{display:flex;flex-direction:column;gap:5px}label{font-size:13px;font-weight:700}
+.in{height:40px;border:1px solid #8A9A91;border-radius:6px;padding:0 10px;font-size:14px;box-sizing:border-box;background:#fff;font-family:Arial,Helvetica,sans-serif}
+.ro{background:#EEF1EE;color:#4A5A52}
+.op{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:400}
+.ops{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.b1{height:44px;padding:0 22px;border:0;background:#1F4D3A;color:#fff;border-radius:6px;font-size:14px;text-decoration:none;display:inline-flex;align-items:center}
+.b2{height:44px;padding:0 20px;border:1px solid #1F4D3A;background:#fff;color:#1F4D3A;border-radius:6px;font-size:14px;text-decoration:none;display:inline-flex;align-items:center}
+.ft{font-size:12px;color:#4A5A52}
+.note{font-size:12px;background:#FFF1D6;padding:8px 12px;border-radius:6px;color:#5A4300}
+.tag{font-size:12px;padding:4px 8px;border-radius:4px;width:fit-content;background:#E1F0E6}.bad{background:#FFE3DC}.warn{background:#FFF1D6}
+.sp{display:flex;gap:6px;font-size:12px;flex-wrap:wrap}.sp a,.sp span{padding:6px 10px;border-radius:14px;background:#E3E8E4;color:#4A5A52;text-decoration:none}
+.sp .on{background:#1F4D3A;color:#fff;font-weight:700}
+.up{display:grid;grid-template-columns:34px 1fr 260px 110px;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #E3E8E4;font-size:14px}
+.n{width:26px;height:26px;border-radius:13px;background:#E3E8E4;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+.sub{font-size:12px;color:#4A5A52}
+.hd{display:flex;justify-content:space-between;align-items:flex-end}
+</style>
+</helmet>
+<div class="pg">
+<div class="hd"><div><div class="k">HU-04 · MK-04-5 · Variante Programa Estatal de Guardabosques (PEG) · Rol: persona solicitante · Formulario web editable basado en la Solicitud Única de Guardabosques (2026-03)</div><h1>Solicitud Única · Programa Estatal de Guardabosques</h1></div><div class="tag warn">Borrador sin enviar</div></div>
+<div class="sp"><span class="on">1 · Solicitud Única Guardabosques</span><a href="HU04f.dc.html">2 · Documentos del Guardabosque y del núcleo</a><a href="HU04d.dc.html">3 · Revisar y enviar</a></div>
+<div class="note">Esta variante se usa cuando el programa elegido es Guardabosques. Si el Registro de Información (FO-PB-502) también aplica al PEG: por confirmar. <a href="Main.dc.html">Ver Solicitud Única de los demás programas</a></div>
+<div class="card"><div class="t">Encabezado</div><div class="g3"><div class="fl"><label for="fr">Fecha de recepción (dd/mm/aaaa)</label><input id="fr" class="in ro" type="text" placeholder="se registra al enviar" readonly></div><div class="fl"><label for="dl">Delegación Regional Forestal</label><input id="dl" class="in" type="text" placeholder=""></div><div class="fl"><label for="fp">Folio del Programa 2026</label><input id="fp" class="in ro" type="text" placeholder="lo asigna el sistema al enviar" readonly></div></div></div>
+<div class="card"><div class="t">Datos generales de la persona propuesta como Guardabosque (designada por las autoridades del núcleo agrario, comunidad o pueblo originario)</div>
+ <div class="g3"><div class="fl"><label for="gn">Nombre</label><input id="gn" class="in" type="text" placeholder=""></div><div class="fl"><label for="ga">Primer apellido</label><input id="ga" class="in" type="text" placeholder=""></div><div class="fl"><label for="gb">Segundo apellido</label><input id="gb" class="in" type="text" placeholder=""></div><div class="fl"><label for="gi">Identificación (tipo)</label><input id="gi" class="in" type="text" placeholder=""></div><div class="fl"><label for="gni">Número de la identificación</label><input id="gni" class="in" type="text" placeholder=""></div><div class="fl"><label for="gc">CURP</label><input id="gc" class="in" type="text" placeholder=""></div><div class="fl"><label for="gna">Nacionalidad</label><input id="gna" class="in" type="text" placeholder=""></div><div class="fl"><label>Sexo</label><div class="ops"><label class="op"><input type="radio" name="sx"> H</label><label class="op"><input type="radio" name="sx"> M</label></div></div><div class="fl"><label for="ge">Edad</label><input id="ge" class="in" type="number" placeholder=""></div></div>
+ <div class="g3"><div class="fl"><label>Sabe leer y escribir</label><div class="ops"><label class="op"><input type="radio" name="lee"> Sí</label><label class="op"><input type="radio" name="lee"> No</label></div></div><div class="fl" style="grid-column:span 2"><label for="gd">Domicilio</label><input id="gd" class="in" type="text" placeholder=""></div></div>
+ <div class="st">¿La persona forma parte de alguno de estos grupos? Indicar cuál</div>
+ <div class="ops" style="flex-direction:column;align-items:flex-start;gap:8px"><label class="op"><input type="checkbox" name="gr"> Mujeres o grupo de mujeres</label><label class="op"><input type="checkbox" name="gr"> Pueblos indígenas</label><label class="op"><input type="checkbox" name="gr"> Comunidad afromexicana</label><label class="op"><input type="checkbox" name="gr"> Jóvenes o grupo de jóvenes</label><label class="op"><input type="checkbox" name="gr"> Ninguno</label></div></div>
+<div class="card"><div class="t">Datos generales del núcleo agrario, comunidad o pueblo originario</div>
+ <div class="g3"><div class="fl" style="grid-column:span 3"><label for="np">Nombre del predio (con base en la documentación legal)</label><input id="np" class="in" type="text" placeholder=""></div><div class="fl"><label for="mu">Municipio</label><input id="mu" class="in" type="text" placeholder=""></div><div class="fl"><label for="lo">Población o localidad</label><input id="lo" class="in" type="text" placeholder=""></div><div class="fl"><label for="va">Vigencia de la asamblea solicitante</label><input id="va" class="in" type="text" placeholder=""></div></div>
+ <div class="g3"><div class="fl"><label>Predio con PMF vigente</label><div class="ops"><label class="op"><input type="radio" name="pmf"> Sí</label><label class="op"><input type="radio" name="pmf"> No</label></div></div><div class="fl"><label for="cert">Certificado</label><input id="cert" class="in" type="text" placeholder=""></div><div class="fl"><label>Cuenta con apoyo otorgado por PROBOSQUE</label><div class="ops"><label class="op"><input type="radio" name="ap"> Sí</label><label class="op"><input type="radio" name="ap"> No</label></div></div><div class="fl" style="grid-column:span 2"><label for="apc">Si respondió Sí: ¿cuál?</label><input id="apc" class="in" type="text" placeholder=""></div></div></div>
+<div class="card"><div class="t">Programa a solicitar</div><div class="g3"><div class="fl"><label for="pr">Programa</label><input id="pr" class="in ro" type="text" placeholder="Programa Estatal de Guardabosques" readonly></div><div class="fl"><label for="sv">Superficie forestal a vigilar (ha)</label><input id="sv" class="in" type="number" placeholder=""></div></div></div>
+<div class="card"><div class="t">Autoridades del núcleo agrario, comunidad o pueblo originario</div>
+ <div class="st">Presidente</div><div class="g3"><div class="fl"><label for="pren">Nombre(s)</label><input id="pren" class="in" type="text" placeholder=""></div><div class="fl"><label for="prea">Primer apellido</label><input id="prea" class="in" type="text" placeholder=""></div><div class="fl"><label for="preb">Segundo apellido</label><input id="preb" class="in" type="text" placeholder=""></div></div><div class="st">Secretario</div><div class="g3"><div class="fl"><label for="secn">Nombre(s)</label><input id="secn" class="in" type="text" placeholder=""></div><div class="fl"><label for="seca">Primer apellido</label><input id="seca" class="in" type="text" placeholder=""></div><div class="fl"><label for="secb">Segundo apellido</label><input id="secb" class="in" type="text" placeholder=""></div></div><div class="st">Tesorero</div><div class="g3"><div class="fl"><label for="tesn">Nombre(s)</label><input id="tesn" class="in" type="text" placeholder=""></div><div class="fl"><label for="tesa">Primer apellido</label><input id="tesa" class="in" type="text" placeholder=""></div><div class="fl"><label for="tesb">Segundo apellido</label><input id="tesb" class="in" type="text" placeholder=""></div></div>
+ <div class="sub">En el formato impreso cada persona firma; cómo se representa la firma en el sistema: por confirmar.</div></div>
+<div class="card"><div class="t">Declaratoria</div><label class="op" style="align-items:flex-start"><input type="checkbox" style="margin-top:3px"> Declaratoria de no litigio ni condicionante: bajo protesta de decir verdad, manifiesto que el predio descrito en esta solicitud no presenta problemas de litigio de cualquier índole, ni gravamen; que la documentación que se presenta no es apócrifa o falsa, ni se cuenta con problemas de representación, ni conflictos sociales.</label>
+ <div class="sub">El trámite es gratuito. La recepción de la solicitud no implica compromiso de otorgar el apoyo.</div></div>
+<div style="display:flex;justify-content:space-between"><div style="display:flex;gap:10px"><button class="b2">Guardar borrador</button></div><a class="b1" href="HU04f.dc.html">Guardar y continuar: cargar documentos →</a></div>
+<div class="ft">Verifica: HU-04-CA-1 · HU-04-CA-2 · Servicios: SRV-04, SRV-07</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

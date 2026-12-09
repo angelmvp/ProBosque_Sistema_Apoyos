@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>HU-07 Revisión y acuse</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:Arial,Helvetica,sans-serif}
+.pg{width:1280px;height:760px;box-sizing:border-box;background:#F4F6F3;color:#1F2A24;padding:32px 48px;display:flex;flex-direction:column;gap:20px}
+.k{font-size:12px;color:#4A5A52}h1{margin:2px 0 0;font-size:26px}
+.card{background:#fff;border:1px solid #C9D2CC;border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:6px}
+.t{font-weight:700;font-size:15px;margin-bottom:6px}.b1{height:44px;padding:0 22px;border:0;background:#1F4D3A;color:#fff;border-radius:6px;font-size:14px}
+.ft{margin-top:auto;font-size:12px;color:#4A5A52}
+.ck{display:flex;align-items:center;gap:10px;font-size:14px;padding:10px 0;border-bottom:1px solid #E3E8E4}.ck input{width:20px;height:20px}
+.doc{background:#fff;border:1px solid #8A9A91;padding:22px 28px;flex:1;font-size:13px}.ln{height:10px;background:#E3E8E4;border-radius:3px;margin:9px 0}
+</style>
+</helmet>
+<div class="pg">
+  <div><div class="k">HU-07 · MK-07-2 · Rol: Delegación Regional Forestal</div><h1>Revisión del expediente y acuse</h1></div>
+  <div style="display:flex;gap:20px;flex:1">
+    <div class="card" style="flex:1"><div class="t">Checklist de recepción</div>
+      <div class="ck"><input id="a" type="checkbox"><label for="a">Solicitud completa</label></div>
+      <div class="ck"><input id="b" type="checkbox"><label for="b">Documentos legibles</label></div>
+      <div class="ck"><input id="c" type="checkbox"><label for="c">Documentos corresponden al programa</label></div>
+      <button class="b1" style="margin-top:auto">Generar folio y acuse</button></div>
+    <div class="card" style="flex:1.2"><div class="t">Vista del acuse (PDF)</div>
+      <div class="doc"><div style="font-weight:700;text-align:center">ACUSE DE RECEPCIÓN</div><div style="margin-top:12px">Folio: [FOLIO] · Fecha: [FECHA]</div><div class="ln" style="margin-top:16px"></div><div class="ln"></div><div class="ln" style="width:70%"></div></div></div>
+  </div>
+  <div class="ft">Verifica: HU-07-CA-1 · HU-07-CA-2 · Servicios: SRV-06, SRV-07</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":760}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

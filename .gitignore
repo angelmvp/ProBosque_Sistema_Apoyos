@@ -10,5 +10,3 @@ node_modules/
 .DS_Store
 backend/almacenamiento/
 
-# Mockups HTML del equipo (no se suben)
-mockupsIMG/
