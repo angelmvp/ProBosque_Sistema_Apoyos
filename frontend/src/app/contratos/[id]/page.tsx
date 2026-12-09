@@ -11,8 +11,14 @@ import { useSesion } from "@/modulos/acceso/ContextoSesion";
 
 type Contrato = { id: number; folio: string; programa: string; nombre: string; estado: string; estado_solicitud: string;
   superficie_ha: string; monto_total: string; actividades: string; observaciones_juridico: string; fecha_limite_firma: string | null;
-  dias_habiles_restantes: number | null; fecha_fin: string | null; motivo_rechazo_firma: string; tiene_archivo: boolean; tiene_firmado: boolean };
+  dias_habiles_restantes: number | null; fecha_fin: string | null; firmado_en: string | null; motivo_rechazo_firma: string;
+  tiene_archivo: boolean; tiene_firmado: boolean };
 
+const ESTADO: Record<string, string> = { borrador: "Borrador", en_revision: "En revisión jurídica", observado: "Observado",
+  liberado: "Pendiente de firma", firma_cargada: "Firma cargada, pendiente de validar", firmado: "Firmado", vencido: "Vencido (baja)" };
+
+/** HU-17 (mockups HU17 «Convenio o contrato con el beneficiario» y HU17b «Revisión jurídica del contrato»)
+ *  y HU-18 (mockup HU18 «Registro del convenio firmado»). */
 function Contenido() {
   const { id } = useParams<{ id: string }>();
   const { tiene } = useSesion();
@@ -27,41 +33,67 @@ function Contenido() {
     catch (e) { setMensaje((e as Error).message); }
   }
   if (!c) return <div className="sprint2-page"><p>{mensaje || "Cargando…"}</p></div>;
-  const editable = c.estado === "borrador" || c.estado === "observado";
+  const editable = (c.estado === "borrador" || c.estado === "observado") && tiene("contratos.elaborar");
+  const revision = c.estado === "en_revision" && tiene("contratos.revisar");
+  const firma = c.estado === "firma_cargada" || c.estado === "firmado";
+  const titulo = revision ? "Revisión jurídica del contrato" : firma ? "Registro del convenio firmado" : "Convenio o contrato con el beneficiario";
+  const cas = firma ? "HU-18-CA-1 · HU-18-CA-2" : "HU-17-CA-1 · HU-17-CA-2";
   return <div className="sprint2-page">
     <Link href="/contratos">← Contratos</Link>
-    <p className="eyebrow">HU-17 · HU-18</p>
-    <h1>Contrato {c.folio}</h1>
-    <p className="nota">{c.programa} · {c.nombre} · Superficie {c.superficie_ha} ha · Monto aprobado {dinero(c.monto_total)} · Estado: <strong>{c.estado.replace("_", " ")}</strong></p>
+    <p className="eyebrow">{firma ? "HU-18" : "HU-17"} · Folio {c.folio}</p>
+    <h1>{titulo}</h1>
+    {firma ? <p className="nota">Estado: <strong>{ESTADO[c.estado]}</strong></p> : <p className="nota">{c.programa} · Estado: <strong>{ESTADO[c.estado] ?? c.estado}</strong></p>}
     {mensaje && <p className="s2-mensaje" role="status">{mensaje}</p>}
     {c.observaciones_juridico && <div className="s2-mensaje error">Observaciones de Jurídica: {c.observaciones_juridico}</div>}
     {c.motivo_rechazo_firma && <div className="s2-mensaje error">Firma rechazada: {c.motivo_rechazo_firma}</div>}
-    <section className="tarjeta"><h2>Actividades</h2>
-      {editable && tiene("contratos.elaborar") ? <>
-        <textarea rows={4} value={actividades} onChange={(e) => setActividades(e.target.value)} />
+
+    {firma ? <div className="s2-rejilla dos">
+      <section className="tarjeta"><h2>Documento firmado</h2>
+        {c.tiene_firmado ? <VisorPdf ruta={`/api/contratos/${id}/archivo-firmado`} titulo="Contrato firmado" nombreDescarga={`contrato-firmado-${c.folio}.pdf`} alto="45vh" />
+          : <p className="s2-vacio">Todavía no se carga el contrato firmado.</p>}</section>
+      <section className="tarjeta">
+        <label className="s2-campo">Fecha de firma<input readOnly value={c.firmado_en ? fechaCorta(c.firmado_en) : ""} /></label>
+        <h2>Firmantes</h2>
+        <p>Beneficiario: {c.nombre}</p>
+        <p>Representante de PROBOSQUE</p>
+        {c.estado === "firma_cargada" && tiene("contratos.validar_firma") && <>
+          <label className="s2-campo">Motivo (obligatorio para rechazar)<input value={texto} onChange={(e) => setTexto(e.target.value)} /></label>
+          <div className="acciones">
+            <button className="s2-boton secundario" onClick={() => void llamar("/validar-firma", { aceptar: false, motivo: texto }, "Firma rechazada.")}>Rechazar firma</button>
+            <button className="s2-boton primario" onClick={() => void llamar("/validar-firma", { aceptar: true }, "Firma registrada: la solicitud queda contratada.")}>Registrar firma</button>
+          </div></>}
+        {c.estado === "firmado" && <p className="nota">Contrato firmado. Vigencia hasta {fechaCorta(c.fecha_fin)}.</p>}
+      </section>
+    </div> : revision ? <div className="s2-rejilla dos">
+      <section className="tarjeta"><h2>Visor del contrato</h2>
+        {c.tiene_archivo && <VisorPdf ruta={`/api/contratos/${id}/archivo`} titulo="Contrato" nombreDescarga={`contrato-${c.folio}.pdf`} alto="55vh" />}</section>
+      <section className="tarjeta">
+        <label className="s2-campo">Observaciones<textarea rows={10} value={texto} onChange={(e) => setTexto(e.target.value)} /></label>
         <div className="acciones">
+          <button className="s2-boton secundario" onClick={() => void llamar("/observar", { observaciones: texto }, "Contrato devuelto con observaciones.")}>Devolver con observaciones</button>
+          <button className="s2-boton primario" onClick={() => void llamar("/liberar", undefined, "Contrato liberado: la persona beneficiaria ya puede firmarlo.")}>Liberar para firma</button>
+        </div></section>
+    </div> : <div className="s2-rejilla dos">
+      <section className="tarjeta"><h2>Vista previa del documento</h2>
+        {c.tiene_archivo ? <VisorPdf ruta={`/api/contratos/${id}/archivo`} titulo="Contrato" nombreDescarga={`contrato-${c.folio}.pdf`} alto="45vh" />
+          : <p className="s2-vacio">Se genera al elaborar el convenio.</p>}</section>
+      <section className="tarjeta"><h2>Datos que se insertan</h2>
+        <p>Beneficiario: {c.nombre}</p>
+        <p>Monto autorizado: {dinero(c.monto_total)}</p>
+        <p>Vigencia del convenio: {c.fecha_fin ? `hasta ${fechaCorta(c.fecha_fin)}` : "se fija al firmarse"}</p>
+        <p>Plantilla: {c.programa}</p>
+        {editable ? <label className="s2-campo">Actividades del convenio<textarea rows={4} value={actividades} onChange={(e) => setActividades(e.target.value)} /></label>
+          : <p>Actividades: {c.actividades}</p>}
+        {editable && <div className="acciones">
+          {c.tiene_archivo && <a className="s2-boton secundario" href={`/api/contratos/${id}/archivo?descargar=true`}>Descargar borrador</a>}
           <button className="s2-boton secundario" onClick={() => void llamar("", { actividades }, "Actividades guardadas.", "PUT")}>Guardar</button>
-          <button className="s2-boton primario" onClick={() => void llamar("/enviar", undefined, "Contrato enviado a revisión jurídica.")}>Enviar a revisión jurídica</button>
-        </div></> : <p>{c.actividades}</p>}
-    </section>
-    {c.estado === "en_revision" && tiene("contratos.revisar") && <section className="tarjeta"><h2>Revisión jurídica</h2>
-      <label>Observaciones (obligatorias para observar)<textarea rows={3} value={texto} onChange={(e) => setTexto(e.target.value)} /></label>
-      <div className="acciones">
-        <button className="s2-boton primario" onClick={() => void llamar("/liberar", undefined, "Contrato liberado: la beneficiaria ya puede firmarlo.")}>Liberar para firma</button>
-        <button className="s2-boton secundario" onClick={() => void llamar("/observar", { observaciones: texto }, "Contrato observado.")}>Observar</button>
-      </div></section>}
-    {(c.estado === "liberado" || c.estado === "firma_cargada") && <p className="nota">Fecha límite de firma: {fechaCorta(c.fecha_limite_firma)}
-      {c.dias_habiles_restantes !== null && ` (${c.dias_habiles_restantes} días hábiles restantes)`}</p>}
-    {c.estado === "firma_cargada" && tiene("contratos.validar_firma") && <section className="tarjeta"><h2>Validar el contrato firmado</h2>
-      <VisorPdf ruta={`/api/contratos/${id}/archivo-firmado`} titulo="Contrato firmado" nombreDescarga={`contrato-firmado-${c.folio}.pdf`} alto="45vh" />
-      <label>Motivo (obligatorio para rechazar)<input value={texto} onChange={(e) => setTexto(e.target.value)} /></label>
-      <div className="acciones">
-        <button className="s2-boton primario" onClick={() => void llamar("/validar-firma", { aceptar: true }, "Firma validada: la solicitud queda contratada.")}>Aceptar firma</button>
-        <button className="s2-boton secundario" onClick={() => void llamar("/validar-firma", { aceptar: false, motivo: texto }, "Firma rechazada.")}>Rechazar</button>
-      </div></section>}
-    {c.estado === "firmado" && <p className="nota">Contrato firmado. Vigencia hasta {fechaCorta(c.fecha_fin)}.</p>}
-    {c.tiene_archivo && <section className="tarjeta"><h2>Contrato (PDF)</h2>
-      <VisorPdf ruta={`/api/contratos/${id}/archivo`} titulo="Contrato" nombreDescarga={`contrato-${c.folio}.pdf`} alto="45vh" /></section>}
+          <button className="s2-boton primario" onClick={() => void llamar("/enviar", undefined, "Convenio generado y enviado a revisión jurídica.")}>Generar convenio</button>
+        </div>}
+        {c.estado === "liberado" && <p className="nota">Pendiente de firma. Fecha límite: {fechaCorta(c.fecha_limite_firma)}
+          {c.dias_habiles_restantes !== null && ` (${c.dias_habiles_restantes} días hábiles restantes)`}</p>}
+      </section>
+    </div>}
+    <p className="nota">Verifica: {cas} · Servicios: SRV-06, SRV-07</p>
   </div>;
 }
 export default function PaginaContrato() { return <ProtegidaPorSesion permiso="contratos.ver"><Contenido /></ProtegidaPorSesion>; }
