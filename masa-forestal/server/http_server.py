@@ -63,7 +63,16 @@ class Handler(BaseHTTPRequestHandler):
         allowed = {f'127.0.0.1:{port}', f'localhost:{port}'}
         host = self.headers.get('Host', '')
         origin = self.headers.get('Origin')
-        if host not in allowed or (origin and origin != 'http://' + host) or self.headers.get('Sec-Fetch-Site') == 'cross-site':
+        # Un enlace desde otro sitio (el portal ProBosque en :3000) llega como navegación de documento
+        # "cross-site". Solo eso se permite; fetch/XHR y POST de otros orígenes siguen bloqueados.
+        navegacion = (
+            not write
+            and self.command in ('GET', 'HEAD')
+            and self.headers.get('Sec-Fetch-Mode') == 'navigate'
+            and self.headers.get('Sec-Fetch-Dest') == 'document'
+        )
+        cruzado = self.headers.get('Sec-Fetch-Site') == 'cross-site' and not navegacion
+        if host not in allowed or (origin and origin != 'http://' + host) or cruzado:
             raise APIError(403, 'origen_no_permitido', 'La API solo acepta solicitudes desde la aplicación local.')
         if write and self.headers.get('X-MAF-Request') != '1':
             raise APIError(403, 'solicitud_no_permitida', 'Usa la aplicación local para iniciar el procesamiento.')
