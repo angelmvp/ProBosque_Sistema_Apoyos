@@ -45,7 +45,7 @@ function Contenido() {
     <p className="nota">{d.programa} · {d.municipio}</p>
     <p>Dictamen técnico previo: <span className="s2-etiqueta s2-exito">{d.contexto.dictamen_tecnico_previo === "procede" ? "Procede" : "Sin dictamen"}</span></p>
     {mensaje && <p className="s2-mensaje" role="status">{mensaje}</p>}
-    {d.contexto.coincidencias.length > 0 && <div className="s2-mensaje error"><strong>Coincidencias en el catálogo de incumplidos (datos ficticios)</strong>
+    {d.contexto.coincidencias.length > 0 && <div className="s2-mensaje error"><strong>Coincidencias en el catálogo de incumplidos</strong>
       <ul>{d.contexto.coincidencias.map((c) => <li key={c.identificador}>{c.nombre} · {c.tipo}: {c.motivo}</li>)}</ul></div>}
     <section className="tarjeta"><h2>Revisión de acreditación legal: impedimentos (por confirmar)</h2>
       <p className="nota">Con cualquiera marcado la solicitud es no procedente y el motivo es obligatorio. Las dos primeras marcas se precargan del catálogo; si las corriges, explícalo en observaciones.</p>

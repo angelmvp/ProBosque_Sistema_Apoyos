@@ -22,7 +22,7 @@ function Contenido() {
   return <div className="sprint2-page">
     <p className="eyebrow">HU-13 y HU-14 · Dirección</p>
     <h1>Priorización</h1>
-    <p className="nota">Puntajes y montos con valores de referencia (ficticios en la demostración).</p>
+    <p className="nota">Puntajes y montos con valores de referencia.</p>
     {!filas.length ? <p className="s2-vacio">Todavía no hay solicitudes factibles en ninguna convocatoria.</p> :
       <div className="s2-tabla-contenedor"><table className="s2-tabla">
         <thead><tr><th>Convocatoria</th><th>Presupuesto</th><th>Cupos</th><th>Tarifa/ha</th><th>Factibles</th><th>Propuesta</th><th></th></tr></thead>

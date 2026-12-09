@@ -1,14 +1,19 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useSesion } from "@/modulos/acceso/ContextoSesion";
 
 export function Encabezado() {
   const { sesion, cargando, salir } = useSesion();
   const router = useRouter();
+  const ruta = usePathname();
   return (
     <header className="encabezado">
       <Link href="/" className="marca">PROBOSQUE <span>Apoyos forestales</span></Link>
+      {/* Acceso al módulo independiente de masa forestal (otro servidor, :4173): sin sesión, solo en el portal. */}
+      {ruta === "/" && (
+        <a className="boton secundario" href="http://127.0.0.1:4173/" target="_blank" rel="noopener noreferrer">Masa forestal</a>
+      )}
       <nav>
         <Link href="/">Convocatorias</Link>
         {sesion?.menu.filter((o) => o.clave !== "inicio").map((o) => (

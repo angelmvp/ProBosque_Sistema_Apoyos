@@ -20,7 +20,7 @@ function Contenido() {
   return <div className="sprint2-page">
     <p className="eyebrow">HU-15 · Secretaría Técnica del comité</p>
     <h1>Comité</h1>
-    <p className="nota">Propuestas enviadas por la Dirección. Los integrantes del comité son registros de demostración ficticios.</p>
+    <p className="nota">Propuestas enviadas por la Dirección.</p>
     {!filas.length ? <p className="s2-vacio">No hay propuestas enviadas al comité.</p> :
       <div className="s2-tabla-contenedor"><table className="s2-tabla">
         <thead><tr><th>Convocatoria</th><th>Enviada</th><th>Acta</th><th></th></tr></thead>

@@ -64,7 +64,7 @@ export function FormularioPublicacion({ existente }: { existente?: PublicacionAd
       <label className="campo">Vigencia: inicio<input type="date" required value={inicio} onChange={(e) => setInicio(e.target.value)} /></label>
       <label className="campo">Vigencia: fin<input type="date" required value={fin} onChange={(e) => setFin(e.target.value)} /></label>
       <fieldset>
-        <legend>Datos para priorizar los apoyos (ficticios en la demostración)</legend>
+        <legend>Datos para priorizar los apoyos</legend>
         <label className="campo">Presupuesto total (MXN)
           <input type="number" min="0" step="0.01" value={presupuesto} onChange={(e) => setPresupuesto(e.target.value)} /></label>
         <label className="campo">Cupos máximos
