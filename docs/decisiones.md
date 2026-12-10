@@ -114,3 +114,19 @@ Las pantallas de la entrega 1 se habían construido sin abrir los mockups del eq
 - **Roles:** los mockups asignan roles distintos a los del sistema (HU-17 «Jurídico», HU-22 a 26 «Administración»); ver `docs/3-programas-completos/discrepancias-diagramas-usuarios.md`.
 
 - **HU-01 a HU-10 no se compararon contra los mockups** en este rollback: son de los sprints 1 a 3 y ya estaban probadas. Lo único pendiente es la prueba manual del flujo completo de los 3 programas y las correcciones del profesor.
+## Roles del ciclo de vida corregidos contra el backlog v5 (2026-12-09)
+
+**Regla:** cuando el diagrama, el sistema o los mockups difieren del backlog, **manda `Backlog_PROBOSQUE_v5.xlsx`** (la versión de Google Drive, modificada el 2026-12-07; es más reciente que las copias locales). La única diferencia de contenido con la copia local está en HU-09: el rol dice «Delegación Regional Forestal (R06) y Coordinador de técnicos (nuevo RX)».
+
+**Corregido:**
+- **HU-17 (elaborar contrato), HU-23 (solicitud de pago) y HU-26 (cierre):** el backlog los asigna a la Dirección de Restauración y Fomento Forestal (R07). En los tres diagramas `*_conUsuarios.html` decían `direccion.general`; ahora dicen `direccion.restauracion`. En la tabla de trazabilidad, HU-13, 14 y 16 dicen «Dir. Restauración» en vez de «Dirección».
+- **HU-26, permiso:** `cierre.ejecutar` solo lo tenía `direccion_general`; se agregó a `direccion_restauracion` (`backend/app/semillas/roles.py`). La Dirección General lo conserva, igual que en HU-17 y HU-23. La prueba `test_ciclo_de_vida.py` ahora cierra con `direccion.restauracion`.
+
+**Diferencias por confirmar (el sistema no sigue al backlog; no se cambiaron porque las pantallas ya se hicieron así):**
+- **HU-10 (polígono):** el backlog dice Delegación (R06); lo captura `tecnico.campo`.
+- **HU-11 (dictamen técnico):** el backlog dice Dir. Restauración (R07); lo emite `tecnico.dictaminador`.
+- **HU-15 y HU-35:** el backlog dice Comité (R10); los registra `direccion.general` como Secretaría Técnica.
+- **HU-18:** el backlog no menciona que la Delegación valide la firma; el sistema la valida con `delegacion.toluca`.
+- **HU-21, mínimo de CC:** el backlog da el 70 % como ejemplo de RHF y no fija un mínimo para CC; el sistema y el diagrama usan 70 % para CC.
+- **Marcas de programa:** el backlog no marca para CC las historias HU-03, 13, 14, 24, 28 y 35, aunque el ciclo las usa (ya anotado en `estado-del-repo.md`).
+

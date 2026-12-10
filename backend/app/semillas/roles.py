@@ -28,7 +28,7 @@ ROLES = {
                                ["dictamenes.ver", "expedientes.ver_todos", "juridico.ver",
                                 "priorizacion.gestionar", "priorizacion.ver", "resultados.publicar",
                                "contratos.ver", "contratos.elaborar", "apoyos.ver", "pagos.ver",
-                               "pagos.solicitar", "incidencias.ver", "sustituciones.ver",
+                               "pagos.solicitar", "cierre.ejecutar", "incidencias.ver", "sustituciones.ver",
                                "sustituciones.aplicar"]),
     "coordinador_tecnico": ("Coordinador técnico", ["visitas.ver", "visitas.programar", "expedientes.ver_todos"]),
     "tecnico_campo": ("Técnico de campo",

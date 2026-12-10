@@ -256,7 +256,7 @@ Datos: el escenario de demostración (`docker compose exec backend python -m app
 - [ ] La baja muestra el recurso liberado y la lista de espera con quién cabe. «Reasignar recurso al candidato» toma la primera que cabe; elegir otra exige motivo.
 - [ ] La sustituta queda `aprobada` y aparece en `/contratos`; el acta y `/resultados` no cambian. Sin lista de espera: «No hay candidatos en la lista de espera».
 
-**HU-26 · Cierre del ejercicio** · `direccion.general` · `/cierre`, `/cierre/{id}`
+**HU-26 · Cierre del ejercicio** · `direccion.restauracion` (rol del backlog v5; `direccion.general` también puede) · `/cierre`, `/cierre/{id}`
 - [ ] Con un pago solicitado sin pagar, una suspensión o un posible incumplimiento, el cierre se bloquea y dice por qué.
 - [ ] Sin bloqueos: resumen (beneficiarias, monto pagado, bajas, lista de espera no atendida), PDF, y las `pagada` pasan a `concluida`. Después, contratos, apoyos, pagos y verificación responden que la convocatoria está cerrada.
 
@@ -294,7 +294,7 @@ Datos: el escenario de demostración (`docker compose exec backend python -m app
 5. `solicitante` entrega el informe final con evidencia (HU-20). [ ]
 6. `delegacion.toluca` verifica con 70 % o más → `verificada` (HU-21). [ ]
 7. `direccion.restauracion` solicita la última ministración; `finanzas` la paga → `pagada` (HU-23, HU-24). [ ]
-8. `direccion.general` cierra la convocatoria → `concluida`; `solicitante` lo ve en `/mi-resultado` (HU-26, HU-28). [ ]
+8. `direccion.restauracion` cierra la convocatoria → `concluida`; `solicitante` lo ve en `/mi-resultado` (HU-26, HU-28). [ ]
 
 **G. Ciclo de vida completo de Plantaciones Sustentables (`ciclo-de-vida-ps.html`)** — igual que F, pero sin informe final y siempre en dos pagos.
 1. Contrato, liberación y firma → `contratada` (HU-17, HU-18). [ ]

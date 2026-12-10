@@ -99,9 +99,10 @@ def test_ciclo_de_vida_completo_hasta_concluida(como, pdf_valido, programa, hect
     assert _estado(como, solicitud_id) == "pagada"
     assert como("finanzas").post(f"/api/apoyos/solicitudes/{solicitud_id}").status_code == 409  # cálculo fijo
 
-    # HU-26: cierre de la convocatoria (solo la Dirección General).
-    assert como("direccion.restauracion").post(f"/api/cierre/convocatorias/{publicacion_id}/cerrar").status_code == 403
-    r = como("direccion.general").post(f"/api/cierre/convocatorias/{publicacion_id}/cerrar")
+    # HU-26: cierre de la convocatoria. El backlog v5 lo asigna a la Dirección de Restauración (R07);
+    # la Dirección General conserva el permiso. Otros roles no pueden cerrar.
+    assert como("finanzas").post(f"/api/cierre/convocatorias/{publicacion_id}/cerrar").status_code == 403
+    r = como("direccion.restauracion").post(f"/api/cierre/convocatorias/{publicacion_id}/cerrar")
     assert r.status_code == 200, r.text
     resumen = r.json()["resumen"]
     assert resumen["beneficiarias"] == 1 and Decimal(resumen["monto_pagado"]) == Decimal(hectareas) * TARIFA

@@ -49,9 +49,9 @@ Ninguna solicitud está hoy «aprobada sin contrato», por eso la pantalla de el
 - [ ] «Verificación de cumplimiento»: tres comprobaciones, observaciones, porcentaje y «Registrar verificación». Con 80 %: título «Minuta de verificación y solicitud de pago», «Minuta firmada» (PDF) y «Solicitud de pago» con «Cumple».
 - [ ] (Opcional, deja un caso en `posible_incumplimiento`) con otra solicitud: 69 % en CC → «No cumple», sin solicitud de pago.
 
-**8. HU-23/24 de CC2026-04 y HU-26 · Cierre** · `direccion.restauracion`, `finanzas`, `direccion.general`
+**8. HU-23/24 de CC2026-04 y HU-26 · Cierre** · `direccion.restauracion`, `finanzas`
 - [ ] Solicita (HU-23) y paga (HU-24) la ministración de CC2026-04.
-- [ ] Antes de pagarla, `direccion.general` en `/cierre` → convocatoria de Capturando Carbono: «Condiciones de cierre» dice «No cumple» y lista el bloqueo; «Cerrar el ejercicio» está deshabilitado.
+- [ ] Antes de pagarla, `direccion.restauracion` en `/cierre` → convocatoria de Capturando Carbono: «Condiciones de cierre» dice «No cumple» y lista el bloqueo; «Cerrar el ejercicio» está deshabilitado.
 - [ ] Con todo pagado: «Cumple», resumen en «Historial del trámite»; «Cerrar el ejercicio» pide confirmación, genera el PDF de resultados y las pagadas pasan a `concluida`.
 
 **9. HU-17 · Elaboración (necesita una aprobada sin contrato)** · `unidad.juridica`, `direccion.general`

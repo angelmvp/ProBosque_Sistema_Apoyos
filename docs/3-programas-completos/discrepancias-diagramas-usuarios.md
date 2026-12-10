@@ -22,3 +22,6 @@ Alcance de la revisión: se comparó el usuario que muestra cada caja con los pe
 ## Notas
 - Los puntos 1 a 5: el sistema deja a ambas direcciones y el diagrama muestra a una sola. La corrección se hace contra los xlsx del equipo (documentación base del proyecto: `Backlog_PROBOSQUE_v5.xlsx` y `PROBOSQUE_Modulos_Trazabilidad.xlsx`), que dicen qué rol debe hacer cada paso; si el xlsx difiere del sistema, se decide allí si cambia el diagrama o los permisos.
 - La referencia para corregir son esos xlsx, no la matriz generada con `scripts/generar_matriz_roles.py`, que solo refleja lo que el sistema hace hoy.
+
+## Corrección contra el backlog v5 (2026-12-09)
+Manda `Backlog_PROBOSQUE_v5.xlsx` (Drive). Resueltos: puntos **1** (HU-17), **2** (HU-23) y el cierre **HU-26**, que en el backlog son de la Dirección de Restauración (R07): los diagramas ya muestran `direccion.restauracion` y `cierre.ejecutar` se agregó a ese rol. Puntos 4 y 5: la tabla dice «Dir. Restauración», que coincide con el backlog. Lo que sigue pendiente está en `docs/decisiones.md`, sección «Roles del ciclo de vida corregidos contra el backlog v5».
