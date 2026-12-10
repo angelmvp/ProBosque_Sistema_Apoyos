@@ -1,0 +1,53 @@
+# Checkpoints de la prueba manual por flujo
+
+Dónde va la prueba manual del ciclo de vida de cada programa, para que cualquier sesión (persona o Claude) la retome sin repetir pasos. **Actualiza este archivo al terminar cada paso.**
+
+- Orden y usuarios: `ciclo-de-vida-cc_conUsuarios.html`, `ciclo-de-vida-ps_conUsuarios.html` y `ciclo-de-vida-rhf_conUsuarios.html` (esta carpeta).
+- Pasos detallados: `docs/pruebas-manuales.md`, sección 4 (HU-04 a HU-26) y sección 5 (recorridos A y F).
+- Manda el backlog `Backlog_PROBOSQUE_v5.xlsx` (Google Drive). Lo ya resuelto: `docs/decisiones.md`.
+- Contraseña de todos los usuarios de prueba: `Probosque2026!`. La base se recorre desde cero (no se carga `flujo_demo`).
+- Revisa el estado en la base después de cada paso: `docker compose exec -T db psql -U probosque -d probosque`.
+- Al aplicar correcciones, no se corren pruebas automáticas: el equipo las revisa a mano.
+
+## Capturando Carbono (CC): en curso
+
+Convocatoria id 1 publicada: $1,000,000, 3 cupos, $8,000/ha, vigente hasta 2027-03-06.
+
+| # | HU | Usuario | Resultado esperado | Estado |
+|---|----|---------|--------------------|--------|
+| 1 | HU-02 | sin sesión | `/programas/capturando_carbono` | ✅ hecho |
+| 2 | HU-04 a 06 | `solicitante` | solicitud `enviada` | ✅ hecho (solicitud id 1, `PRE-CC2026-01`, 5 ha, municipio **Almoloya de Juárez**, Región I Toluca) |
+| — | correcciones HU-04/05 | — | CP SEPOMEX, CURP/INE, listas | ✅ hecho (revisadas a mano por el equipo el 2026-12-09) |
+| — | correcciones de documentos HU-05/06 | — | solo los documentos que aplican, pregunta de representante legal, texto del documento 10 | ✅ hecho (revisadas a mano por el equipo el 2026-12-09) |
+| — | corrección del profesor: solicitud llena | `solicitante` | en «Mis solicitudes» y en «Ver», descargar FO-PB-501-A y FO-PB-502 en Word con sus datos | 🔧 aplicada el 2026-12-09, **falta revisarla a mano** |
+| 3 | HU-07 | `delegacion.toluca` | `/recepcion`, todo ✓, folio y acuse → `recibida` | ▶ en curso |
+| 4 | HU-09 y 10 | `coordinador.tecnico`, `tecnico.campo` | visita, diagnóstico, evidencia, polígono de 5 ha | pendiente |
+| 5 | HU-11 | `tecnico.dictaminador` | Procede → `dictaminada` | pendiente |
+| 6 | HU-12 | `unidad.juridica` | Procedente → `factible` | pendiente |
+| 7 | HU-13 y 14 | `direccion.restauracion` | `/priorizacion`: calcular, propuesta, enviar | pendiente |
+| 8 | HU-15 | `direccion.general` | `/comite`: acuerdos, votos, acta → `aprobada` | pendiente |
+| 9 | HU-16 | `direccion.restauracion` | `/resultados`: publicar | pendiente |
+| 10 | HU-17 | `direccion.restauracion`, `unidad.juridica` | elabora y libera el contrato | pendiente |
+| 11 | HU-18 (y 19) | `solicitante`, `delegacion.toluca` | firmado y validado → `contratada` (CLABE opcional) | pendiente |
+| 12 | HU-22 | `finanzas` | `/apoyos`: con 5 ha o menos, un pago del 100 % | pendiente |
+| 13 | HU-20 | `solicitante` | informe final con evidencia (solo CC) | pendiente |
+| 14 | HU-21 | `delegacion.toluca` | `/verificaciones`, 70 % o más → `verificada` | pendiente |
+| 15 | HU-23 y 24 | `direccion.restauracion`, `finanzas` | solicita y paga → `pagada` | pendiente |
+| 16 | HU-26 y 28 | `direccion.restauracion`, `solicitante` | `/cierre` → `concluida`; `/mi-resultado` | pendiente |
+
+**Solicitudes en la base (CC):** id 1 (`solicitante`, `enviada`) es la del recorrido principal. Al revisar las correcciones quedaron también la id 3 (`solicitante`, `enviada`, `PRE-CC2026-03`, CP 50900) y la id 2 (`solicitante2`, `borrador`); se pueden reutilizar en el recorrido B (lista de espera).
+
+Después: segunda vuelta con más de 5 ha (70 % al firmar y 30 % al verificar) y los caminos alternos (HU-08, 25 y 35).
+
+**Hallazgos de CC:**
+- Paso 2: el equipo pidió las correcciones de HU-04/05 descritas en `docs/decisiones.md` («Correcciones del equipo a HU-04 y HU-05…»). Ya se revisaron y quedaron bien.
+- Al revisarlas, el equipo pidió correcciones a los documentos de los pasos 3 y 4: `docs/decisiones.md` («Correcciones del equipo a los documentos de la solicitud…»). Ya se revisaron y quedaron bien.
+- Paso 3 de la solicitud: no avanzaba con «No, lo hago yo» porque pedía el FO-PB-502 sin mostrarlo. Corregido el 2026-12-09 y probado con la solicitud id 4, que ya se envió.
+- **Hallazgo abierto:** si después de contestar el paso 3 se usa «Llenar con datos de prueba» en el paso 1 y se guarda, la respuesta del representante legal se borra, y el envío no la exige. Le pasó a la id 4: tiene cargado el documento 8, pero ya no se le aplica. Pendiente decidir si el envío debe exigir la respuesta.
+- Solicitudes extra que dejó la revisión de correcciones (Almoloya de Juárez, 5 ha, propietario): id 3 `PRE-CC2026-03` de `solicitante` en `enviada` (la id 2 ya no existe). Id 4 `PRE-CC2026-04` de `solicitante2`, Cuautitlán, en `enviada`. El flujo principal sigue con la id 1; las otras sirven para juntar las 4 solicitudes de la priorización (HU-13 y 14).
+- **Pendiente, no corregir aún:** en la consulta de convocatorias (HU-02), los archivos de ejemplo `Convocatoriaejemplo.pdf`, `reglas-de-operacion.docx` y `formato-anexo.xlsx` están dañados o no abren. Los crea la semilla de demostración (`backend/app/semillas/demo.py` con `pdf_demo.py`). Los formatos FO-PB-501-A y FO-PB-502 sí abren.
+- El catálogo de municipios de la solicitud solo trae 79 de los 125 (faltaba Cuautitlán). Para probar, Cuautitlán se agregó a la Región I Toluca de forma provisional: `docs/decisiones.md`.
+
+## Plantaciones Sustentables (PS): sin empezar
+
+## Restauración Hidrológico Forestal (RHF): sin empezar

@@ -1,6 +1,6 @@
 # PROBOSQUE · Sistema de apoyos forestales
 
-Guía para Claude Code en este repositorio. Complementa a `docs/contribuir.md`; si algo cambia allá, actualiza también este archivo. Estado actual del repo: `docs/estado-del-repo.md`.
+Guía para Claude Code en este repositorio. Complementa a `docs/contribuir.md`; si algo cambia allá, actualiza también este archivo. Estado actual del repo: `docs/estado-del-repo.md`. Avance de la prueba manual por flujo (CC, PS, RHF): `docs/diagramas/checkpoints-pruebas.md` (actualízalo al terminar cada paso).
 
 ## Qué es
 - `backend/` API FastAPI + PostgreSQL 16 (Alembic). `frontend/` Next.js (TypeScript). `docker/` pgAdmin.
