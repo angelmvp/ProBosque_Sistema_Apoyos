@@ -318,3 +318,36 @@ Después de verla, el equipo pidió (decisión tomada):
 - Después: el visor quedó a la mitad de alto (35 % de la pantalla) y todo el renglón de cada documento es clickeable para abrirlo en el visor.
 - **Dictámenes emitidos:** `/juridico` muestra, debajo de la bandeja, la tabla «Dictámenes emitidos» (folio, programa, municipio, resultado, sanción PROFEPA y fecha), con «Ver» para abrirlos en solo lectura con su PDF. Ruta nueva `GET /api/juridico/emitidos` (`juridico.ver`). La bandeja `/pendientes` no cambia (HU-12-CA-3). No hay mockup de la bandeja: lo pidió el equipo.
 - «Sin controversia registrada sobre el predio» y el impedimento «El predio tiene litigio o conflicto» se parecen; se dejan los dos mientras el área no diga otra cosa.
+
+## Pantallas de priorización, comité y resultados acomodadas como los mockups HU13 a HU16b (2026-12-09)
+
+Antes de los pasos 7 a 9 de la prueba manual de CC se compararon las pantallas con sus mockups. En el Sprint 4 solo se habían ajustado rótulos y columnas, no el acomodo. Se rehicieron **sin cambiar la lógica ni la API**:
+
+- **HU-13 (`/priorizacion`, mockup HU13):** la bandeja de convocatorias se cambió por los selectores **Programa** y **Convocatoria**; «Calcular prioridad» arriba a la derecha; tabla con Orden, Folio / solicitante, **un criterio por columna** (con su máximo; el dato y su origen en el texto emergente), Puntaje total y Estado. `?convocatoria=<id>` la deja elegida.
+- **HU-14 (`/priorizacion/{id}`, mockup HU14):** pantalla aparte con dos tarjetas: «Solicitudes ordenadas por puntaje» (Orden, Folio, Puntaje, Resultado y la nota de desempate) y «Presupuesto» (presupuesto disponible, monto acumulado, solicitudes dentro del corte y «Enviar a aprobación»). Monto, presupuesto restante y motivo de cada una quedan en un desplegable.
+- **HU-15 (`/comite/{id}`, mockup HU15):** tabla Folio / solicitante, Técnico, Jurídico, Puntaje y Decisión con botones **Aprobar / Rechazar** y un solo cuadro de **Motivo** (el del renglón elegido). Con el jurídico pendiente dice «Disponible al emitirse ambos dictámenes».
+- **HU-15 (`/comite/{id}/acuerdos`, mockup HU15b):** pantalla nueva con las tres tarjetas (Aprobados, En lista de espera, No procedentes) con su conteo y «Autorizar publicación de listados», que **emite el acta** (pide confirmación). Ya emitida, muestra el acta.
+- **HU-16 (`/resultados/{id}`, mockup HU16):** la vista previa se carga al abrir la pantalla, en **una sola tabla** Folio / Beneficiario / Resultado.
+- **HU-16 (`/resultados`, mockup HU16b):** selector **Programa** y una sola tabla pública; la descarga del PDF va debajo. Ya publicada, `/resultados/{id}` se ve igual. Se quitó la columna «Fecha de solicitud».
+
+**Lo que el mockup no trae y se conserva** (en un lugar secundario):
+- Botón «Lista de espera» junto a Aprobar / Rechazar (D9: lo usan la sustitución y HU-35).
+- Fecha de la sesión, asistencia y votos, en un desplegable «Sesión del comité» (D8: el acta exige quórum). «Guardar» guarda decisiones, sesión y votos juntos.
+- «Generar / Regenerar propuesta» en HU-14 (sin propuesta no hay corte).
+- Casillas para elegir qué listados se publican en HU-16 (D9).
+- Enlace «Por publicar» en `/resultados` para la Dirección.
+
+**Diferencia por confirmar:** en el mockup HU14 el presupuesto disponible se **captura**; en el sistema viene de la convocatoria (gestión de publicaciones) y se muestra en solo lectura. No se cambió porque altera la lógica del corte.
+
+## Pendiente para el profesor: ajuste manual de la propuesta de priorización, HU-14 (2026-12-10)
+
+**Decisión pendiente, no implementada.** Al probar el paso 7 de CC, el equipo propuso que la Dirección pueda mover a mano las solicitudes de la propuesta, porque HU-14 pide «ordenar las factibles por puntaje, asignar apoyos hasta agotar el presupuesto y mantener la lista de espera y la de insuficiencia presupuestal». Hoy el corte es automático: orden por puntaje, desempate por fecha de registro y folio, y lo que no cabe por cupo o por presupuesto pasa a lista de espera. Lo único que hay es «Regenerar propuesta».
+
+Lo que se propone:
+1. **Reordenar a mano** (arrastrar o subir y bajar): por ejemplo, subir `CC2026-06` (40 puntos, $24,000) arriba de `CC2026-01` (60 puntos, $40,000). El corte se recalcula con el orden nuevo y la que baja pasa a lista de espera. No choca con ninguna regla.
+2. **Meter una solicitud fuera de cupo** si sobra presupuesto: choca con **HU-15-CA-4**, porque el comité no emite el acta si las aprobadas superan los cupos de la convocatoria.
+3. **Mostrar aparte** la lista de espera por cupo y la de insuficiencia presupuestal. Hoy se distinguen solo por el motivo en el desplegable.
+
+Preguntas para el profesor: ¿se permite alterar el orden que da el puntaje?, ¿se exige un motivo por escrito?, ¿se pueden rebasar los cupos? Y, si es así, ¿se relaja HU-15-CA-4?
+
+La propuesta de CC ya se envió al comité sin ajustes (paso 7), así que lo que se decida aplica a las siguientes convocatorias o a una nueva vuelta de la prueba.
