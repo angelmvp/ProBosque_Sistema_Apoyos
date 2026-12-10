@@ -39,16 +39,20 @@ function Contenido() {
   const [folio, setFolio] = useState(parametros.get("folio") ?? "");
   const [r, setR] = useState<Resultado | null>(null);
   const [error, setError] = useState("");
+  // HU-20: si aplica el informe de actividades, la página se abre en dos columnas (resultado | informe con visor).
+  const [conInforme, setConInforme] = useState(false);
   async function consultar(texto: string) {
-    setError(""); setR(null);
+    setError(""); setR(null); setConInforme(false);
     try { setR(await api.obtener<Resultado>(`/api/solicitudes/resultado?folio=${encodeURIComponent(texto.trim())}`)); }
     catch (e) { setError(e instanceof ErrorApi ? e.message : "No se pudo consultar."); }
   }
   useEffect(() => { const inicial = parametros.get("folio"); if (inicial) void consultar(inicial); }, [parametros]);
   const enviar = (evento: FormEvent) => { evento.preventDefault(); void consultar(folio); };
-  return <div className="sprint2-page">
+  const informe = r?.resultados_publicados && r.contrato?.estado === "firmado";
+  return <div className={`sprint2-page${conInforme ? " s2-mi-resultado-dos" : ""}`}>
     <p className="eyebrow">HU-28 · Rol: Solicitante</p>
     <h1>Consulta el resultado de tu solicitud</h1>
+    <div className={conInforme ? "s2-mi-resultado-columnas" : ""}>
     <div className="s2-consulta-centrada">
       <form className="s2-tarjeta-consulta" onSubmit={enviar}>
         <label className="s2-etiqueta-campo" htmlFor="folio">Folio</label>
@@ -87,7 +91,8 @@ function Contenido() {
               <td>{p.pago ? `${p.pago.medio} ${p.pago.referencia} (${fechaCorta(p.pago.fecha)})` : "—"}</td></tr>)}</tbody></table></div>}
         </>}
       </section>}
-      {r?.resultados_publicados && r.contrato?.estado === "firmado" && <InformeActividades key={r.solicitud_id} solicitudId={r.solicitud_id} folio={r.folio} />}
+    </div>
+    {informe && r && <InformeActividades key={r.solicitud_id} solicitudId={r.solicitud_id} folio={r.folio} alMostrar={setConInforme} />}
     </div>
   </div>;
 }

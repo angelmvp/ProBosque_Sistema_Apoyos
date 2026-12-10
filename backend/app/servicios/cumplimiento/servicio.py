@@ -24,6 +24,9 @@ from app.servicios.solicitudes.resumen import (
 
 CC = "capturando_carbono"
 # Porcentaje mínimo de cumplimiento por programa. Por confirmar con el área (CC es ficticio).
+# HU-20: evidencia fotográfica del informe, de 1 a 3 fotos (mockup HU20: Foto 1, Foto 2 y Foto 3; pedido del equipo).
+MAX_EVIDENCIAS_INFORME = 3
+EXTENSIONES_FOTO = (".jpg", ".jpeg", ".png")
 MINIMOS = {"restauracion_hidrologico_forestal": Decimal("70"), "plantaciones_sustentables": Decimal("100"),
            CC: Decimal("70")}
 
@@ -54,6 +57,12 @@ def entregar_informe(sesion: Session, solicitud_id: int, usuario: Usuario, infor
     if not evidencias:
         raise DatosInvalidos("Agrega al menos una evidencia.",
                              [{"campo": "evidencias", "mensaje": "El informe necesita al menos una evidencia."}])
+    if len(evidencias) > MAX_EVIDENCIAS_INFORME:
+        raise DatosInvalidos(f"Agrega como máximo {MAX_EVIDENCIAS_INFORME} fotos.",
+                             [{"campo": "evidencias", "mensaje": f"Máximo {MAX_EVIDENCIAS_INFORME} fotos."}])
+    if any(not (nombre or "").lower().endswith(EXTENSIONES_FOTO) for nombre, _ in evidencias):
+        raise DatosInvalidos("La evidencia fotográfica debe ser JPG o PNG.",
+                             [{"campo": "evidencias", "mensaje": "Solo fotos JPG o PNG."}])
     archivo = guardar_pdf(sesion, informe[0] or "informe-final.pdf", informe[1])
     ids = [guardar_archivo(sesion, nombre or "evidencia", contenido).id for nombre, contenido in evidencias]
     registro = InformeFinal(solicitud_id=solicitud_id, archivo_id=archivo.id, evidencias=ids,
@@ -74,8 +83,11 @@ def informe_dict(sesion: Session, solicitud_id: int) -> dict:
     informe = informe_de(sesion, solicitud_id)
     if informe is None:
         raise NoEncontrado("Todavía no se entregó el informe final.")
+    fotos = [sesion.get(Archivo, archivo_id) for archivo_id in informe.evidencias]
     return {"solicitud_id": solicitud_id, "entregado_en": informe.entregado_en,
-            "extemporaneo": informe.extemporaneo, "evidencias": len(informe.evidencias)}
+            "extemporaneo": informe.extemporaneo, "evidencias": len(informe.evidencias),
+            "archivo_id": informe.archivo_id,
+            "fotos": [{"id": a.id, "nombre": a.nombre_original, "tipo_mime": a.tipo_mime} for a in fotos if a is not None]}
 
 
 def informe_para_verificar(sesion: Session, solicitud_id: int) -> dict | None:

@@ -34,6 +34,17 @@ def consultar_informe(solicitud_id: int, usuario: Usuario = Depends(requiere_per
     return servicio.informe_dict(sesion, solicitud_id)
 
 
+@router.get("/solicitudes/{solicitud_id}/informe-final/archivos/{archivo_id}",
+            summary="PDF de mi informe final o una de sus fotos (visor de la persona beneficiaria)")
+def mi_archivo_del_informe(solicitud_id: int, archivo_id: int, descargar: bool = False,
+                           usuario: Usuario = Depends(requiere_permiso(PROPIAS)), sesion: Session = Depends(obtener_sesion)):
+    solicitudes.exigir_propietario(sesion, solicitud_id, usuario)
+    registro = servicio.archivo_del_informe(sesion, solicitud_id, archivo_id)
+    disposicion = "attachment" if descargar else "inline"
+    return FileResponse(ruta_de_archivo(registro), media_type=registro.tipo_mime,
+                        headers={"Content-Disposition": f'{disposicion}; filename="{registro.nombre_original}"'})
+
+
 @router.get("/cumplimiento/pendientes", summary="Solicitudes contratadas por verificar")
 def pendientes(usuario: Usuario = Depends(requiere_permiso(VERIFICAR)), sesion: Session = Depends(obtener_sesion)):
     return {"solicitudes": servicio.pendientes(sesion, usuario)}

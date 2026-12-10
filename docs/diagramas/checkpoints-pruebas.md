@@ -80,12 +80,23 @@ Convocatoria id 1 publicada: $1,000,000, 3 cupos, $8,000/ha, vigente hasta 2027-
 | — | correcciones del equipo en el paso 11 (HU-18 y 19) | `solicitante`, `delegacion.toluca` | «Mi contrato» en las acciones de «Mis solicitudes», «Acción pendiente» con descarga y subida, dos columnas con el visor que muestra el PDF firmado, firma rechazada a la vista en bandeja, detalle y «Mi contrato», ejemplos y catálogo de bancos (select). La revisión del dígito verificador y del banco de la CLABE quedó apagada con `VALIDAR_CLABE=false` (solo se exigen 18 dígitos). Ver `docs/decisiones.md` («Corrección del equipo: «Mi contrato» en las acciones…») | ✅ hecho (revisadas a mano en el paso 11; el catálogo de bancos se probó por la API) |
 | — | correcciones del equipo a HU-22 | `finanzas` | `/apoyos/{id}` como el mockup HU22 (monto total como última fila del desglose, nota en verde, «Confirmar cálculo» a la derecha), sin la fila «Descuentos o ajustes» (no hace nada), y **vista previa** del desglose y las ministraciones antes de confirmar (`GET /api/apoyos/solicitudes/{id}/vista-previa`, no guarda). La tabla «Ministraciones» se dejó aunque no está en el mockup. Ver `docs/decisiones.md` («Pantalla de HU-22 corregida contra el mockup HU22») | ✅ hecho (revisadas a mano en el paso 12) |
 | 12 | HU-22 | `finanzas` | `/apoyos`: con 5 ha o menos, un pago del 100 % | ✅ hecho (2026-12-10): las 3 calculadas por `finanzas` en el navegador. `CC2026-01` 5 ha, $40,000 (ministración id 6); `CC2026-04` 5 ha, $40,000 (id 4); `CC2026-05` 4 ha, $32,000 (id 5). Cada una con **una sola ministración del 100 %**, «Tras la verificación en campo», `programada`; sin tope aplicado. Recalcular no duplica la ministración. Sin solicitudes de pago todavía (el cálculo sigue recalculable). Las solicitudes siguen `contratada` |
-| 13 | HU-20 | `solicitante` | informe final con evidencia (solo CC) | ▶ siguiente |
-| 14 | HU-21 | `delegacion.toluca` | `/verificaciones`, 70 % o más → `verificada` | pendiente |
+| — | correcciones del equipo a HU-20 (y HU-09) | `solicitante`, `tecnico.campo` | en `/mi-resultado`, dos columnas: resultado a la izquierda y «Subir informe de actividades» a la derecha con el **visor** del PDF (vista previa antes de enviar y el entregado después). Evidencia de **1 a 3 fotos** JPG o PNG en ranuras «Foto 1-3» con «+ Agregar» y × (mockup HU20); el backend rechaza más de 3 o archivos que no sean foto. Las mismas ranuras (`compartido/RanurasFotos.tsx`) en la visita técnica `/visitas/{id}` (HU-09). Ver `docs/decisiones.md` («Corrección del equipo a HU-20: de 1 a 3 fotos…») | HU-20 ✅ revisada a mano en el paso 13. HU-09: **falta revisarla a mano** (no hay visitas abiertas de CC; se puede ver con `CC2026-07` u `08` si se reabre una visita, o en PS/RHF) |
+| 13 | HU-20 | `solicitante` | informe final con evidencia (solo CC) | ✅ hecho (2026-12-10): `CC2026-01` entregó en el navegador el informe (`informes_finales` id 3, PDF de muestra FO-PB-509-A archivo id 263) con **3 fotos** (archivos 264 a 266), **en tiempo** (no extemporáneo). Los 4 archivos están en el expediente (`informe_final` y `evidencia_informe`), y la bitácora tiene `informe_final_entregado` id 683. Las acompañantes las hizo por la API la sesión de pruebas automatizadas: `CC2026-04` (id 1, archivo 109 y una foto) y `CC2026-05` (id 2, archivo 111 y una foto), en tiempo. Las 3 siguen `contratada` y ya pueden verificarse (HU-21) |
+| 14 | HU-21 | `delegacion.toluca` | `/verificaciones`, 70 % o más → `verificada` | ▶ siguiente |
 | 15 | HU-23 y 24 | `direccion.restauracion`, `finanzas` | solicita y paga → `pagada` | pendiente |
 | 16 | HU-26 y 28 | `direccion.restauracion`, `solicitante` | `/cierre` → `concluida`; `/mi-resultado` | pendiente |
 
+**Respaldo automatizado de los pasos 13 a 16 de CC (2026-12-10):** para no tocar la prueba manual, Claude copió la base de desarrollo en **`probosque_copia_cc`** (`pg_dump`) y en la copia llevó CC por la API hasta el cierre:
+- **Paso 13:** `CC2026-01` entregó su informe final.
+- **Paso 14:** la Delegación verificó las 3 al 100 % (mínimo 70 %), con minuta, y el pago se solicitó solo.
+- **Paso 15:** se pagaron las ministraciones 6, 4 y 5 (100 % cada una: $40,000, $40,000 y $32,000).
+- **Paso 16:** `direccion.general` cerró la convocatoria 1 sin bloqueos y con el PDF de cierre. Quedaron 3 `concluida`, $112,000 pagados, 1 en lista de espera no atendida y 2 no procedentes; `CC2026-07` y `08` siguen `recibida`.
+
+La base `probosque` real **no cambió**: ahí la prueba manual sigue en el paso 13. Para ver la copia, apunta el backend con `URL_BASE_DATOS=postgresql+psycopg://probosque:probosque@db:5432/probosque_copia_cc`. La copia se borra con `dropdb -U probosque probosque_copia_cc` dentro del contenedor `db`.
+
 **Solicitudes de prueba de HU-10.5 (2026-12-09):** Claude las creó con `Escenario` de `app/semillas/flujo_demo.py`, hasta el polígono levantado y **sin validar**. Son id 8 `PRE-CC2026-08` → `CC2026-07` (`solicitante6`, Toluca, 3 ha, `tecnico.campo`) e id 9 `PRE-CC2026-09` → `CC2026-08` (`solicitante2`, Toluca, 2 ha, `tecnico.campo2`). Las dos están `recibida`, con el expediente en `poligono_registrado` y la validación `pendiente`. No entran a la priorización del paso 7 porque no son `factible`. Los polígonos de las ids 1, 3, 4, 5, 6 y 7 se marcaron `validado` en la migración `0014`.
+
+**Al cerrar el paso 13:** sin cambio de estado. id 1 `CC2026-01`, id 5 `CC2026-04` e id 6 `CC2026-05` siguen `contratada`, cada una con su informe final entregado en tiempo (`informes_finales` ids 3, 1 y 2) y su ministración del 100 % `programada`. Las demás igual que en el paso 11.
 
 **Solicitudes en la base (CC), al cerrar el paso 12:** sin cambio de estado. id 1 `CC2026-01`, id 5 `CC2026-04` e id 6 `CC2026-05` en `contratada`, cada una con su cálculo de apoyo y una ministración del 100 % `programada` tras la verificación ($40,000, $40,000 y $32,000; ministraciones id 6, 4 y 5). Las demás igual que en el paso 11.
 
@@ -147,10 +158,32 @@ Después: segunda vuelta con más de 5 ha (70 % al firmar y 30 % al verificar) y
 - Paso 11, hallazgo: CC2026-05 quedó validado con el PDF `contrato-CC2026-04-FIRMADO.pdf`, que es de otro folio. El sistema no puede revisar el contenido del PDF; le toca a la Delegación. Quedó así en el expediente.
 - Paso 12: el equipo pidió que `/apoyos/{id}` traiga el cálculo armado en vez de «Todavía no se calcula el apoyo de esta solicitud»: vista previa antes de «Confirmar cálculo». También quitó la fila «Descuentos o ajustes» del mockup, que no hacía nada. El listado `/apoyos` (sin mockup) solo muestra las solicitudes sin cálculo; para ver una ya calculada hay que entrar a `/apoyos/{id}`. Para que el equipo probara en el navegador, Claude borró en la base los cálculos que había hecho por la API (sin solicitudes de pago); en la bitácora quedan esos `apoyo_calculado` de más.
 - Paso 12: la HU-22 pide además 70/30 y 50/50 en MFS, montos por hectárea en RHF y PS y hasta 4 ministraciones en PEG; MFS y PEG no están construidos. Ver «Pendiente: solicitudes de ejemplo para el cálculo del apoyo» arriba.
+- Paso 13: el FO-PB-509-A oficial no existe en el Drive ni en la web; las Reglas de CC 2026 solo lo nombran. Para probar se usó una **muestra** con los datos de `CC2026-01`, hecha con el generador de PDF del sistema, y 3 fotos de reforestación de Wikimedia Commons (carpeta `Pruebas Probosque/InformeFinal`). Si PROBOSQUE da el formato oficial, se cambia.
+- Paso 13: el equipo pidió de 1 a 3 fotos (solo se podía una), el visor del informe y el informe a la derecha de «Mi resultado». Después pidió las mismas ranuras de fotos en la visita técnica (HU-09). HU-25 (incumplimientos) no se cambió porque su evidencia también acepta PDF; queda por decidir si se le ponen.
 - Archivos de la prueba manual (lo que se baja y se sube): carpeta local del equipo `Pruebas Probosque`, con su `LISTA-DE-PRUEBAS.md`. Los contratos `-FIRMADO.pdf` son copias con el sello «FIRMADO».
 - **Pendiente:** regenerar `docs/matriz-de-roles.xlsx`. `python scripts/generar_matriz_roles.py` necesita `fastapi` y `openpyxl` fuera de Docker; cambió la descripción del coordinador técnico.
 - El catálogo de municipios de la solicitud solo trae 79 de los 125 (faltaba Cuautitlán). Para probar, Cuautitlán se agregó a la Región I Toluca de forma provisional: `docs/decisiones.md`.
 
-## Plantaciones Sustentables (PS): sin empezar
+## Plantaciones Sustentables (PS): recorrido completo por la API
 
-## Restauración Hidrológico Forestal (RHF): sin empezar
+Por falta de tiempo para la entrega, Claude recorrió PS **por la API** el 2026-12-10, sin navegador. Usó `Escenario` de `app/semillas/flujo_demo.py`, con los usuarios de prueba y las mismas reglas que las pantallas. Convocatoria id 2: $800,000, 3 cupos, $6,000/ha. **Las pantallas de PS no se revisaron a mano.**
+
+| # | HU | Resultado | Estado |
+|---|----|-----------|--------|
+| 2 a 6 | HU-04 a 12 | 6 solicitudes en Toluca: id 10 `PS2026-01` (`solicitante`, 5 ha), id 11 `PS2026-02` (`solicitante2`, 2 ha), id 12 `PS2026-03` (`solicitante3`, 150 ha), id 13 `PS2026-04` (`solicitante4`, 5 ha) e id 14 `PS2026-05` (`solicitante5`, 5 ha) `factible`; id 15 `PS2026-06` (`solicitante6`, CURP del catálogo de incumplidos) `no_procedente` en el jurídico | ✅ API |
+| 7 a 9 | HU-13 a 16 | propuesta enviada, acta emitida (todos a favor) y resultados publicados: aprobadas 10, 11 y 12; 13 y 14 en `lista_espera` por cupo | ✅ API |
+| 10 a 15 | HU-17 a 24 | contrato liberado, firmado y validado; apoyo en **70/30** (firma y verificación), los dos pagos con cheque y verificación al 100 %. Id 10 $30,000, id 11 $12,000 e id 12 **$300,000: tope de 50 ha aplicado** (150 ha pedidas) | ✅ API |
+| 16 | HU-26 | convocatoria 2 cerrada: 10, 11 y 12 en **`concluida`** | ✅ API |
+
+## Restauración Hidrológico Forestal (RHF): recorrido completo por la API
+
+Igual que PS: por la API el 2026-12-10, sin navegador. Convocatoria id 4: $1,200,000, 3 cupos, $10,000/ha. **Las pantallas de RHF no se revisaron a mano.**
+
+| # | HU | Resultado | Estado |
+|---|----|-----------|--------|
+| 2 a 6 | HU-04 a 12 | id 16 `RHF2026-01` (`solicitante`, 5 ha), id 17 `RHF2026-02` (`solicitante2`, 2 ha), id 18 `RHF2026-03` (`solicitante3`, 150 ha), id 19 `RHF2026-04` e id 20 `RHF2026-05` (5 ha) `factible`; id 21 `RHF2026-06` `no_procedente` en el jurídico | ✅ API |
+| 7 a 9 | HU-13 a 16 | acta emitida y resultados publicados: aprobadas 16, 17 y 18; 19 y 20 en `lista_espera` | ✅ API |
+| 10 a 15 | HU-17 a 24 | 70/30 con pagos con cheque y verificación al 100 %: id 16 $50,000, id 17 $20,000 e id 18 **$500,000 (tope de 50 ha)** | ✅ API |
+| 16 | HU-26 | convocatoria 4 cerrada: 16, 17 y 18 en **`concluida`** | ✅ API |
+
+**Nota:** las solicitudes de PS y RHF de `solicitante` (ids 10 y 16) aparecen en su «Mis solicitudes» junto a `CC2026-01`. Con esto quedan también las solicitudes de ejemplo de HU-22 «arriba del tope de 50 ha» en PS y RHF (ids 12 y 18).

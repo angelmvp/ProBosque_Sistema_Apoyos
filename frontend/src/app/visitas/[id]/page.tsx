@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/compartido/api";
 import { ProtegidaPorSesion } from "@/compartido/ProtegidaPorSesion";
+import { RanurasFotos } from "@/compartido/RanurasFotos";
 
 type Visita = {
   id: number; solicitud_id: number; folio: string | null; municipio: string; programa: string; predio: string; fecha_programada: string;
@@ -25,8 +26,6 @@ function Contenido() {
   const [dx, setDx] = useState({ cobertura: "", accesibilidad: "", observaciones: "" });
   const [causa, setCausa] = useState("");
   const [noRealizada, setNoRealizada] = useState(false);
-  const [foto, setFoto] = useState<File | null>(null);
-  const [entradaArchivo, setEntradaArchivo] = useState(0); // limpia el selector de archivo tras adjuntar
   const [mensaje, setMensaje] = useState("");
   const [error, setError] = useState(false);
   const aplicar = (v: Visita) => { setVisita(v); setDx({ cobertura: v.diagnostico.cobertura ?? "", accesibilidad: v.diagnostico.accesibilidad ?? "", observaciones: v.diagnostico.observaciones ?? "" }); };
@@ -42,14 +41,19 @@ function Contenido() {
   if (!visita) return <div className="sprint2-page"><p>{mensaje || "Cargando visita…"}</p></div>;
   const abierta = visita.estado === "programada";
   const guardarBorrador = () => intentar(() => api.enviarJson<Visita>(`/api/visitas/${id}/diagnostico`, dx, "PUT"), "Diagnóstico guardado.");
-  const adjuntar = () => {
-    const f = new FormData(); f.append("archivo", foto!);
-    intentar(() => api.enviarFormulario<Visita>(`/api/visitas/${id}/evidencias`, f), "Evidencia agregada.", true)
-      .then(() => { setFoto(null); setEntradaArchivo((n) => n + 1); });
+  // Ranuras de fotos como HU-20 (pedido del equipo): cada foto que se agrega se sube al momento; × la borra.
+  const adjuntar = async (archivos: File[], sobrantes: number) => {
+    for (const archivo of archivos) {
+      const f = new FormData(); f.append("archivo", archivo);
+      await intentar(() => api.enviarFormulario<Visita>(`/api/visitas/${id}/evidencias`, f),
+        archivos.length > 1 ? "Evidencias agregadas." : "Evidencia agregada.", true);
+    }
+    if (sobrantes) { setError(true); setMensaje(`Solo caben ${MAX_EVIDENCIAS} evidencias; las demás no se tomaron.`); }
   };
-  const borrarEvidencia = (archivoId: number, n: number) => {
-    if (!window.confirm(`¿Borrar la evidencia ${n}?`)) return;
-    intentar(() => api.accion<Visita>(`/api/visitas/${id}/evidencias/${archivoId}`, "DELETE"), "Evidencia borrada.", true);
+  const borrarEvidencia = (indice: number) => {
+    const evidencia = visita?.evidencias[indice];
+    if (!evidencia || !window.confirm(`¿Borrar la evidencia ${indice + 1}?`)) return;
+    intentar(() => api.accion<Visita>(`/api/visitas/${id}/evidencias/${evidencia.id}`, "DELETE"), "Evidencia borrada.", true);
   };
   // Cerrar visita guarda primero lo capturado, para no depender de «Guardar borrador».
   const cerrarVisita = () => intentar(async () => {
@@ -77,17 +81,12 @@ function Contenido() {
       </section>
 
       <section className="tarjeta"><h2>Cierre de visita</h2>
-        <div className="s2-campo">Evidencia fotográfica <span className="s2-nota">({visita.evidencias.length} de {MAX_EVIDENCIAS})</span>
-          {visita.evidencias.length
-            ? <ul className="s2-evidencias">{visita.evidencias.map((ev, i) => <li key={ev.id}>
-                <a href={ev.url} target="_blank" rel="noreferrer">Evidencia {i + 1}</a>
-                {abierta && <button type="button" className="s2-boton secundario s2-boton-chico" onClick={() => borrarEvidencia(ev.id, i + 1)}>Borrar</button>}
-              </li>)}</ul>
-            : <p className="s2-nota">Sin evidencias.</p>}
-          {abierta && visita.evidencias.length >= MAX_EVIDENCIAS && <p className="s2-nota">Llegaste al máximo de {MAX_EVIDENCIAS} evidencias. Borra una para adjuntar otra.</p>}
-          {abierta && visita.evidencias.length < MAX_EVIDENCIAS && <div className="acciones">
-            <input key={entradaArchivo} type="file" accept=".jpg,.jpeg,.png,.pdf" aria-label="Evidencia fotográfica" onChange={(e) => setFoto(e.target.files?.[0] ?? null)} />
-            <button className="s2-boton secundario" type="button" disabled={!foto} onClick={adjuntar}>Adjuntar</button></div>}
+        <div className="s2-campo">Evidencia fotográfica <span className="s2-nota">({visita.evidencias.length} de {MAX_EVIDENCIAS}, JPG o PNG)</span>
+          {!abierta && !visita.evidencias.length ? <p className="s2-nota">Sin evidencias.</p> :
+            <RanurasFotos maximo={MAX_EVIDENCIAS} enlazar
+              fotos={visita.evidencias.map((ev, i) => ({ clave: ev.id, nombre: `Evidencia ${i + 1}`, src: ev.url }))}
+              alAgregar={abierta ? (archivos, sobrantes) => void adjuntar(archivos, sobrantes) : undefined}
+              alQuitar={abierta ? borrarEvidencia : undefined} />}
         </div>
         {visita.cerrada_en && <p className="s2-nota">Cerrada el {new Date(visita.cerrada_en).toLocaleString("es-MX")}.</p>}
         {visita.estado === "realizada" && <div className="acciones s2-acciones-cierre">

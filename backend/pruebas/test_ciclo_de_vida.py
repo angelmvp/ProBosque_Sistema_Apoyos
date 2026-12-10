@@ -346,6 +346,20 @@ def test_hu20_ca1_ca3_informe_con_evidencias_solo_en_cc(como, pdf_valido):
                                     files=[("informe", ("i.pdf", pdf_valido, "application/pdf"))]).status_code == 409
 
 
+def test_hu20_ca1_maximo_tres_fotos_y_visor_propio(como, pdf_valido):
+    """HU-20-CA-1 (corrección del equipo). De 1 a 3 fotos JPG o PNG; la persona beneficiaria ve su informe entregado."""
+    _, solicitud_id, _ = hasta_contratada(como, pdf_valido, CC, 5)
+    ruta = f"/api/solicitudes/{solicitud_id}/informe-final"
+    informe = ("informe", ("i.pdf", pdf_valido, "application/pdf"))
+    cuatro = [("evidencias", (f"e{i}.png", FOTO, "image/png")) for i in range(4)]
+    assert como("solicitante").post(ruta, files=[informe, *cuatro]).status_code == 422
+    assert como("solicitante").post(ruta, files=[informe, ("evidencias", ("e.pdf", pdf_valido, "application/pdf"))]).status_code == 422
+    r = como("solicitante").post(ruta, files=[informe, *cuatro[:3]])
+    assert r.status_code == 201 and r.json()["evidencias"] == 3 and len(r.json()["fotos"]) == 3
+    assert como("solicitante").get(f"{ruta}/archivos/{r.json()['archivo_id']}").status_code == 200
+    assert como("solicitante2").get(f"{ruta}/archivos/{r.json()['archivo_id']}").status_code == 403
+
+
 def test_hu20_ca2_fuera_de_plazo_queda_extemporaneo(como, pdf_valido):
     """HU-20-CA-2. Si se entrega después del último día del contrato, queda marcado como extemporáneo."""
     from app.servicios.autenticacion.modelos import Usuario

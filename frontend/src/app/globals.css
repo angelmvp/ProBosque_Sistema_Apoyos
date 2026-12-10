@@ -527,3 +527,19 @@ th, td { padding: .6rem; border-bottom: 1px solid var(--borde); text-align: left
 .sprint2-page .s2-tabla .s2-fila-total td { border-bottom: 0; font-size: 18px; }
 .sprint2-page .s2-tabla .s2-fila-total td:first-child { font-size: 14px; }
 .sprint2-page .s2-nota-verde { background: #EAF1EC; border-radius: 6px; padding: 12px 14px; font-size: 13px; }
+/* HU-20 en «Mi resultado» (corrección del equipo): resultado a la izquierda e informe de actividades con su visor a la derecha.
+   Las ranuras de foto siguen el mockup HU20 (.ph: 90 px, borde punteado). */
+.contenido:has(.s2-mi-resultado-dos) { max-width: 1400px; }
+.s2-mi-resultado-columnas { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 20px; align-items: start; margin-top: 20px; }
+.s2-mi-resultado-columnas .s2-consulta-centrada { width: 100%; margin: 0; }
+.s2-informe-columna { display: flex; flex-direction: column; gap: 20px; }
+@media (max-width: 1000px) { .s2-mi-resultado-columnas { grid-template-columns: 1fr; } }
+.s2-fotos-informe { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.s2-foto-ranura { position: relative; height: 90px; border: 2px dashed #8A9A91; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #4A5A52; background: #fff; overflow: hidden; }
+.s2-foto-ranura img { width: 100%; height: 100%; object-fit: cover; }
+.s2-foto-agregar { cursor: pointer; font-family: inherit; }
+.s2-foto-agregar:disabled { cursor: not-allowed; opacity: .5; }
+.s2-foto-quitar { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border: 0; border-radius: 50%; background: rgba(31, 42, 36, .75); color: #fff; font-size: 16px; line-height: 1; cursor: pointer; }
+/* Ranuras de fotos compartidas (compartido/RanurasFotos.tsx): HU-20 y visita técnica HU-09. */
+.s2-foto-ranura > a { display: block; width: 100%; height: 100%; }
+.s2-foto-nombre { padding: 6px; font-size: 12px; text-align: center; word-break: break-word; }
