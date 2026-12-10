@@ -12,7 +12,7 @@ import { useSesion } from "@/modulos/acceso/ContextoSesion";
 type Contrato = { id: number; folio: string; programa: string; nombre: string; estado: string; estado_solicitud: string;
   superficie_ha: string; monto_total: string; actividades: string; observaciones_juridico: string; fecha_limite_firma: string | null;
   dias_habiles_restantes: number | null; fecha_fin: string | null; firmado_en: string | null; motivo_rechazo_firma: string;
-  tiene_archivo: boolean; tiene_firmado: boolean };
+  tiene_archivo: boolean; tiene_firmado: boolean; archivo_id: number | null };
 
 const ESTADO: Record<string, string> = { borrador: "Borrador", en_revision: "En revisión jurídica", observado: "Observado",
   liberado: "Pendiente de firma", firma_cargada: "Firma cargada, pendiente de validar", firmado: "Firmado", vencido: "Vencido (baja)" };
@@ -32,7 +32,17 @@ function Contenido() {
     try { aplicar(await api.enviarJson<Contrato>(`/api/contratos/${id}${ruta}`, cuerpo, metodo)); setMensaje(ok); setTexto(""); }
     catch (e) { setMensaje((e as Error).message); }
   }
+  /** «Generar convenio» guarda primero lo escrito en las actividades y después lo envía a Jurídica. */
+  async function generar() {
+    try {
+      await api.enviarJson<Contrato>(`/api/contratos/${id}`, { actividades }, "PUT");
+      aplicar(await api.enviarJson<Contrato>(`/api/contratos/${id}/enviar`, undefined));
+      setMensaje("Convenio generado y enviado a revisión jurídica."); setTexto("");
+    } catch (e) { setMensaje((e as Error).message); }
+  }
   if (!c) return <div className="sprint2-page"><p>{mensaje || "Cargando…"}</p></div>;
+  // La versión del PDF va en la ruta: al guardar se arma un PDF nuevo y el visor debe recargarse.
+  const pdf = `/api/contratos/${id}/archivo?v=${c.archivo_id ?? 0}`;
   const editable = (c.estado === "borrador" || c.estado === "observado") && tiene("contratos.elaborar");
   const revision = c.estado === "en_revision" && tiene("contratos.revisar");
   const firma = c.estado === "firma_cargada" || c.estado === "firmado";
@@ -65,7 +75,7 @@ function Contenido() {
       </section>
     </div> : revision ? <div className="s2-rejilla dos">
       <section className="tarjeta"><h2>Visor del contrato</h2>
-        {c.tiene_archivo && <VisorPdf ruta={`/api/contratos/${id}/archivo`} titulo="Contrato" nombreDescarga={`contrato-${c.folio}.pdf`} alto="55vh" />}</section>
+        {c.tiene_archivo && <VisorPdf ruta={pdf} titulo="Contrato" nombreDescarga={`contrato-${c.folio}.pdf`} alto="55vh" />}</section>
       <section className="tarjeta">
         <label className="s2-campo">Observaciones<textarea rows={10} value={texto} onChange={(e) => setTexto(e.target.value)} /></label>
         <div className="acciones">
@@ -74,7 +84,7 @@ function Contenido() {
         </div></section>
     </div> : <div className="s2-rejilla dos">
       <section className="tarjeta"><h2>Vista previa del documento</h2>
-        {c.tiene_archivo ? <VisorPdf ruta={`/api/contratos/${id}/archivo`} titulo="Contrato" nombreDescarga={`contrato-${c.folio}.pdf`} alto="45vh" />
+        {c.tiene_archivo ? <VisorPdf ruta={pdf} titulo="Contrato" nombreDescarga={`contrato-${c.folio}.pdf`} alto="45vh" />
           : <p className="s2-vacio">Se genera al elaborar el convenio.</p>}</section>
       <section className="tarjeta"><h2>Datos que se insertan</h2>
         <p>Beneficiario: {c.nombre}</p>
@@ -84,9 +94,9 @@ function Contenido() {
         {editable ? <label className="s2-campo">Actividades del convenio<textarea rows={4} value={actividades} onChange={(e) => setActividades(e.target.value)} /></label>
           : <p>Actividades: {c.actividades}</p>}
         {editable && <div className="acciones">
-          {c.tiene_archivo && <a className="s2-boton secundario" href={`/api/contratos/${id}/archivo?descargar=true`}>Descargar borrador</a>}
+          {c.tiene_archivo && <a className="s2-boton secundario" href={`${pdf}&descargar=true`}>Descargar borrador</a>}
           <button className="s2-boton secundario" onClick={() => void llamar("", { actividades }, "Actividades guardadas.", "PUT")}>Guardar</button>
-          <button className="s2-boton primario" onClick={() => void llamar("/enviar", undefined, "Convenio generado y enviado a revisión jurídica.")}>Generar convenio</button>
+          <button className="s2-boton primario" onClick={() => void generar()}>Generar convenio</button>
         </div>}
         {c.estado === "liberado" && <p className="nota">Pendiente de firma. Fecha límite: {fechaCorta(c.fecha_limite_firma)}
           {c.dias_habiles_restantes !== null && ` (${c.dias_habiles_restantes} días hábiles restantes)`}</p>}

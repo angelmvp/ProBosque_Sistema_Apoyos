@@ -7,7 +7,6 @@ from dataclasses import dataclass, field
 
 ANCHO, ALTO = 792.0, 612.0           # carta horizontal
 MARGEN = 40.0
-ARRIBA = ALTO - 42.0
 ABAJO = 50.0
 TAM_DATO = 7.5
 TAM_CABECERA = 7.0
@@ -63,8 +62,18 @@ class Columna:
 @dataclass
 class DocumentoPdf:
     pie: str = ""                     # texto pequeño abajo a la izquierda (opcional)
+    vertical: bool = False            # carta vertical (contratos); por omisión horizontal (listados)
+    margen: float = MARGEN
     _paginas: list[list[str]] = field(default_factory=list)
     _y: float = 0.0
+
+    @property
+    def ancho(self) -> float:
+        return ALTO if self.vertical else ANCHO
+
+    @property
+    def alto(self) -> float:
+        return ANCHO if self.vertical else ALTO
 
     # ---- primitivas ----
     def _ops(self) -> list[str]:
@@ -88,7 +97,7 @@ class DocumentoPdf:
     # ---- páginas ----
     def _nueva_pagina(self) -> None:
         self._paginas.append(["0 0 0 rg"])
-        self._y = ARRIBA
+        self._y = self.alto - 42.0
 
     def _espacio(self, alto: float) -> None:
         if not self._paginas or self._y - alto < ABAJO:
@@ -99,23 +108,30 @@ class DocumentoPdf:
         """Título centrado en negritas y mayúsculas, como el de los listados."""
         self._espacio(tamano + 40)
         self._y -= tamano
-        self._texto_alineado(MARGEN, ANCHO - 2 * MARGEN, self._y, texto.upper(), "centro", tamano, True)
+        self._texto_alineado(self.margen, self.ancho - 2 * self.margen, self._y, texto.upper(), "centro", tamano, True)
         self._y -= 12
 
     def parrafo(self, texto: str, tamano: float = 8, alineacion: str = "izquierda") -> None:
-        for linea in _envolver(texto, ANCHO - 2 * MARGEN, tamano):
+        for linea in _envolver(texto, self.ancho - 2 * self.margen, tamano):
             self._espacio(tamano + 4)
             self._y -= tamano
-            self._texto_alineado(MARGEN, ANCHO - 2 * MARGEN, self._y, linea, alineacion, tamano)
+            self._texto_alineado(self.margen, self.ancho - 2 * self.margen, self._y, linea, alineacion, tamano)
             self._y -= 4
         self._y -= 4
+
+    def encabezado(self, texto: str, tamano: float = 8.5) -> None:
+        """Rótulo en negritas alineado a la izquierda (p. ej. «DECLARACIONES» o «PRIMERA. OBJETO»)."""
+        self._espacio(tamano + 30)
+        self._y -= tamano + 2
+        self._texto(self.margen, self._y, texto, tamano, True)
+        self._y -= 6
 
     def tabla(self, columnas: list[Columna], filas: list[list[str]], total: list[str] | None = None,
               vacio: str = "Sin registros.", ancho: float | None = None) -> None:
         """Tabla con todas las celdas enmarcadas; la cabecera se repite en cada página.
         En `total` solo se enmarcan las celdas con texto (como la suma de superficie del listado oficial)."""
-        util = ancho or (ANCHO - 2 * MARGEN)
-        x0 = (ANCHO - util) / 2
+        util = ancho or (self.ancho - 2 * self.margen)
+        x0 = (self.ancho - util) / 2
         suma = sum(c.ancho for c in columnas)
         anchos = [util * c.ancho / suma for c in columnas]
 
@@ -154,10 +170,12 @@ class DocumentoPdf:
         """Líneas de firma: (nombre, cargo)."""
         self._espacio(80)
         self._y -= 46
-        ancho = (ANCHO - 2 * MARGEN) / len(nombres)
+        ancho = (self.ancho - 2 * self.margen) / len(nombres)
         for n, (nombre, cargo) in enumerate(nombres):
-            x = MARGEN + n * ancho
-            self._ops().append(f"0 0 0 RG 0.6 w {x + 50:.2f} {self._y:.2f} m {x + ancho - 50:.2f} {self._y:.2f} l S")
+            x = self.margen + n * ancho
+            sangria = min(50, ancho * 0.1)
+            self._ops().append(f"0 0 0 RG 0.6 w {x + sangria:.2f} {self._y:.2f} m "
+                               f"{x + ancho - sangria:.2f} {self._y:.2f} l S")
             self._texto_alineado(x, ancho, self._y - 11, nombre.upper(), "centro", 8, True)
             self._texto_alineado(x, ancho, self._y - 21, cargo.upper(), "centro", 7)
         self._y -= 30
@@ -167,9 +185,10 @@ class DocumentoPdf:
         total = len(self._paginas)
         for n, ops in enumerate(self._paginas, start=1):
             if self.pie:
-                ops.append(f"BT /F1 6.5 Tf {MARGEN} 24 Td {_literal(self.pie)} Tj ET")
+                ops.append(f"BT /F1 6.5 Tf {self.margen} 24 Td {_literal(self.pie)} Tj ET")
             etiqueta = str(n)
-            ops.append(f"BT /F1 8 Tf {ANCHO - MARGEN - ancho_texto(etiqueta, 8):.2f} 24 Td {_literal(etiqueta)} Tj ET")
+            x = self.ancho - self.margen - ancho_texto(etiqueta, 8)
+            ops.append(f"BT /F1 8 Tf {x:.2f} 24 Td {_literal(etiqueta)} Tj ET")
 
         objetos: list[bytes] = [
             b"<< /Type /Catalog /Pages 2 0 R >>",
@@ -182,7 +201,7 @@ class DocumentoPdf:
             cuerpo = "\n".join(ops).encode("latin-1")
             numero = len(objetos) + 1
             hijos.append(f"{numero} 0 R")
-            objetos.append(f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {ANCHO:.0f} {ALTO:.0f}] "
+            objetos.append(f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {self.ancho:.0f} {self.alto:.0f}] "
                            f"/Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents {numero + 1} 0 R >>"
                            .encode("ascii"))
             objetos.append(f"<< /Length {len(cuerpo)} >>\nstream\n".encode("ascii") + cuerpo + b"\nendstream")

@@ -405,3 +405,26 @@ El equipo pidió compararla con el mockup HU28 porque se veía desordenada. **De
 - Antes de publicar los resultados, la etiqueta del estado se ve en gris, para no adelantar lo del comité. Después: verde si está aprobada o más adelante, amarillo si está en lista de espera y gris en lo demás.
 - **Interruptor del detalle (corrección del profesor, 2026-12-10).** El solicitante no debe ver todo el proceso. Con `MI_RESULTADO_DETALLE_VISIBLE=false` (en `docker-compose.yml` y `.env.ejemplo`; **por omisión `true`, encendido**, a pedido del equipo), la API de HU-28 deja vacíos el siguiente paso, el resultado de la convocatoria, el puntaje y el avance, y la pantalla no muestra esos renglones: quedan folio, programa y estado. Con `true` todo vuelve como estaba. En las pruebas se activa (`conftest.py`), como el acuse de recepción.
 - **Portal y resultados (equipo, 2026-12-10).** El botón «Ver resultados publicados» va en azul (`--s2-azul: #1F4E79`, del mismo tono profundo que el verde institucional) para distinguirlo de «Ver convocatoria». «Ver tabla de resultados» va en la misma fila que los botones del visor, alineado a la derecha, para que no se amontone debajo.
+
+## Contrato de Adhesión con el texto de las Reglas de Operación (HU-17, pedido del equipo, 2026-12-10)
+
+El contrato salía como una hoja de texto plano con siete renglones. El equipo pidió buscar un contrato de ejemplo de PROBOSQUE y partir de él. En el repositorio y en el Drive del equipo no hay un modelo de contrato. Lo más cercano son las **Reglas de Operación de Capturando Carbono 2026** (Gaceta del Gobierno, 27 de enero de 2026), que llaman al documento **«Contrato de Adhesión»** y fijan su contenido. **Decisión tomada:**
+- El PDF se genera con `DocumentoPdf` en **hoja carta vertical**. Al generador se le agregaron la opción `vertical`, el margen y los rótulos (`encabezado`); los listados siguen en horizontal. Lleva:
+  - Título «Contrato de Adhesión al Programa {programa} {año}» y el folio.
+  - Proemio entre PROBOSQUE (Dirección de Restauración y Fomento Forestal) y la persona beneficiaria.
+  - **Declaraciones**: PROBOSQUE, el acuerdo del comité con su número, la fecha y el monto, y la persona beneficiaria con su régimen, predio, localidad y municipio.
+  - Tabla **«Datos del apoyo»**: folio, programa, Delegación, predio, localidad y municipio, régimen, superficie, monto, forma de pago y vigencia.
+  - **Diez cláusulas**: objeto, monto y forma de pago, actividades comprometidas (lo que captura la Dirección), obligaciones, informe y verificación, vigencia, incumplimiento y sanciones, plazo para firmar, datos personales e interpretación.
+  - Lugar y fecha en blanco para la firma, y las firmas de PROBOSQUE, la persona beneficiaria y un testigo de la Delegación.
+- De dónde sale el texto de las Reglas de CC:
+  - Obligaciones: numeral 8.1.7, fracciones II, V, VI, VIII a XI, XIII, XIV, XVII a XIX.
+  - Incumplimiento y sanciones: 8.1.8 y 8.1.9, con el reintegro si se hace menos del 70 % de la superficie.
+  - Pago: numeral 7.2, 100 % o 70/30. El plazo de 10 días hábiles para firmar: 8.1.9 b IV. Los formatos FO-PB-520-B y FO-PB-509-A, y el tratamiento de los datos personales, también salen de las Reglas.
+  - La forma de pago se arma con el calendario de `servicios/apoyos/ministraciones.py`, para que el contrato diga lo mismo que HU-22.
+- **PS y RHF** usan por ahora las obligaciones comunes. Sus Reglas no se revisaron para esto; su clausulado propio queda pendiente.
+- **Vista previa del borrador** (mockup HU17): el PDF se arma desde que se elabora el contrato y se vuelve a armar al guardar las actividades. Así se ve en «Vista previa del documento» y funciona «Descargar borrador» antes de pulsar «Generar convenio». Antes solo se armaba al enviarlo a Jurídica.
+- El pie de cada hoja dice «Texto base de las Reglas de Operación, por validar con la Unidad Jurídica».
+- **Diferencia por confirmar:** las Reglas de CC dicen que, con 5 ha o menos, el pago único del 100 % se entrega **después de la firma del contrato**. El sistema lo programa **tras la verificación en campo** (constante de `ministraciones.py`, «por confirmar con el área»), y el contrato dice lo que hace el sistema. No se cambió.
+- **Las actividades no se veían en el convenio (equipo, 2026-12-10).** Sí se guardaban y sí entraban al PDF (la cláusula TERCERA de los tres contratos de CC las trae). Fallaba la pantalla, por dos motivos:
+  - El visor pedía siempre la misma ruta (`/api/contratos/{id}/archivo`) y, al guardar, seguía mostrando el PDF anterior, por ejemplo un borrador elaborado desde la bandeja sin actividades. Ahora la API devuelve `archivo_id` y la pantalla lo pone en la ruta (`?v=`). Con cada PDF nuevo el visor y «Descargar borrador» se recargan; también en «Mi contrato» del solicitante.
+  - «Generar convenio» solo enviaba a Jurídica lo último guardado, y se perdía lo escrito sin «Guardar». Ahora guarda las actividades del cuadro y después envía, como decía la decisión de HU-17 del rollback de pantallas.

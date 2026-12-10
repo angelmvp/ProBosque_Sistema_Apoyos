@@ -9,7 +9,8 @@ import { ProtegidaPorSesion } from "@/compartido/ProtegidaPorSesion";
 import { VisorPdf } from "@/compartido/VisorPdf";
 
 type Contrato = { id: number; estado: string; programa_clave: string; estado_solicitud: string; monto_total: string; superficie_ha: string;
-  actividades: string; fecha_limite_firma: string | null; dias_habiles_restantes: number | null; fecha_fin: string | null; motivo_rechazo_firma: string };
+  actividades: string; fecha_limite_firma: string | null; dias_habiles_restantes: number | null; fecha_fin: string | null; motivo_rechazo_firma: string;
+  archivo_id: number | null };
 
 function Contenido() {
   const { id } = useParams<{ id: string }>();
@@ -39,7 +40,7 @@ function Contenido() {
     {c.motivo_rechazo_firma && <div className="s2-mensaje error">La Delegación rechazó tu firma: {c.motivo_rechazo_firma}</div>}
     <section className="tarjeta"><h2>Contrato para firma</h2>
       <p>{c.actividades}</p>
-      <VisorPdf ruta={`/api/contratos/mio/${id}/archivo`} titulo="Contrato" nombreDescarga="contrato.pdf" alto="45vh" />
+      <VisorPdf ruta={`/api/contratos/mio/${id}/archivo?v=${c.archivo_id ?? 0}`} titulo="Contrato" nombreDescarga="contrato.pdf" alto="45vh" />
       {c.estado === "liberado" && <><p className="nota">Descárgalo, fírmalo y súbelo en PDF antes del {fechaCorta(c.fecha_limite_firma)}
         {c.dias_habiles_restantes !== null && ` (${c.dias_habiles_restantes} días hábiles)`}. Si no lo haces, se dará de baja tu apoyo.</p>
         <form className="formulario" onSubmit={subirFirmado}><label>Contrato firmado (PDF)<input name="archivo" type="file" accept="application/pdf" /></label>
