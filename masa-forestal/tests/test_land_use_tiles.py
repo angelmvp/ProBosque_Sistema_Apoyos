@@ -7,10 +7,13 @@ from urllib.parse import parse_qs, urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from server.land_use_tiles import LandUseTiles, TileError, build_query
-from server.cartography import LEAVES
+from server.cartography import FOREST, LEAVES
 
 MANIFEST = ROOT / 'data/mapbiomas-edomex/manifest.json'
 GOOD = 'https://earthengine.googleapis.com/v1/projects/mapbiomas/maps/398a1c014ccd0dae-a9e70a00d6d7/tiles/{z}/{x}/{y}'
+
+import server.land_use_tiles as _lut
+_lut.LOG = False
 
 
 class LandUseTilesTest(unittest.TestCase):
@@ -45,6 +48,51 @@ class LandUseTilesTest(unittest.TestCase):
         with self.assertRaises(TileError) as ctx:
             tiles.template('15110', '2025')
         self.assertEqual(ctx.exception.code, 'mapbiomas_respuesta')
+
+    def test_capa_de_bosque_solo_clases_forestales(self):
+        calls = []
+        tiles = LandUseTiles(MANIFEST, fetch=lambda url: calls.append(url) or {'url': GOOD})
+        result = tiles.template('15110', '2024', 'bosque')
+        self.assertEqual(result['layer'], 'bosque')
+        self.assertEqual({int(v) for v in parse_qs(urlsplit(calls[-1]).query)['pixelValue']}, FOREST)
+        tiles.template('15110', '2024')  # la capa completa se guarda aparte
+        self.assertEqual(len(calls), 2)
+        with self.assertRaises(TileError) as ctx:
+            tiles.template('15110', '2024', 'otra')
+        self.assertEqual(ctx.exception.status, 422)
+
+    def test_categorias_cubren_todas_las_clases_una_vez(self):
+        from server.land_use_tiles import CATEGORIES
+        codes = [c for cat in CATEGORIES.values() for c in cat]
+        self.assertEqual(sorted(codes), sorted(LEAVES))
+        calls = []
+        LandUseTiles(MANIFEST, fetch=lambda url: calls.append(url) or {'url': GOOD}).template('15110', '2024', 'cat-ganadero')
+        self.assertEqual(parse_qs(urlsplit(calls[-1]).query)['pixelValue'], ['15'])
+
+    def test_reintenta_si_mapbiomas_esta_saturado_o_tarda(self):
+        from urllib.error import HTTPError
+        errors = [HTTPError('u', 429, 'Too Many Requests', None, None), TimeoutError()]
+        def fetch(url):
+            if errors: raise errors.pop(0)
+            return {'url': GOOD}
+        waits = []
+        result = LandUseTiles(MANIFEST, fetch=fetch, sleep=waits.append).template('15', '2018', 'cat-forestal')
+        self.assertEqual(result['tiles'], GOOD); self.assertEqual(len(waits), 2)
+        def always(url): raise TimeoutError()
+        with self.assertRaises(TileError) as ctx:
+            LandUseTiles(MANIFEST, fetch=always, sleep=lambda s: None).template('15', '2018')
+        self.assertEqual(ctx.exception.code, 'mapbiomas_demora')
+
+    def test_consultas_simultaneas_del_mismo_mapa_se_hacen_una_vez(self):
+        import threading, time as t
+        calls = []
+        def fetch(url):
+            calls.append(url); t.sleep(.2); return {'url': GOOD}
+        tiles = LandUseTiles(MANIFEST, fetch=fetch)
+        threads = [threading.Thread(target=tiles.template, args=('15', '2018', 'cat-agua')) for _ in range(5)]
+        for th in threads: th.start()
+        for th in threads: th.join()
+        self.assertEqual(len(calls), 1)
 
     def test_sin_conexion(self):
         def offline(url):

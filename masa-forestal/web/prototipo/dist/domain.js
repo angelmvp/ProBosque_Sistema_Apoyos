@@ -491,3 +491,35 @@ export function buildFireSummary(comparison, suddenYears, payload) {
   const fireText = parts.slice(changeText ? 1 : 0).map(t => ` ${t}`).join('');
   return { large, pct, ha: haChange, sudden, fires, areaHa, byYear, missingYears: missing, text: parts.join(' '), changeText, fireText };
 }
+
+// Mapa de uso de suelo por categorías (forestal, agrícola, ganadero, urbano…) a partir de las clases MapBiomas.
+// El color sigue a la categoría, en orden fijo; la leyenda permite ocultar categorías.
+export const LAND_USE_CATEGORIES = [
+  { key: 'forestal', name: 'Forestal', detail: 'bosques, manglar y plantaciones forestales', codes: [88, 89, 3, 5, 9], color: '#008a17' },
+  { key: 'natural', name: 'Vegetación natural no forestal', detail: 'matorral, pastizal natural y humedal', codes: [66, 45, 11], color: '#00b894' },
+  { key: 'agricola', name: 'Agrícola', detail: 'cultivos anuales y perennes, mosaico de usos', codes: [19, 36, 21], color: '#f2a600' },
+  { key: 'ganadero', name: 'Ganadero', detail: 'pastizal cultivado e inducido', codes: [15], color: '#ee7fac' },
+  { key: 'urbano', name: 'Urbano y construido', detail: 'zonas urbanas e infraestructura', codes: [24], color: '#ec4647' },
+  { key: 'agua', name: 'Agua', detail: 'ríos, lagos y presas', codes: [33, 34], color: '#257de0' },
+  { key: 'otros', name: 'Sin vegetación o no observado', detail: 'suelo desnudo, nubes', codes: [25, 27], color: '#a3a8b0' }];
+export function landUseCategories(landUse) {
+  if (!landUse) return [];
+  const byCode = new Map(landUse.groups.flatMap(g => g.classes).map(c => [c.code, c]));
+  return LAND_USE_CATEGORIES.map(cat => {
+    const classes = cat.codes.map(code => byCode.get(code)).filter(Boolean);
+    const ha = classes.reduce((n, c) => n + c.ha, 0);
+    return { ...cat, ha, territoryPct: 100 * ha / landUse.areaHa, classes: classes.map(c => c.name) };
+  });
+}
+// Géneros registrados por el INFyS (árboles medidos) en el municipio o en todo el estado.
+export function speciesGenera(catalog, municipality, limit = 6) {
+  const source = municipality === STATE_ID ? Object.values(catalog?.municipalities || {}) : [catalog?.municipalities?.[municipality]].filter(Boolean);
+  const trees = new Map();
+  for (const m of source) for (const s of m.species || []) {
+    const genus = String(s.name || '').split(/\s+/)[0];
+    if (!genus || /^zz/i.test(genus)) continue;
+    trees.set(genus, (trees.get(genus) || 0) + (s.trees || 0));
+  }
+  const total = [...trees.values()].reduce((a, b) => a + b, 0);
+  return [...trees].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([name, n]) => ({ name, trees: n, pct: total ? 100 * n / total : 0 }));
+}

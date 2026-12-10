@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT))
 from server.service import APIError, ForestService, Store, validate, previous, period_bounds
 from server.http_server import LocalServer
 from server.fire_locations import FireError
+from server.vegetation_map import VegetationError
 from server.cdse_adapter import inventory, CDSEProvider
 from cdse_piloto import CDSEError, CDSEHTTPError
 
@@ -243,6 +244,29 @@ class HTTPTests(unittest.TestCase):
         self.assertIn(b'mode:"local"',self.call('/runtime.js')[1])
         status,body,_=self.call('/api/historial?municipality=15110&frequency=bimestral&from=2025-B1&to=2025-B1')
         self.assertEqual(status,200);self.assertIsNone(json.loads(body)['rows'][0]['forestHa'])
+
+    def test_http_compresses_large_static_files(self):
+        import gzip as gz
+        status, body, headers = self.call('/data/piloto.json', headers={'Accept-Encoding': 'gzip'})
+        self.assertEqual((status, headers.get('Content-Encoding')), (200, 'gzip'))
+        self.assertEqual(json.loads(gz.decompress(body))['landUseLegend'][0]['code'], 88)
+        status, body, headers = self.call('/data/piloto.json')
+        self.assertNotIn('Content-Encoding', headers); json.loads(body)
+
+    def test_http_vegetation_map(self):
+        class Vegetation:
+            def summary(self, m):
+                if m == 'x': raise VegetationError(422, 'municipio_invalido', 'Selecciona un municipio.')
+                return {'municipality': m, 'classes': [], 'fetchedAt': 'x'}
+            def tile(self, z, x, y, keys):
+                return b'\x89PNG\r\n\x1a\nDATOS'
+        self.http.vegetation = Vegetation()
+        status, body, _ = self.call('/api/vegetacion?municipality=15110')
+        self.assertEqual(status, 200); self.assertNotIn('fetchedAt', json.loads(body))
+        self.assertEqual(self.call('/api/vegetacion?municipality=x')[0], 422)
+        status, body, headers = self.call('/api/vegetacion/tesela?z=12&x=907&y=1824&keys=pino')
+        self.assertEqual((status, headers['Content-Type']), (200, 'image/png'))
+        self.assertEqual(self.call('/api/vegetacion/tesela?z=12')[0], 422)
 
     def test_http_fire_locations(self):
         class Fires:

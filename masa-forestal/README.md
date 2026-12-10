@@ -40,7 +40,7 @@ Requisitos: Git y Python **3.12** de [python.org](https://www.python.org/downloa
 Clona la rama y entra al módulo:
 
 ```powershell
-git clone --branch masa-forestal-sprint3 --single-branch https://github.com/angelmvp/ProBosque_Sistema_Apoyos.git
+git clone --branch masa-forestal-v6 --single-branch https://github.com/angelmvp/ProBosque_Sistema_Apoyos.git
 cd ProBosque_Sistema_Apoyos
 cd masa-forestal
 py -3.12 -m venv .venv
@@ -57,7 +57,17 @@ Abre **http://127.0.0.1:4173/**. Mantén la terminal abierta y detén el servido
 
 También puedes ejecutar `./iniciar-web.ps1` después de crear el entorno. Si PowerShell bloquea el script, utiliza el comando directo de Python anterior; no necesitas cambiar la política de ejecución.
 
-Si ya tienes una copia de este repositorio, con los cambios locales guardados, entra a su carpeta y ejecuta `git fetch origin`, `git switch masa-forestal-sprint3` y `git pull --ff-only origin masa-forestal-sprint3`; luego entra a `masa-forestal` y sigue la instalación del entorno.
+Si ya tienes una copia, guarda tus cambios locales y ejecuta estos comandos desde la carpeta del repositorio. El primero permite descargar la rama nueva incluso si clonaste únicamente una rama anterior.
+
+```powershell
+git remote set-branches --add origin masa-forestal-v6
+git fetch origin masa-forestal-v6
+git switch masa-forestal-v6
+git pull --ff-only origin masa-forestal-v6
+cd masa-forestal
+```
+
+Después sigue la instalación del entorno si aún no lo tienes.
 
 ## Credenciales CDSE (opcional para consultar el historial)
 
