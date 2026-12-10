@@ -171,3 +171,31 @@ def test_d10_dictamen_tecnico_guarda_las_casillas_de_viabilidad(como, pdf_valido
     assert criterios["zona_prioritaria"] is True and criterios["primera_vez"] is True
     assert criterios["sin_sobreposicion"] is False
     assert criterios["observaciones_viabilidad"] == "Parte alta de cuenca."
+
+
+def test_hu12_acreditaciones_del_mockup_son_necesarias_para_proceder(como, pdf_valido):
+    """Pedido del equipo (mockup HU12): sin todas las acreditaciones que aplican no se emite «procedente»;
+    los documentos legales del expediente se pueden ver desde el dictamen."""
+    _, solicitud_id = hasta_dictaminada(como, pdf_valido)
+    juridica = como("unidad.juridica")
+    contexto = juridica.get(_url(solicitud_id)).json()["contexto"]
+    assert set(contexto["acreditaciones"]) == {"acredita_propiedad", "identidad_coincide",
+                                               "representacion_acreditada", "sin_controversia"}
+    documento = next(d for d in contexto["documentos_legales"] if d["url_archivo"])
+    assert juridica.get(documento["url_archivo"]).status_code == 200
+    r = juridica.post(_url(solicitud_id, "/emitir"), json={**DICTAMEN_JURIDICO, "acredita_propiedad": False})
+    assert r.status_code == 422 and r.json()["campos"][0]["campo"] == "acreditaciones"
+    r = juridica.post(_url(solicitud_id, "/emitir"), json=DICTAMEN_JURIDICO)
+    assert r.status_code == 200 and r.json()["dictamen"]["acredita_propiedad"] is True
+
+
+def test_hu12_lista_de_dictamenes_juridicos_emitidos(como, pdf_valido):
+    """Pedido del equipo: los dictámenes jurídicos emitidos se consultan aparte de la bandeja."""
+    _, solicitud_id = hasta_dictaminada(como, pdf_valido)
+    juridica = como("unidad.juridica")
+    assert juridica.get("/api/juridico/emitidos").json()["emitidos"] == []
+    assert juridica.post(_url(solicitud_id, "/emitir"), json=DICTAMEN_JURIDICO).status_code == 200
+    filas = juridica.get("/api/juridico/emitidos").json()["emitidos"]
+    assert [(f["solicitud_id"], f["resultado"]) for f in filas] == [(solicitud_id, "procedente")]
+    assert juridica.get("/api/juridico/pendientes").json()["pendientes"] == []
+    assert como("finanzas").get("/api/juridico/emitidos").status_code == 403

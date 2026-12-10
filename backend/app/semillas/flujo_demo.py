@@ -199,7 +199,9 @@ class Escenario:
     def juridico(self, solicitud_id: int, procedente: bool) -> None:
         juridica = self.como("unidad.juridica")
         if procedente:
-            cuerpo = {"resultado": "procedente", "motivo": "Documentación legal completa y sin impedimentos (ficticio)."}
+            cuerpo = {"resultado": "procedente", "motivo": "Documentación legal completa y sin impedimentos (ficticio).",
+                      "acredita_propiedad": True, "identidad_coincide": True,
+                      "representacion_acreditada": True, "sin_controversia": True}
         else:
             # Se conservan las marcas que la pantalla precarga del catálogo de incumplidos (no se corrigen).
             marcas = juridica.get(f"/api/juridico/solicitudes/{solicitud_id}")["dictamen"]

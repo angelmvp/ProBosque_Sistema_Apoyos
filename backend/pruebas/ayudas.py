@@ -168,7 +168,9 @@ def hasta_dictaminada(como, pdf, programa="capturando_carbono", usuario="solicit
     return cliente, solicitud_id
 
 
-DICTAMEN_JURIDICO = {"resultado": "procedente", "motivo": "Documentación legal completa y sin impedimentos."}
+DICTAMEN_JURIDICO = {"resultado": "procedente", "motivo": "Documentación legal completa y sin impedimentos.",
+                     "acredita_propiedad": True, "identidad_coincide": True,
+                     "representacion_acreditada": True, "sin_controversia": True}
 
 
 def hasta_factible(como, pdf, dictamen_juridico=None, **kwargs):

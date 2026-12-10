@@ -31,6 +31,11 @@ class DictamenJuridico(Base):
     litigio_predio: Mapped[bool] = mapped_column(Boolean, default=False)
     documentos_sin_validez: Mapped[bool] = mapped_column(Boolean, default=False)
     sancion_profepa: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Acreditaciones del mockup HU12 (pedido del equipo): todas las que aplican deben estar para «procedente».
+    acredita_propiedad: Mapped[bool] = mapped_column(Boolean, default=False)
+    identidad_coincide: Mapped[bool] = mapped_column(Boolean, default=False)
+    representacion_acreditada: Mapped[bool] = mapped_column(Boolean, default=False)
+    sin_controversia: Mapped[bool] = mapped_column(Boolean, default=False)
     observaciones: Mapped[str] = mapped_column(Text, default="")
     elaborado_por_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"))
     emitido_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

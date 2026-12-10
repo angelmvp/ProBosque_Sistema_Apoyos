@@ -283,3 +283,23 @@ Junto al campo Dictamen se muestra la regla del otro pago ambiental (pedido del 
 Después el equipo pidió juntar esas tres secciones en **un solo panel, «Revisión del expediente»**: los comentarios de las revisiones a la izquierda, y la comparación (mapa y tabla) y la visita técnica a la derecha. Debajo siguen los criterios y el resultado del dictamen.
 
 Para que la tabla de comparación se lea con holgura, la pantalla del dictamen usa hasta 1600 px de ancho (el resto del portal sigue en 1100 px) y la tabla ocupa un poco más que el mapa.
+
+## Pantalla del dictamen jurídico ordenada como el mockup HU12 (2026-12-09)
+
+El equipo pidió acomodar `/juridico/[id]` como el mockup HU12 (decisión tomada). No cambia el backend ni las reglas de D7.
+
+- Encabezado «HU-12 · Rol: Jurídico · Folio …» y título «Dictamen jurídico».
+- Dos tarjetas lado a lado, con las mismas proporciones del mockup. A la izquierda, «Revisión de acreditación legal (por confirmar)» con las casillas y, al final, «Dictamen técnico previo: Procede». A la derecha, «Resultado» con Dictamen (lista Procede / No procede), «Fundamento y observaciones» y los botones «Guardar borrador» y «Emitir dictamen».
+- Como en el mockup, hay **un solo campo «Fundamento y observaciones»**, que se guarda como el motivo (sigue siendo obligatorio). El campo de observaciones solo aparece cuando se quita una marca que el sistema precargó del catálogo de incumplidos, porque el backend exige explicar esa corrección.
+- **Diferencias que se conservan:** las casillas son impedimentos y no acreditaciones en positivo (D7, por confirmar con el área), y la casilla de sanción PROFEPA va en la tarjeta de la izquierda aunque el mockup no la trae, porque HU-13 la usa en el puntaje. El aviso de coincidencias en el catálogo de incumplidos se muestra arriba de las tarjetas solo cuando hay alguna.
+
+### Acreditaciones legales y documentos del expediente en el dictamen jurídico (2026-12-09)
+
+Después de verla, el equipo pidió (decisión tomada):
+
+- **Las 4 acreditaciones del mockup se agregan** a los impedimentos, que se quedan porque son los que impiden: «Acreditación de propiedad o posesión vigente», «Identidad del solicitante coincide con la documentación», «Representación legal acreditada (persona moral, ejido o comunidad)» y «Sin controversia registrada sobre el predio». Se guardan en `dictamenes_juridicos` (migración `0013`) y salen en el PDF.
+- **Regla:** para emitir «Procede» deben estar marcadas todas las acreditaciones que aplican y ningún impedimento; si falta alguna, el backend responde 422 (`campo: acreditaciones`). La representación legal solo aplica si la solicitud tiene alguno de sus documentos (6, 7 u 8); si no, se muestra «No aplica».
+- **Documentos legales a la vista**, como en el dictamen técnico: arriba de las tarjetas, la lista agrupada por acreditación (identidad: 1 y 2; propiedad: 4 y 5; representación: 6, 7 y 8) con un visor y flechas. Ruta nueva `GET /api/juridico/solicitudes/{id}/documentos/{clave}/archivo` (permiso `juridico.ver`).
+- Después: el visor quedó a la mitad de alto (35 % de la pantalla) y todo el renglón de cada documento es clickeable para abrirlo en el visor.
+- **Dictámenes emitidos:** `/juridico` muestra, debajo de la bandeja, la tabla «Dictámenes emitidos» (folio, programa, municipio, resultado, sanción PROFEPA y fecha), con «Ver» para abrirlos en solo lectura con su PDF. Ruta nueva `GET /api/juridico/emitidos` (`juridico.ver`). La bandeja `/pendientes` no cambia (HU-12-CA-3). No hay mockup de la bandeja: lo pidió el equipo.
+- «Sin controversia registrada sobre el predio» y el impedimento «El predio tiene litigio o conflicto» se parecen; se dejan los dos mientras el área no diga otra cosa.

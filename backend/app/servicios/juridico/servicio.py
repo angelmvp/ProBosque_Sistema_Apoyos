@@ -24,6 +24,18 @@ IMPEDIMENTOS = {
     "documentos_sin_validez": "Los documentos legales no tienen validez",
 }
 RESULTADOS = {"procedente", "no_procedente"}
+# Mockup HU12 (pedido del equipo): acreditaciones en positivo y los documentos del expediente que las sustentan.
+ACREDITACIONES = {
+    "acredita_propiedad": "Acreditación de propiedad o posesión vigente",
+    "identidad_coincide": "Identidad del solicitante coincide con la documentación",
+    "representacion_acreditada": "Representación legal acreditada (persona moral, ejido o comunidad)",
+    "sin_controversia": "Sin controversia registrada sobre el predio",
+}
+DOCUMENTOS_DE = {
+    "identidad_coincide": ("identificacion", "curp"),
+    "acredita_propiedad": ("propiedad", "acta_incorporacion"),
+    "representacion_acreditada": ("acta_representacion", "constitucion", "representacion_legal"),
+}
 
 
 def obtener(sesion: Session, solicitud_id: int) -> DictamenJuridico | None:
@@ -34,6 +46,12 @@ def pendientes(sesion: Session) -> list[Solicitud]:
     """HU-12-CA-3: la bandeja solo muestra solicitudes `dictaminada`."""
     return list(sesion.scalars(select(Solicitud).where(Solicitud.estado == "dictaminada")
                                .order_by(Solicitud.id)))
+
+
+def emitidos(sesion: Session) -> list[DictamenJuridico]:
+    """Dictámenes jurídicos ya emitidos, del más reciente al más antiguo (pedido del equipo)."""
+    return list(sesion.scalars(select(DictamenJuridico).where(DictamenJuridico.estado == "emitido")
+                               .order_by(DictamenJuridico.emitido_en.desc())))
 
 
 def identificadores(solicitud: Solicitud) -> set[str]:
@@ -71,8 +89,30 @@ def _tecnico_previo(sesion: Session, solicitud: Solicitud) -> str:
     return dictamen.resultado if dictamen else ""
 
 
+def documentos_legales(sesion: Session, solicitud: Solicitud) -> list[dict]:
+    """Documentos legales del expediente (los que aplican o que la persona subió), con su acreditación."""
+    from app.servicios.requisitos.servicio import checklist
+    datos = solicitud.datos_501 or {}
+    criterio = {clave: c for c, claves in DOCUMENTOS_DE.items() for clave in claves}
+    return [{"clave": d["clave"], "numero": d["numero"], "nombre": d["nombre"], "criterio": criterio[d["clave"]],
+             "aplica": d["aplica"], "archivo_id": d["archivo_id"], "archivo_nombre": d["archivo_nombre"],
+             "url_archivo": (f"/api/juridico/solicitudes/{solicitud.id}/documentos/{d['clave']}/archivo"
+                             if d["archivo_id"] else None)}
+            for d in checklist(sesion, solicitud.id, solicitud.programa.clave, datos.get("tipo_persona", ""), datos)
+            if d["clave"] in criterio and (d["aplica"] or d["archivo_id"])]
+
+
+def acreditaciones_aplicables(sesion: Session, solicitud: Solicitud) -> dict[str, bool]:
+    """La representación legal solo aplica si la solicitud tiene alguno de sus documentos."""
+    docs = documentos_legales(sesion, solicitud)
+    return {c: c != "representacion_acreditada" or any(d["criterio"] == c for d in docs) for c in ACREDITACIONES}
+
+
 def contexto(sesion: Session, solicitud: Solicitud) -> dict:
     return {
+        "acreditaciones": ACREDITACIONES,
+        "acreditaciones_aplican": acreditaciones_aplicables(sesion, solicitud),
+        "documentos_legales": documentos_legales(sesion, solicitud),
         "dictamen_tecnico_previo": _tecnico_previo(sesion, solicitud),
         "marcas_de_oficio": marcas_de_oficio(sesion, solicitud),
         "coincidencias": [{"nombre": p.nombre, "tipo": p.tipo, "motivo": p.motivo,
@@ -91,6 +131,7 @@ def a_dict(dictamen: DictamenJuridico | None) -> dict | None:
             "litigio_predio": dictamen.litigio_predio,
             "documentos_sin_validez": dictamen.documentos_sin_validez,
             "sancion_profepa": dictamen.sancion_profepa, "observaciones": dictamen.observaciones,
+            **{c: getattr(dictamen, c) for c in ACREDITACIONES},
             "emitido_en": dictamen.emitido_en, "archivo_id": dictamen.archivo_id,
             "aviso_profepa": AVISO_PROFEPA if dictamen.sancion_profepa else ""}
 
@@ -99,7 +140,7 @@ def sugerido(sesion: Session, solicitud: Solicitud) -> dict:
     """Lo que se muestra al abrir una solicitud sin dictamen guardado (sin crear el registro)."""
     marcas = marcas_de_oficio(sesion, solicitud)
     return {"id": None, "solicitud_id": solicitud.id, "estado": "sin_dictamen", "resultado": "", "motivo": "",
-            **marcas, "litigio_predio": False, "documentos_sin_validez": False, "sancion_profepa": False,
+            **marcas, **{c: False for c in ACREDITACIONES}, "litigio_predio": False, "documentos_sin_validez": False, "sancion_profepa": False,
             "observaciones": "", "emitido_en": None, "archivo_id": None, "aviso_profepa": ""}
 
 
@@ -112,7 +153,7 @@ def _exigir_dictaminable(solicitud: Solicitud, dictamen: DictamenJuridico | None
 
 def _aplicar(dictamen: DictamenJuridico, datos: dict) -> None:
     for campo in ("en_listado_incumplidos", "tiene_adeudo", "litigio_predio", "documentos_sin_validez",
-                  "sancion_profepa"):
+                  "sancion_profepa", *ACREDITACIONES):
         setattr(dictamen, campo, bool(datos.get(campo)))
     resultado = (datos.get("resultado") or "").strip()
     if resultado not in RESULTADOS | {""}:
@@ -156,6 +197,12 @@ def emitir(sesion: Session, solicitud: Solicitud, usuario: Usuario, datos: dict)
         dictamen.resultado = "no_procedente"
     elif dictamen.resultado not in RESULTADOS:
         errores.append({"campo": "resultado", "mensaje": "Elige el resultado del dictamen."})
+    elif dictamen.resultado == "procedente":
+        aplican = acreditaciones_aplicables(sesion, solicitud)
+        faltan = [ACREDITACIONES[c] for c, aplica in aplican.items() if aplica and not getattr(dictamen, c)]
+        if faltan:
+            errores.append({"campo": "acreditaciones", "mensaje":
+                            "Para que proceda deben estar acreditados: " + "; ".join(faltan) + "."})
     if errores:
         raise DatosInvalidos("No se puede emitir el dictamen jurídico.", errores)
     dictamen.estado = "emitido"
@@ -163,12 +210,15 @@ def emitir(sesion: Session, solicitud: Solicitud, usuario: Usuario, datos: dict)
     expediente = exp.de_solicitud(sesion, solicitud)
     nombre = " ".join(filter(None, [usuario.nombre, usuario.apellido_paterno, usuario.apellido_materno]))
     marca = lambda ok: "Sí" if ok else "No"  # noqa: E731
+    aplican = acreditaciones_aplicables(sesion, solicitud)
     favorable = dictamen.resultado == "procedente"
     lineas = [
         "PROBOSQUE - DICTAMEN JURÍDICO",
         f"Folio: {expediente.folio}    Programa: {solicitud.programa.nombre}",
         f"Fecha de emisión: {dictamen.emitido_en.astimezone(ZONA).strftime('%d/%m/%Y %H:%M')}    "
         f"Unidad Jurídica: {nombre}",
+        *[f"{texto}: {marca(getattr(dictamen, campo)) if aplican.get(campo, True) else 'No aplica'}"
+          for campo, texto in ACREDITACIONES.items()],
         *[f"{texto}: {marca(getattr(dictamen, campo))}" for campo, texto in IMPEDIMENTOS.items()],
         f"Sanción PROFEPA: {marca(dictamen.sancion_profepa)}",
         *([AVISO_PROFEPA] if dictamen.sancion_profepa else []),

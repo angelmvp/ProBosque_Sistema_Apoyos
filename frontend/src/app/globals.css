@@ -470,3 +470,9 @@ th, td { padding: .6rem; border-bottom: 1px solid var(--borde); text-align: left
 .sprint2-page .s2-dictamen-tabla th, .sprint2-page .s2-dictamen-tabla td { padding: 10px 12px; font-size: 14px; line-height: 1.4; }
 .sprint2-page .s2-dictamen-tabla th:first-child, .sprint2-page .s2-dictamen-tabla td:first-child { width: 22%; }
 .s2-dictamen-ancha .s2-dictamen-panel .s2-mapa-predio { min-height: 340px; height: 340px; }
+
+/* HU-12 (pedido del equipo): renglón del documento clickeable y visor a la mitad de alto */
+.s2-documento-clic { width: 100%; background: none; border: 0; border-bottom: 1px solid var(--s2-neutro); font: inherit; color: inherit; text-align: left; cursor: pointer; align-items: center; }
+.s2-documento-clic:hover { background: var(--s2-fondo); }
+.s2-visor-juridico .s2-visor-acuse { min-height: 35vh; height: 35vh; }
+.s2-visor-juridico .s2-visor-imagen { max-height: 35vh; object-fit: contain; }
