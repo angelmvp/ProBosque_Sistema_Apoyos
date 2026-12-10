@@ -14,7 +14,7 @@ type RecepcionDetalle = {
   nombre_solicitante: string; correo_solicitante: string;
   datos_501: Record<string, unknown>; datos_502: Record<string, unknown>;
   documentos: RequisitoSolicitud[];
-  acuse_disponible: boolean; acuse_envio_disponible: boolean;
+  acuse_disponible: boolean; acuse_envio_disponible: boolean; acuse_recepcion_activo: boolean;
   puede_generar_folio: boolean; pendientes_revision: string[];
   revision: { observacion: string };
 };
@@ -67,6 +67,8 @@ function Contenido() {
   const [mensaje, setMensaje] = useState("");
   const [error, setError] = useState(false);
   const [procesando, setProcesando] = useState(false);
+  // Aviso de la sección «Recepción», abajo, junto al botón que lo produjo.
+  const [avisoRecepcion, setAvisoRecepcion] = useState<{ error: boolean; texto: string } | null>(null);
 
   const cargar = useCallback(async () => {
     const detalle = await api.obtener<RecepcionDetalle>(`/api/recepcion/solicitudes/${id}`);
@@ -90,12 +92,14 @@ function Contenido() {
   }
 
   async function procesar(generar: boolean) {
-    setProcesando(true); setMensaje(""); setError(false);
+    setProcesando(true); setAvisoRecepcion(null);
     try {
       await api.enviarJson(`/api/recepcion/solicitudes/${id}/recibir`, { observacion });
       await cargar();
-      setMensaje(generar ? "Recepción registrada: folio y acuse generados." : "Se registraron los documentos faltantes.");
-    } catch (e) { setMensaje((e as Error).message); setError(true); }
+      setAvisoRecepcion({ error: false, texto: generar
+        ? (solicitud?.acuse_recepcion_activo ? "Recepción registrada: folio y acuse generados." : "Recepción registrada: folio generado.")
+        : "Se registraron los documentos faltantes." });
+    } catch (e) { setAvisoRecepcion({ error: true, texto: (e as Error).message }); }
     finally { setProcesando(false); }
   }
 
@@ -103,6 +107,14 @@ function Contenido() {
   const recibida = solicitud.estado === "recibida";
   const documentos = solicitud.documentos.filter((d) => d.aplica && d.clave !== "registro_502");
   const actual = documentos.find((d) => d.clave === visto) ?? null;
+  // Visor: se recorren solo los documentos que la persona subió, en el orden del FO-PB-501-A.
+  const conArchivo = documentos.filter((d) => d.url_archivo);
+  const posicion = conArchivo.findIndex((d) => d.clave === visto);
+  const mover = (paso: number) => {
+    if (!conArchivo.length) return;
+    const siguiente = (posicion + paso + conArchivo.length) % conArchivo.length;
+    setVisto(conArchivo[siguiente].clave);
+  };
 
   return (
     <div className="sprint2-page recepcion-detalle-page">
@@ -123,6 +135,15 @@ function Contenido() {
           </Seccion>
           <Seccion titulo="Solicitud Única (FO-PB-501)"><ListaDatos datos={solicitud.datos_501} /></Seccion>
           <Seccion titulo="Registro de Información (FO-PB-502)"><ListaDatos datos={solicitud.datos_502} /></Seccion>
+          <Seccion titulo="Solicitud llena">
+            <p className="s2-nota">Los formatos oficiales con los datos que capturó la persona solicitante, en Word.</p>
+            <div className="acciones">
+              <a className="s2-boton secundario" href={`/api/recepcion/solicitudes/${id}/formatos/fo-pb-501a`}>
+                Descargar Solicitud Única (FO-PB-501-A)</a>
+              <a className="s2-boton secundario" href={`/api/recepcion/solicitudes/${id}/formatos/fo-pb-502`}>
+                Descargar Registro de Información (FO-PB-502)</a>
+            </div>
+          </Seccion>
         </div>
 
         <div className="s2-recepcion-derecha">
@@ -144,7 +165,8 @@ function Contenido() {
                   {!recibida && documento.archivo_id && (
                     <div className="s2-incidencia">
                       <div className="acciones">
-                        <button type="button" className={`s2-boton ${resultado === "cumple" ? "primario" : "secundario"}`}
+                        {/* Mientras se captura el ✗, solo «No cumple» queda marcado. */}
+                        <button type="button" className={`s2-boton ${resultado === "cumple" && rechazando !== documento.clave ? "primario" : "secundario"}`}
                           onClick={() => void revisar(documento.clave, "cumple")}>✓ Cumple</button>
                         <button type="button" className={`s2-boton ${resultado === "no_cumple" || rechazando === documento.clave ? "primario" : "secundario"}`}
                           onClick={() => setRechazando(documento.clave)}>✗ No cumple</button>
@@ -165,6 +187,16 @@ function Contenido() {
           </Seccion>
 
           <Seccion titulo="Visor del documento">
+            {conArchivo.length > 0 && <div className="s2-visor-navegacion">
+              <strong>{actual ? `${actual.numero ? `${actual.numero}. ` : ""}${actual.nombre}` : "—"}</strong>
+              <div className="acciones">
+                <button type="button" className="s2-boton secundario" aria-label="Documento anterior"
+                  disabled={conArchivo.length < 2} onClick={() => mover(-1)}>←</button>
+                <span>{posicion + 1} de {conArchivo.length}</span>
+                <button type="button" className="s2-boton secundario" aria-label="Documento siguiente"
+                  disabled={conArchivo.length < 2} onClick={() => mover(1)}>→</button>
+              </div>
+            </div>}
             {actual?.url_archivo
               ? (esImagen(actual.archivo_nombre)
                   // eslint-disable-next-line @next/next/no-img-element
@@ -173,22 +205,32 @@ function Contenido() {
               : <p className="s2-nota">Elige un documento para verlo aquí.</p>}
           </Seccion>
 
-          {!recibida && <Seccion titulo="Recepción">
+          <Seccion titulo="Recepción">
+            {!recibida && <>
             <label className="s2-campo"><span>Observaciones generales (opcional)</span>
               <textarea value={observacion} onChange={(e) => setObservacion(e.target.value)} /></label>
             <div className="acciones">
               {solicitud.puede_generar_folio
                 ? <button className="s2-boton primario" type="button" disabled={procesando}
-                    onClick={() => void procesar(true)}>Generar folio y acuse</button>
+                    onClick={() => void procesar(true)}>
+                    {solicitud.acuse_recepcion_activo ? "Generar folio y acuse" : "Generar folio"}</button>
                 : <button className="s2-boton primario" type="button" disabled={procesando}
                     onClick={() => void procesar(false)}>Registrar documentos faltantes</button>}
             </div>
             {!solicitud.puede_generar_folio && <p className="s2-nota">
               El folio solo se genera cuando todos los documentos obligatorios están en ✓ Cumple.
               Pendientes: {solicitud.pendientes_revision.length}.</p>}
-          </Seccion>}
+            </>}
+            {recibida && !avisoRecepcion && <p className="s2-nota">
+              Solicitud recibida con el folio <strong>{solicitud.folio}</strong>.</p>}
+            {avisoRecepcion && <p className={`s2-mensaje${avisoRecepcion.error ? " error" : ""}`} role="status">
+              {avisoRecepcion.texto}{recibida && !avisoRecepcion.error && <> Folio <strong>{solicitud.folio}</strong>.</>}</p>}
+            {(recibida || (avisoRecepcion && !avisoRecepcion.error)) && <div className="acciones">
+              <Link className="s2-boton secundario" href="/recepcion">Regresar a solicitudes</Link>
+            </div>}
+          </Seccion>
 
-          {recibida && <Seccion titulo={`Acuse de recepción · folio ${solicitud.folio}`}>
+          {recibida && solicitud.acuse_disponible && <Seccion titulo={`Acuse de recepción · folio ${solicitud.folio}`}>
             <VisorPdf ruta={`/api/recepcion/solicitudes/${id}/acuse/archivo`} titulo="Acuse de recepción"
               nombreDescarga={`acuse-recepcion-${solicitud.folio}.pdf`} alto="50vh" />
           </Seccion>}

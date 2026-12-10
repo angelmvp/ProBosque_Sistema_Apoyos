@@ -383,6 +383,10 @@ th, td { padding: .6rem; border-bottom: 1px solid var(--borde); text-align: left
 .s2-documento-revision.activo { background: var(--s2-fondo); }
 .s2-visor { display: flex; flex-direction: column; gap: 10px; }
 .s2-visor-imagen { max-width: 100%; border: 1px solid var(--s2-input-borde); background: #fff; }
+.s2-visor-navegacion { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
+.s2-visor-navegacion > strong { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+.sprint2-page .s2-visor-navegacion .acciones { display: flex; flex: 0 0 auto; flex-wrap: nowrap; align-items: center; gap: 8px; margin-left: auto; }
+.sprint2-page .s2-visor-navegacion .acciones span { min-width: 4.5em; text-align: center; }
 .sprint2-page .acciones, .s2-visor .acciones { display: flex; flex-wrap: wrap; gap: 10px; }
 @media (max-width: 700px) { .s2-refrendo-fila { grid-template-columns: 1fr; } }
 

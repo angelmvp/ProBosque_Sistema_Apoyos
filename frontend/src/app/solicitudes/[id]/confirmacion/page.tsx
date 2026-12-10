@@ -32,7 +32,7 @@ function Contenido() {
       <p className="eyebrow">HU-06 · HU-07 · Rol: persona solicitante</p>
       <article className="s2-tarjeta-acuse">
         <span className="s2-etiqueta s2-exito">Solicitud enviada</span>
-        <h1>{recibida ? "Acuse de recepción" : "Acuse de envío"}</h1>
+        <h1>{recibida ? (solicitud.acuse_disponible ? "Acuse de recepción" : "Solicitud recibida") : "Acuse de envío"}</h1>
         <p className="nota">Prefolio</p>
         <strong className="s2-folio">{solicitud.prefolio ?? "—"}</strong>
         <p className="nota">Folio definitivo</p>

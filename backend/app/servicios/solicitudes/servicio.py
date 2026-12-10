@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.nucleo.configuracion import obtener_configuracion
 from app.nucleo.excepciones import AccesoDenegado, Conflicto, DatosInvalidos, NoEncontrado
 from app.servicios.apoyos import calculo as apoyos
 from app.servicios.archivos.almacenamiento import guardar_documento_solicitud, guardar_archivo
@@ -656,7 +657,8 @@ def recibir(sesion: Session, solicitud: Solicitud, usuario: Usuario, *,
     folio = folios.crear_folio(sesion, solicitud)
     solicitud.monto_solicitado = apoyos.monto_para_solicitud(sesion, solicitud)
     expediente = _crear_expediente(sesion, solicitud, folio)
-    generar_acuse(sesion, solicitud, usuario, tipo="recepcion")
+    if acuse_recepcion_activo():
+        generar_acuse(sesion, solicitud, usuario, tipo="recepcion")
     _vincular_documentos_expediente(sesion, solicitud, expediente)
     registrar(sesion, accion="solicitud_recibida", recurso=f"solicitud:{solicitud.id}",
               resultado="exitoso", detalle=folio.valor, usuario_id=usuario.id)
@@ -698,10 +700,18 @@ def _vincular_documentos_expediente(sesion: Session, solicitud: Solicitud, exped
                                   f"acuse_{tipo}", etiqueta)
 
 
+def acuse_recepcion_activo() -> bool:
+    """Interruptor del acuse de recepción (ACUSE_RECEPCION_ACTIVO). Desactivado, no se genera ni se
+    muestra; los que ya existan se ocultan."""
+    return obtener_configuracion().acuse_recepcion_activo
+
+
 def generar_acuse(sesion: Session, solicitud: Solicitud, usuario: Usuario, tipo: str = "recepcion") -> Acuse:
     """Acuse de envío (con prefolio) o de recepción (con folio). Se genera una sola vez."""
     if tipo not in {"envio", "recepcion"}:
         raise DatosInvalidos("El tipo de acuse no es válido.")
+    if tipo == "recepcion" and not acuse_recepcion_activo():
+        raise Conflicto("El acuse de recepción está desactivado.")
     if tipo == "recepcion" and solicitud.estado != "recibida":
         raise Conflicto("Solo se puede generar acuse de recepción de una solicitud recibida.")
     if tipo == "envio" and solicitud.estado == "borrador":
@@ -724,6 +734,8 @@ def generar_acuse(sesion: Session, solicitud: Solicitud, usuario: Usuario, tipo:
 
 
 def acuse_de(sesion: Session, solicitud_id: int, tipo: str = "recepcion") -> Acuse:
+    if tipo == "recepcion" and not acuse_recepcion_activo():
+        raise NoEncontrado("El acuse de recepción está desactivado.")
     acuse = sesion.scalar(select(Acuse).where(Acuse.solicitud_id == solicitud_id, Acuse.tipo == tipo))
     if acuse is None:
         raise NoEncontrado("El acuse todavía no está disponible.")

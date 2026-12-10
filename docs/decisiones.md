@@ -8,6 +8,7 @@
 - Una publicación puede contener varios archivos PDF, DOCX o XLSX. Cada archivo tiene tipo y etiqueta visible.
 - Formatos descargables en `docs/formatos/` (.docx).
 - Sin "masa forestal" ni sistemas externos; los módulos no se llaman entre sí.
+- **Jerarquía para las pantallas y el comportamiento (2026-12-09):** 1) las correcciones del profesor, 2) los mockups del equipo (`mockupsIMG/Mockups_HTML/`), 3) lo que propongamos nosotros. Una corrección del profesor que se aparta del mockup es decisión tomada, no diferencia por confirmar; solo lo que proponemos sin mockup ni indicación del profesor queda por confirmar.
 
 ## Por confirmar
 - Nombres legales reales de los usuarios; las semillas usan personas ficticias identificables.
@@ -166,6 +167,17 @@ Corrección del profesor: además del acuse, la persona debe poder ver «la soli
 - **Formatos:** las mismas plantillas que se descargan en blanco en HU-02 (`docs/formatos/`): **FO-PB-501-A Solicitud Única** y **FO-PB-502 Registro de Información**. Se llenan con los datos del asistente (pasos 1 y 2), el folio y la fecha de recepción si ya existen, y una X en los documentos entregados (hoja 2 del 501-A). Lo que corresponde a PROBOSQUE (firmas, sellos, observaciones, «Fecha del alta en el Programa») queda en blanco.
 - **Ruta:** `GET /api/solicitudes/{id}/formatos/{fo-pb-501a|fo-pb-502}`, solo para la dueña de la solicitud. Lógica en `backend/app/servicios/solicitudes/formatos_llenos.py`: ubica las celdas por su posición en las tablas de la plantilla, así que **si el área cambia el formato hay que revisar ese archivo**.
 - **Dependencia nueva:** `python-docx` en `backend/requirements.txt` (requiere `docker compose up --build`).
-- **Pantallas (no hay mockup, por confirmar):** en «Mis solicitudes» se agregan los enlaces «Solicitud Única (Word)» y «Registro de Información (Word)» a toda solicitud ya enviada. En la página de la solicitud (`/solicitudes/{id}/confirmacion`) se agrega la sección «Mi solicitud llena» con los dos botones de descarga.
+- **Pantallas (corrección del profesor; manda sobre el mockup):** en «Mis solicitudes» se agregan los enlaces «Solicitud Única (Word)» y «Registro de Información (Word)» a toda solicitud ya enviada. En la página de la solicitud (`/solicitudes/{id}/confirmacion`) se agrega la sección «Mi solicitud llena» con los dos botones de descarga.
 - En Capturando Carbono y en Restauración Hidrológico-Forestal, el formato no tiene dónde anotar «beneficiado por otro programa»: ese dato solo aparece en el renglón de Plantaciones Sustentables.
 
+## Correcciones del profesor a la recepción, HU-07 (2026-12-09)
+
+Indicaciones del profesor durante la prueba manual de Capturando Carbono. Por la jerarquía (profesor, luego mockups del equipo, luego nosotros) son **decisiones tomadas**, aunque se aparten de los mockups HU07 y HU07b.
+
+- **Acuse de recepción desactivado.** Se apaga con el interruptor `ACUSE_RECEPCION_ACTIVO` (`docker-compose.yml`, por omisión `false`) en lugar de borrarlo, por si hay que revertirlo: con `true` vuelve todo como estaba. Desactivado: al recibir la solicitud se asignan el folio y el expediente, pero no se genera el acuse; no se muestra a la persona solicitante («Mis solicitudes» y la página de la solicitud) ni a la Delegación (`/recepcion/{id}`), y las rutas del acuse de recepción responden 404. El acuse de envío (prefolio) sigue igual. Las pruebas automáticas activan el interruptor (`backend/pruebas/conftest.py`).
+- **Cambia respecto al mockup:** HU07 mostraba «Acuse de recepción» y «Descargar acuse (PDF)» a la persona, y HU07b el botón «Generar folio y acuse» y la «Vista del acuse (PDF)». Ahora el botón dice «Generar folio», el título de la página de la persona dice «Solicitud recibida» y no aparecen las vistas del acuse.
+- **Formatos llenos para la Delegación:** en la revisión de la solicitud (`/recepcion/{id}`), al final de la columna izquierda, debajo del FO-PB-502, la sección «Solicitud llena» descarga los mismos FO-PB-501-A y FO-PB-502 en Word que la persona solicitante. Ruta: `GET /api/recepcion/solicitudes/{id}/formatos/{fo-pb-501a|fo-pb-502}`, solo para la Delegación de la región.
+- **Botones ✓/✗:** al pulsar «✗ No cumple» en un documento que estaba en ✓, el botón «✓ Cumple» deja de verse marcado mientras se captura la observación.
+- **Visor con flechas:** en el «Visor del documento» de `/recepcion/{id}`, arriba a la derecha, unas flechas ← → recorren los documentos que subió la persona (en el orden del FO-PB-501-A) y muestran el nombre del requisito («3. Identificación oficial…»), no el del archivo. El nombre tiene su propio espacio, así que las flechas no se desplazan con nombres largos. El enlace «Ver en el visor» de cada documento sigue funcionando.
+- **Aviso y regreso tras recibir:** en la sección «Recepción» de `/recepcion/{id}`, al generar el folio (o registrar faltantes) el aviso aparece ahí abajo, junto al botón: «Recepción registrada: folio generado. Folio CC2026-01.». Una vez recibida, la sección sigue visible con el folio y el botón «Regresar a solicitudes», que lleva a la bandeja de la Delegación (`/recepcion`).
+- **Filtro por estado:** se pidió filtrar por recibida, aceptada o rechazada; la bandeja `/recepcion` ya filtra por estado (enviada, con faltantes, recibida, desechada), así que no se cambió.

@@ -54,7 +54,7 @@ def _salida(sesion: Session, solicitud) -> SolicitudSalida:
                            datos_502=solicitud.datos_502 or {},
                            aviso_privacidad=solicitud.aviso_privacidad,
                            nombre_solicitante=nombre, correo_solicitante=persona.correo,
-                           acuse_disponible=acuse_disponible is not None,
+                           acuse_disponible=acuse_disponible is not None and servicio.acuse_recepcion_activo(),
                            acuse_envio_disponible=acuse_envio is not None,
                            observacion_recepcion=recepcion.observacion if recepcion else "",
                            anio_convocatoria=anio, anios_refrendo=anios_previos(anio),

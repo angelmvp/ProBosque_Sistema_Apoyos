@@ -27,6 +27,9 @@ class Configuracion(BaseSettings):
     )
     cargar_datos_demo: bool = True
     habilitar_autollenado: bool = False
+    # HU-07: el profesor pidió quitar el acuse de recepción (2026-12-09). Se desactiva en lugar de
+    # borrarlo por si hay que revertirlo: con true vuelve a generarse y a mostrarse.
+    acuse_recepcion_activo: bool = False
     # HU-08: plazo para completar documentos (días hábiles; por confirmar con el área) y correo.
     plazo_subsanacion_dias_habiles: int = 10
     dias_aviso_por_vencer: int = 2
