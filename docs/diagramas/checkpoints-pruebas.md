@@ -11,6 +11,38 @@ Dónde va la prueba manual del ciclo de vida de cada programa, para que cualquie
 - Al aplicar correcciones, no se corren pruebas automáticas: el equipo las revisa a mano.
 - **Después de cada corrección, vuelve a montar los contenedores con `docker compose up --build -d`** (Claude lo hace al terminar el cambio) antes de probar en el navegador; si no, el frontend sigue con la versión anterior.
 
+## Orden de trabajo por paso (una sesión de Claude por paso)
+
+1. **Leer** `CLAUDE.md` y este archivo; si el paso tiene pantalla, comparar con su mockup (`mockupsIMG/Mockups_HTML/HUxx*.dc.html`) antes de dar los pasos.
+2. **Probar:** la persona prueba en el navegador; Claude da los pasos y revisa la base.
+3. **Corregir** lo que pida el profesor o el equipo: código, `docker compose up --build -d` y nota en `docs/decisiones.md` como decisión tomada (jerarquía: profesor > mockups del equipo > nosotros). Sin pytest ni `npm run tipos`: el equipo revisa a mano.
+4. **Revisar la base** al terminar el paso y **actualizar este checkpoint** (renglón del paso, siguiente paso, solicitudes en la base y hallazgos).
+5. **Commit y push** solo cuando la persona lo pida, en español y sin `Co-Authored-By`.
+6. **Mini prompt:** Claude escribe el prompt para la siguiente sesión con el estado actual (plantilla abajo, con el paso que sigue).
+7. **Nueva sesión de Claude** (`/clear`) con ese mini prompt.
+
+Plantilla del mini prompt (cambia el paso y los datos):
+
+```
+Seguimos la prueba manual de <programa> en ProBosque. Lee primero CLAUDE.md y
+docs/diagramas/checkpoints-pruebas.md (orden de trabajo, avance, hallazgos y pendientes).
+Docker ya corre; si bajaste cambios usa `docker compose up --build -d -V`. Contraseña de todos: admin123.
+
+<Lo que quedó del paso anterior.> Toca el paso <n>, <HU y qué se hace>, con <usuario> en <ruta>.
+Antes de dar los pasos, compara la pantalla con el mockup <HUxx> (mockupsIMG/Mockups_HTML/HUxx*.dc.html).
+
+Cómo trabajamos (sigue el «Orden de trabajo por paso» del checkpoint):
+- Yo pruebo en el navegador; tú me das los pasos, revisas la base
+  (docker compose exec -T db psql -U probosque -d probosque) y actualizas el checkpoint al terminar el paso.
+- Después de cada corrección de código, reconstruye tú con `docker compose up --build -d`.
+- No corras pytest ni npm run tipos: yo reviso a mano.
+- Pantallas: sigue los mockups aprobados; no inventes diseño.
+- Jerarquía: profesor > mockups del equipo > nosotros. Lo del profesor y lo que pida el equipo
+  va en docs/decisiones.md como decisión tomada.
+- Commit y push solo cuando te lo pida (sin Co-Authored-By). Al cerrar el paso, escribe el mini prompt
+  para la siguiente sesión.
+```
+
 ## Capturando Carbono (CC): en curso
 
 Convocatoria id 1 publicada: $1,000,000, 3 cupos, $8,000/ha, vigente hasta 2027-03-06.
