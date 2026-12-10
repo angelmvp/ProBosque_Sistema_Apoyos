@@ -236,6 +236,17 @@ Datos: el escenario de demostración (`docker compose exec backend python -m app
 **HU-22 · Cálculo del apoyo** · `finanzas` · `/apoyos`, `/apoyos/{id}`
 - [ ] CC de 5 ha o menos: una ministración del 100 % tras la verificación. CC de más de 5 ha, PS y RHF: 70 % al firmar y 30 % tras la verificación; la suma da el monto exacto.
 - [ ] Con una superficie mayor al tope (CC 200 ha; PS y RHF 50 ha) se usa el tope y se marca. Después de la primera solicitud de pago ya no se recalcula.
+- [ ] Antes de confirmar, `/apoyos/{id}` muestra la vista previa del desglose y las ministraciones («sin confirmar»); «Confirmar cálculo» la guarda.
+- [ ] **Faltan solicitudes de ejemplo** para cada caso de la HU (ver `docs/diagramas/checkpoints-pruebas.md`, «Pendiente: solicitudes de ejemplo para el cálculo del apoyo»):
+
+| Programa | Lo que pide la HU-22 | Lo que hace el sistema hoy | Solicitudes de ejemplo que se necesitan |
+|---|---|---|---|
+| CC | 100 % con 5 ha o menos; 70/30 con más de 5 ha | igual (el 100 % va tras la verificación; las Reglas dicen tras la firma, por confirmar) | una de 5 ha o menos (ya: CC2026-01, 04 y 05) y una de **más de 5 ha** (p. ej. 8 ha) |
+| MFS | 70/30 en estudios; 50/50 en certificación | 70/30 siempre; no distingue estudios de certificación | una de **estudios** y una de **certificación** |
+| RHF | montos por hectárea | superficie × tarifa de la convocatoria, en 70/30 (supuesto) | una con superficie normal y una **arriba del tope de 50 ha** |
+| PS | montos por hectárea | superficie × tarifa de la convocatoria, en 70/30 (supuesto) | una con superficie normal y una **arriba del tope de 50 ha** |
+| PEG | hasta 4 ministraciones | 70/30 (2 ministraciones) | una con **4 ministraciones** (falta saber el reparto) |
+| SAH | no lo dice la HU | 70/30 | por confirmar con el área |
 
 **HU-23 · Solicitud de pago** · `direccion.restauracion` · `/pagos`
 - [ ] Solicita la ministración «al firmar»: se genera el oficio PDF y la fecha límite de 5 días hábiles. Sin contrato firmado responde error.

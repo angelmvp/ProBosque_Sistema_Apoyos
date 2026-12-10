@@ -523,3 +523,7 @@ th, td { padding: .6rem; border-bottom: 1px solid var(--borde); text-align: left
 .boton.azul { background: var(--s2-azul); border-color: var(--s2-azul); color: #fff; }
 /* Acción extra en la fila del visor, separada de «Ver en otra pestaña» y «Descargar». */
 .s2-visor .acciones .s2-separado { margin-left: auto; }
+/* HU-22 (mockup HU22): el monto total es la última fila del desglose y la nota va en verde claro. */
+.sprint2-page .s2-tabla .s2-fila-total td { border-bottom: 0; font-size: 18px; }
+.sprint2-page .s2-tabla .s2-fila-total td:first-child { font-size: 14px; }
+.sprint2-page .s2-nota-verde { background: #EAF1EC; border-radius: 6px; padding: 12px 14px; font-size: 13px; }

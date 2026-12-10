@@ -58,20 +58,44 @@ def _fijo(sesion: Session, calculo_apoyo: CalculoApoyo) -> bool:
         SolicitudPago.ministracion_id.in_(ids)).limit(1)) is not None
 
 
-def calcular(sesion: Session, solicitud_id: int, usuario: Usuario) -> CalculoApoyo:
-    """HU-22-CA-1 a CA-3. Recalculable hasta que exista una solicitud de pago."""
-    solicitud = obtener_solicitud(sesion, solicitud_id)
+def _proyectar(sesion: Session, solicitud: Solicitud) -> tuple[Decimal, Decimal, bool, Decimal]:
+    """`(monto, superficie_considerada, tope_aplicado, tarifa)` sin guardar nada."""
     exigir_abierta(sesion, solicitud)
     if solicitud.estado != "contratada":
         raise Conflicto("Solo se calcula el apoyo de una solicitud con contrato firmado (contratada).")
     convocatoria = sesion.get(Publicacion, solicitud.publicacion_id) if solicitud.publicacion_id else None
     if convocatoria is None or convocatoria.tarifa_por_ha is None:
         raise Conflicto("La convocatoria no tiene tarifa por hectárea.")
+    monto, considerada, tope = calculo.calcular_monto(
+        calculo.superficie_apoyable(sesion, solicitud), solicitud.programa.clave, convocatoria.tarifa_por_ha)
+    return monto, considerada, tope, convocatoria.tarifa_por_ha
+
+
+def vista_previa(sesion: Session, solicitud_id: int) -> dict:
+    """HU-22: el desglose y las ministraciones antes de «Confirmar cálculo» (no guarda nada)."""
+    solicitud = obtener_solicitud(sesion, solicitud_id)
+    monto, considerada, tope, _tarifa = _proyectar(sesion, solicitud)
+    return {
+        "solicitud_id": solicitud_id, "folio": folio_de(sesion, solicitud_id), "programa": solicitud.programa.nombre,
+        "nombre": nombre_de(solicitud), "estado_solicitud": solicitud.estado,
+        "superficie_considerada_ha": str(considerada.quantize(Decimal("0.0001"))), "tope_aplicado": tope,
+        "monto_total": dinero(monto),
+        "calculado_en": None, "fijo": False, "vista_previa": True,
+        "ministraciones": [{"id": -numero, "numero": numero, "porcentaje": dinero(porcentaje), "monto": dinero(parte),
+                            "condicion": condicion, "condicion_texto": ETIQUETA_CONDICION[condicion],
+                            "estado": "sin confirmar"}
+                           for numero, (porcentaje, parte, condicion)
+                           in enumerate(repartir(monto, calendario(solicitud.programa.clave, considerada)), start=1)],
+    }
+
+
+def calcular(sesion: Session, solicitud_id: int, usuario: Usuario) -> CalculoApoyo:
+    """HU-22-CA-1 a CA-3. Recalculable hasta que exista una solicitud de pago."""
+    solicitud = obtener_solicitud(sesion, solicitud_id)
     existente = obtener(sesion, solicitud_id)
     if existente is not None and _fijo(sesion, existente):
         raise Conflicto("El cálculo ya no se puede modificar: existe una solicitud de pago.")
-    monto, considerada, tope = calculo.calcular_monto(
-        calculo.superficie_apoyable(sesion, solicitud), solicitud.programa.clave, convocatoria.tarifa_por_ha)
+    monto, considerada, tope, _tarifa = _proyectar(sesion, solicitud)
     if existente is None:
         existente = CalculoApoyo(solicitud_id=solicitud_id, superficie_considerada_ha=considerada,
                                  tope_aplicado=tope, monto_total=monto)
@@ -105,7 +129,7 @@ def a_dict(sesion: Session, solicitud_id: int) -> dict:
         "nombre": nombre_de(solicitud), "estado_solicitud": solicitud.estado,
         "superficie_considerada_ha": str(calculo_apoyo.superficie_considerada_ha),
         "tope_aplicado": calculo_apoyo.tope_aplicado, "monto_total": dinero(calculo_apoyo.monto_total),
-        "calculado_en": calculo_apoyo.calculado_en, "fijo": _fijo(sesion, calculo_apoyo),
+        "calculado_en": calculo_apoyo.calculado_en, "fijo": _fijo(sesion, calculo_apoyo), "vista_previa": False,
         "ministraciones": [{"id": m.id, "numero": m.numero, "porcentaje": dinero(m.porcentaje),
                             "monto": dinero(m.monto), "condicion": m.condicion,
                             "condicion_texto": ETIQUETA_CONDICION[m.condicion], "estado": m.estado}

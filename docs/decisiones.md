@@ -445,3 +445,18 @@ En la prueba manual del paso 11 de CC, el equipo notó que la persona beneficiar
   - En «Mis solicitudes», el enlace dice **«Mi contrato (corregir firma)»**. El listado trae el campo nuevo `firma_rechazada`.
 - **Datos bancarios (HU-19), catálogo de bancos** (pedido del equipo): «Banco» ya no es texto libre. Es una lista desplegable con los bancos de uso común en México, por la clave de 3 dígitos del catálogo SPEI de Banxico y la ABM (Afirme, Autofin, Banamex, BanBajío, Banco Azteca, Banco del Bienestar, BanCoppel, Bancrea, Banjército, Banorte, Banregio, Bansí, BBVA México, Compartamos, Consubanco, HSBC, Inbursa, Intercam Banco, Invex, Mifel, Multiva, Santander y Scotiabank). El catálogo está en `app/servicios/contratos/clabe.py` (`BANCOS`) y viaja en `GET /api/contratos/mio/{id}/datos-bancarios` (`bancos`). El backend rechaza un banco fuera del catálogo y una CLABE cuyos 3 primeros dígitos no sean del banco elegido. **Por confirmar con PROBOSQUE:** qué bancos acepta para el depósito; no lo publica, así que se usaron los de uso común.
 - **Validación de la CLABE apagada** (pedido del equipo, porque impedía probar con CLABE de ejemplo): el interruptor `VALIDAR_CLABE`, apagado por omisión, desactiva la revisión del dígito verificador y la de que los 3 primeros dígitos sean del banco elegido. Siempre se exigen los 18 dígitos (HU-19-CA-2), y el banco tiene que ser del catálogo. Con `VALIDAR_CLABE=true` vuelven las dos revisiones.
+
+## Pantalla de HU-22 corregida contra el mockup HU22 (2026-12-10, paso 12 de CC)
+
+A pedido del equipo, `/apoyos/{id}` se acomodó como el mockup HU22:
+- El **«Monto total a pagar»** va como última fila de la tabla del desglose, en negritas.
+- **Fila «Descuentos o ajustes» quitada (equipo, decisión tomada):** se puso con -$0.00, pero el sistema no registra descuentos y el equipo la vio de más. Se vuelve a poner si el área define descuentos y de dónde salen.
+- La nota de las tarifas va en el recuadro verde claro y el botón se llama siempre **«Confirmar cálculo»**, alineado a la derecha (antes decía «Recalcular y confirmar» la segunda vez; recalcular sigue permitido hasta la primera solicitud de pago).
+- **Diferencia por confirmar:** la tabla **«Ministraciones»** (número, %, monto, condición y estado) no está en el mockup. Se dejó en una tarjeta aparte, debajo del desglose, porque es donde se ve el calendario de pagos de HU-22-CA-2 (con 5 ha o menos en CC, un pago del 100 %).
+- `/apoyos` (listado) no tiene mockup y no se cambió: solo muestra las solicitudes sin cálculo.
+- **Vista previa (equipo):** antes salía «Todavía no se calcula el apoyo de esta solicitud» hasta pulsar el botón. Ahora, si la solicitud no tiene cálculo, la pantalla trae el desglose y las ministraciones ya calculados (`GET /api/apoyos/solicitudes/{id}/vista-previa`, permiso `apoyos.calcular`, no guarda nada), con el aviso «Vista previa» y las ministraciones «sin confirmar». «Confirmar cálculo» los guarda como antes.
+
+### Pago único de CC tras la verificación (equipo, 2026-12-10, decisión tomada)
+
+La diferencia por confirmar del paso 10 se cierra: en CC con 5 ha o menos, la ministración única del 100 % **se queda tras la verificación en campo**, como la programa `servicios/apoyos/ministraciones.py` (`CALENDARIO_UNICO`) y como lo dice el contrato. Las Reglas de Operación de CC dicen «después de la firma»; el equipo decidió dejar el sistema como está.
+

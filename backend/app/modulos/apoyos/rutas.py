@@ -24,6 +24,12 @@ def calcular(solicitud_id: int, usuario: Usuario = Depends(requiere_permiso(CALC
     return ministraciones.a_dict(sesion, solicitud_id)
 
 
+@router.get("/solicitudes/{solicitud_id}/vista-previa", summary="Desglose y ministraciones sin guardar")
+def vista_previa(solicitud_id: int, _usuario=Depends(requiere_permiso(CALCULAR)),
+                 sesion: Session = Depends(obtener_sesion)):
+    return ministraciones.vista_previa(sesion, solicitud_id)
+
+
 @router.get("/solicitudes/{solicitud_id}", summary="Cálculo y ministraciones de una solicitud")
 def consultar(solicitud_id: int, _usuario=Depends(requiere_permiso(VER)), sesion: Session = Depends(obtener_sesion)):
     return ministraciones.a_dict(sesion, solicitud_id)
