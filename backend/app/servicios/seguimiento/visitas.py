@@ -23,6 +23,7 @@ COBERTURAS = ("Densa", "Media", "Baja", "Degradada", "Sin cobertura")
 ACCESIBILIDAD = ("Buena", "Regular", "Difícil", "Sin acceso vehicular")
 ROL_TECNICO = "tecnico_campo"
 EVIDENCIAS_EXT = {".jpg", ".jpeg", ".png", ".pdf"}
+MAX_EVIDENCIAS = 3  # pedido del equipo (2026-12-09): a lo más 3 evidencias por visita
 
 
 def _nombre(usuario: Usuario) -> str:
@@ -185,10 +186,23 @@ def guardar_diagnostico(sesion: Session, visita: Visita, usuario: Usuario, datos
 def agregar_evidencia(sesion: Session, visita: Visita, usuario: Usuario, nombre: str,
                       contenido: bytes) -> Visita:
     _exigir_programada(visita)
+    if len(visita.evidencias) >= MAX_EVIDENCIAS:
+        raise DatosInvalidos(f"Solo se permiten {MAX_EVIDENCIAS} evidencias por visita. Borra una para adjuntar otra.")
     if not nombre.lower().endswith(tuple(EVIDENCIAS_EXT)):
         raise DatosInvalidos("La evidencia debe ser una fotografía (JPG o PNG) o un PDF.")
     archivo = guardar_archivo(sesion, nombre, contenido)
     visita.evidencias = [*visita.evidencias, archivo.id]
+    return visita
+
+
+def quitar_evidencia(sesion: Session, visita: Visita, usuario: Usuario, archivo_id: int) -> Visita:
+    """Borra una evidencia mientras la visita sigue abierta. El archivo se conserva en el almacenamiento."""
+    _exigir_programada(visita)
+    if archivo_id not in visita.evidencias:
+        raise NoEncontrado("La evidencia no existe.")
+    visita.evidencias = [a for a in visita.evidencias if a != archivo_id]
+    registrar(sesion, accion="evidencia_borrada", recurso=f"visita:{visita.id}", resultado="exitoso",
+              detalle=f"archivo:{archivo_id}", usuario_id=usuario.id)
     return visita
 
 
@@ -209,7 +223,9 @@ def cerrar(sesion: Session, visita: Visita, usuario: Usuario) -> Visita:
     visita.cerrada_en = datetime.now(ZONA)
     visita.cerrada_por_id = usuario.id
     expediente = exp.de_solicitud(sesion, solicitud)
-    expediente.estado = "diagnosticado"
+    # Si el polígono ya se capturó (se permite antes de cerrar la visita), el expediente no retrocede.
+    if expediente.estado not in ("poligono_registrado", "no_elegible"):
+        expediente.estado = "diagnosticado"
     tecnico = sesion.get(Usuario, visita.tecnico_id)
     contenido = construir_pdf([
         "PROBOSQUE - DIAGNÓSTICO DEL PREDIO",

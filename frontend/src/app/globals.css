@@ -425,3 +425,7 @@ th, td { padding: .6rem; border-bottom: 1px solid var(--borde); text-align: left
 .s2-quitar-vertice { width: 26px; height: 26px; padding: 0; border: 1px solid #c9b0aa; border-radius: 50%; background: #fff; color: #803b2d; font-size: 12px; line-height: 1; cursor: pointer; }
 .s2-quitar-vertice:hover { background: #fbe4e4; }
 .s2-solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* HU-09: lista de evidencias de la visita con su botón para borrar */
+.s2-evidencias { display: flex; flex-direction: column; gap: 6px; margin: 4px 0; padding: 0; list-style: none; font-weight: 400; }
+.s2-evidencias li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 10px; border: 1px solid var(--s2-neutro); border-radius: 6px; }
+.sprint2-page .s2-boton-chico { min-height: 30px; padding: 0 12px; font-size: 12px; }

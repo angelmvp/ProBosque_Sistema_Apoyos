@@ -96,6 +96,15 @@ async def evidencia(visita_id: int, archivo: UploadFile = File(...),
     return _salida(sesion, visita)
 
 
+@router.delete("/{visita_id}/evidencias/{archivo_id}", summary="Borra una evidencia de la visita abierta")
+def borrar_evidencia(visita_id: int, archivo_id: int, usuario: Usuario = Depends(requiere_permiso(DIAGNOSTICAR)),
+                     sesion: Session = Depends(obtener_sesion)):
+    visita = visitas.visita_o_404(sesion, visita_id)
+    visitas.exigir_acceso(sesion, visita, usuario)
+    visitas.quitar_evidencia(sesion, visita, usuario, archivo_id)
+    return _salida(sesion, visita)
+
+
 @router.get("/{visita_id}/evidencias/{archivo_id}")
 def ver_evidencia(visita_id: int, archivo_id: int, usuario: Usuario = Depends(requiere_permiso(VER)),
                   sesion: Session = Depends(obtener_sesion)):
