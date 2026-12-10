@@ -75,13 +75,16 @@ REQUISITOS = (
      "Con facultades de administración", "identidad_representacion", (),
      ("sociedad",), True),
     (8, "representacion_legal", "Representante legal: documento de representación",
-     "Con facultades de administración y/o dominio, cuando aplique",
-     "identidad_representacion", (), (), False),
+     "Poder notarial u otro documento que acredite a tu representante, con facultades de "
+     "administración y/o dominio. Solo si alguien hace el trámite en tu nombre",
+     "identidad_representacion", (), (), True),
     (9, "proyecto_rhf", "Proyecto Técnico de Restauración Forestal Integral",
      "Restauración Hidrológico-Forestal", "programa",
      ("restauracion_hidrologico_forestal",), (), True),
     (10, "registro_plantacion", "Registro de plantación o constancia de trámite",
-     "Capturando Carbono o mantenimiento de plantaciones navideñas",
+     "Constancia de que tu plantación está inscrita en el Registro Forestal Nacional; si aún no "
+     "la tienes, el acuse de que el trámite de registro está en proceso. Se pide en Capturando "
+     "Carbono y, en Plantaciones Sustentables, solo si declaraste mantenimiento de plantación navideña",
      "programa", ("capturando_carbono",), (), True),
     (11, "certificado_manejo", "Certificado del Manejo Forestal",
      "Pago por Servicios Ambientales Hidrológicos (PSAHEM)",
@@ -203,6 +206,9 @@ def checklist(sesion: Session, solicitud_id: int, programa_clave: str = "",
         "aplica": (
             (not requisito.programas or programa_clave in requisito.programas)
             and (not requisito.tipos_persona or tipo_persona in requisito.tipos_persona)
+            # El documento 8 solo se pide si la persona declaró que tiene representante legal.
+            and not (requisito.clave == "representacion_legal"
+                     and (datos_501 or {}).get("representante_legal") != "si")
             and not (
                 requisito.clave == "registro_plantacion"
                 and programa_clave == "plantaciones_sustentables"

@@ -190,7 +190,8 @@ def resumen(solicitud_id: int, usuario: Usuario = Depends(requiere_permiso(PERMI
     )
     for paso, grupos in ((3, {"identidad_representacion"}), (4, {"propiedad_modalidad", "programa"})):
         aplicables = [item for item in documentos
-                      if item["aplica"] and item["obligatorio"] and item["grupo"] in grupos]
+                      if item["aplica"] and item["obligatorio"] and item["grupo"] in grupos
+                      and item["clave"] != "registro_502"]  # el 502 cuenta en el paso 2
         entregados = sum(item["entregado"] for item in aplicables)
         resultado.append({
             "paso": paso, "completo": entregados == len(aplicables),

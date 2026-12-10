@@ -136,6 +136,8 @@ def normalizar_501(datos: dict) -> dict:
     filas = refrendo.get("folios") if isinstance(refrendo.get("folios"), list) else []
     if refrendo.get("aplica") != "si":
         filas = []
+    if datos.get("representante_legal") not in ("si", "no"):
+        datos["representante_legal"] = ""
     datos["refrendo"] = {
         "aplica": refrendo.get("aplica", "") if refrendo.get("aplica") in ("si", "no") else "",
         "folios": [{"anio": fila.get("anio"), "folio": str(fila.get("folio", "")).strip()}
@@ -433,13 +435,18 @@ def validar_paso(sesion: Session, solicitud: Solicitud, paso: int) -> None:
             (solicitud.datos_501 or {}).get("tipo_persona", ""), solicitud.datos_501,
         )
         grupos = {"identidad_representacion"} if paso == 3 else {"propiedad_modalidad", "programa"}
+        # El FO-PB-502 (documento 3) se valida en el paso 2, no aquí: en el paso 3 ni se muestra.
         faltantes_paso = [
             item for item in requisitos
             if item["aplica"] and item["obligatorio"] and item["grupo"] in grupos and not item["entregado"]
+            and item["clave"] != "registro_502"
         ]
+        sin_respuesta = paso == 3 and (solicitud.datos_501 or {}).get("representante_legal") not in ("si", "no")
         _error_campos(
-            [{"campo": f"documentos.{item['clave']}", "mensaje": f"Falta adjuntar: {item['nombre']}."}
-             for item in faltantes_paso],
+            ([{"campo": "datos_501.representante_legal",
+               "mensaje": "Indica si tienes representante legal."}] if sin_respuesta else [])
+            + [{"campo": f"documentos.{item['clave']}", "mensaje": f"Falta adjuntar: {item['nombre']}."}
+               for item in faltantes_paso],
             "Completa los documentos obligatorios de este paso.",
         )
     elif paso == 5:

@@ -146,3 +146,12 @@ Pedidas por el equipo al revisar el paso 2 de la prueba manual de CC. **Se apart
 - **Autollenado:** usa un CP real del municipio de la solicitud, una clave de elector de ejemplo y los valores nuevos de las listas.
 - **Solicitudes ya guardadas** con valores anteriores («Casado», «Mexicana») muestran la lista vacía y hay que elegir de nuevo; no se migraron los datos.
 
+## Correcciones del equipo a los documentos de la solicitud, HU-05 y HU-06 (2026-12-09)
+
+Las pidió el equipo después de revisar las correcciones anteriores en la prueba manual de CC. **Se apartan de los mockups HU05 y HU06**, que muestran todos los documentos con la etiqueta «Según tipo de persona»; el equipo las aprueba en lugar de un mockup nuevo.
+
+- **Solo se muestran los documentos que aplican.** En los pasos 3 y 4 ya no aparecen atenuados los que no corresponden al tipo de persona ni al programa (por ejemplo, los de ejidos y comunidades o los de personas jurídicas colectivas para una persona propietaria). La recepción (HU-07) no cambia.
+- **Representante legal (documento 8).** En el paso 3 se pregunta «¿Alguien hace este trámite en tu nombre como representante legal?» (`datos_501.representante_legal`: `si` o `no`). La respuesta se guarda al elegirla y es obligatoria para pasar el paso 3. Con «Sí» aparece el documento 8 y **es obligatorio**; con «No», no se muestra ni se pide. Antes se mostraba a todas las personas como opcional. Una solicitud enviada antes de este cambio no tiene la respuesta, así que el documento 8 ya no se le aplica.
+- **El paso 3 ya no exige el FO-PB-502 (documento 3).** Ese documento se marca como entregado al validar el paso 2. El paso 3 lo pedía aunque no lo muestra, así que el error no se veía junto a ningún documento y el paso no avanzaba si el paso 2 no se había guardado. El envío sigue exigiéndolo.
+- **Textos de ayuda más claros** en el documento 8 (poder notarial u otro documento que acredite a la persona representante) y en el 10, «Registro de plantación o constancia de trámite»: constancia de inscripción de la plantación en el Registro Forestal Nacional o, si aún no la tienen, el acuse de que el trámite está en proceso. **Por confirmar con PROBOSQUE** que ese es el registro que se pide.
+

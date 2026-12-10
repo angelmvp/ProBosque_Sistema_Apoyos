@@ -285,7 +285,7 @@ function Contenido() {
     setErrores([]);
     try {
       const datos: { datos_501?: Datos501; datos_502?: Datos502; aviso_privacidad?: boolean } = {};
-      if (paso === 1) datos.datos_501 = datos501;
+      if (paso === 1) datos.datos_501 = datos501;  // en el paso 3 la respuesta del representante se guarda al elegirla
       if (paso === 2) {
         datos.datos_502 = datos502;
         datos.aviso_privacidad = aviso;
@@ -357,6 +357,19 @@ function Contenido() {
     }
   }
 
+  /** La respuesta se guarda al momento para mostrar u ocultar el documento 8. */
+  async function cambiarRepresentante(valor: string) {
+    const nuevos = { ...datos501, representante_legal: valor };
+    setDatos501(nuevos);
+    setErrores([]);
+    try {
+      await api.enviarJson(`/api/solicitudes/${id}`, { datos_501: nuevos }, "PUT");
+      await cargar();
+    } catch (error) {
+      setMensaje((error as Error).message);
+    }
+  }
+
   async function quitarArchivo(requisito: string) {
     try {
       await api.accion(`/api/solicitudes/${id}/documentos/${requisito}`, "DELETE");
@@ -373,6 +386,7 @@ function Contenido() {
 
   const titulo = PASOS[paso - 1];
   const requisitosPaso = requisitos.filter((item) => {
+    if (!item.aplica) return false;
     if (paso === 3) return item.grupo === "identidad_representacion" && item.numero !== 3;
     if (paso === 4) return item.grupo === "propiedad_modalidad" || item.grupo === "programa";
     return false;
@@ -753,12 +767,31 @@ function Contenido() {
       {(paso === 3 || paso === 4) && (
         <div className="s2-formulario-paso">
           {paso === 3 && <Seccion titulo="Documentos a adjuntar (numeración del comprobante FO-PB-501-A)">
-            {requisitosPaso.map((item) => (
+            {requisitosPaso.filter((item) => item.clave !== "representacion_legal").map((item) => (
               <FilaDocumento key={item.clave} item={item} editable={!!editable} subiendo={subiendo === item.clave}
                 subir={(evento) => void subirArchivo(item.clave, evento)}
                 quitar={() => void quitarArchivo(item.clave)} />
             ))}
-            <p className="s2-nota">Los formatos y tamaños permitidos, así como los documentos que aplican según el tipo de persona, están por confirmar. Los refrendos pueden citar el folio del expediente en lugar de adjuntarse.</p>
+            <fieldset className="s2-campo-grupo" data-campo="datos_501.representante_legal">
+              <legend>¿Alguien hace este trámite en tu nombre como representante legal?</legend>
+              <div className="s2-opciones">
+                {([["si", "Sí, tengo representante legal"], ["no", "No, lo hago yo"]] as const).map(([valor, etiqueta]) => (
+                  <label key={valor}>
+                    <input type="radio" name="representante_legal" value={valor}
+                      checked={datos501.representante_legal === valor} disabled={!editable}
+                      onChange={() => void cambiarRepresentante(valor)} />
+                    {etiqueta}
+                  </label>
+                ))}
+              </div>
+              <ErrorCampo mensaje={erroresPorCampo.get("datos_501.representante_legal")} />
+            </fieldset>
+            {requisitosPaso.filter((item) => item.clave === "representacion_legal").map((item) => (
+              <FilaDocumento key={item.clave} item={item} editable={!!editable} subiendo={subiendo === item.clave}
+                subir={(evento) => void subirArchivo(item.clave, evento)}
+                quitar={() => void quitarArchivo(item.clave)} />
+            ))}
+            <p className="s2-nota">Solo se muestran los documentos que te corresponden según el tipo de persona que elegiste en la Solicitud Única. Los refrendos pueden citar el folio del expediente en lugar de adjuntarse.</p>
           </Seccion>}
           {paso === 4 && <>
             <Seccion titulo="Documentos de propiedad o posesión">
@@ -769,14 +802,14 @@ function Contenido() {
               ))}
             </Seccion>
             <Seccion titulo="Requisitos según el programa elegido en la Solicitud Única">
-              {requisitosPaso.filter((item) => item.grupo === "programa" && item.aplica).map((item) => (
+              {requisitosPaso.filter((item) => item.grupo === "programa").map((item) => (
                 <FilaDocumento key={item.clave} item={item} editable={!!editable} subiendo={subiendo === item.clave}
                   subir={(evento) => void subirArchivo(item.clave, evento)}
                   quitar={() => void quitarArchivo(item.clave)} />
               ))}
               {solicitud.programa_clave === "plantaciones_sustentables" &&
                 <p className="s2-nota">Los requisitos específicos de Plantaciones Sustentables están por confirmar.</p>}
-              <p className="s2-nota">El Registro de Información (documento 3) se llena en línea en el paso 2 y no se adjunta. Los documentos 1 a 8 aplican según el tipo de persona; los documentos 9 a 11 dependen del programa.</p>
+              <p className="s2-nota">Solo se muestran los documentos que te corresponden según tu tipo de persona y el programa elegido. El Registro de Información (documento 3) se llena en línea en el paso 2 y no se adjunta.</p>
             </Seccion>
           </>}
           <Navegacion paso={paso} id={id} editable={!!editable} guardando={guardando}
