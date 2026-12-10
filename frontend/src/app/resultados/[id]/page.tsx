@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { api, ErrorApi } from "@/compartido/api";
+import { VisorPdf } from "@/compartido/VisorPdf";
 import { useSesion } from "@/modulos/acceso/ContextoSesion";
 import { ResultadoPublicado } from "../ResultadoPublicado";
 import { TablaResultados } from "../TablaResultados";
@@ -56,7 +57,7 @@ export default function PaginaResultadosConvocatoria() {
     <p className="eyebrow">HU-16 · Consulta pública</p>
     <h1>Resultados de la convocatoria</h1>
     {mensaje && <p className={`s2-mensaje${error ? " error" : ""}`} role="status">{mensaje}</p>}
-    <ResultadoPublicado id={Number(id)} />
+    <ResultadoPublicado id={Number(id)} tablaAbierta={puede} />
   </div>;
 
   const alternar = (clave: string) => { setPrevia(null); setElegidos(elegidos.includes(clave) ? elegidos.filter((x) => x !== clave) : [...elegidos, clave]); };
@@ -68,7 +69,13 @@ export default function PaginaResultadosConvocatoria() {
     <div className="s2-prelacion-columnas">
       <section className="tarjeta"><h2>Vista previa de la lista pública</h2>
         {!elegidos.length ? <p className="s2-vacio">Elige al menos un listado.</p>
-          : !previa ? <p>Cargando…</p> : <TablaResultados filas={previa.items} listados={previa.listados} />}
+          : !previa ? <p>Cargando…</p> : <>
+            <TablaResultados filas={previa.items} listados={previa.listados} />
+            {/* Pedido del equipo: el PDF ya armado, tal como se publicará, debajo de la tabla. */}
+            <h3>PDF que se publicará</h3>
+            <VisorPdf ruta={`/api/resultados/convocatorias/${id}/vista-previa/pdf?${previa.listados.map((l) => `listados=${l}`).join("&")}`}
+              titulo="Vista previa del PDF de resultados" nombreDescarga={`resultados-${id}-vista-previa.pdf`} alto="60vh" />
+          </>}
       </section>
       <section className="tarjeta"><h2>Publicar</h2>
         <p className="s2-nota-mockup">{estado.nota}</p>

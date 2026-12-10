@@ -7,6 +7,7 @@ desglose y los siguientes pasos (HU-28-CA-1), además del contrato, los pagos, l
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.nucleo.configuracion import obtener_configuracion
 from app.nucleo.excepciones import NoEncontrado
 from app.servicios.apoyos import ministraciones as apoyos
 from app.servicios.autenticacion.modelos import Usuario
@@ -152,6 +153,17 @@ def _siguiente_paso(sesion: Session, solicitud: Solicitud, resultado: dict | Non
 
 
 def consultar(sesion: Session, usuario: Usuario, folio: str) -> dict:
+    """HU-28. Con MI_RESULTADO_DETALLE_VISIBLE=false (profesor) no salen el siguiente paso, el resultado de la
+    convocatoria, el puntaje ni el avance."""
+    salida = _consultar(sesion, usuario, folio)
+    if not obtener_configuracion().mi_resultado_detalle_visible:
+        salida.update(siguiente_paso="", hitos=[], resultado=None, puntaje=None, detalle_visible=False)
+    else:
+        salida["detalle_visible"] = True
+    return salida
+
+
+def _consultar(sesion: Session, usuario: Usuario, folio: str) -> dict:
     solicitud = _buscar(sesion, usuario, folio)
     publicado = _publicado(sesion, solicitud)
     estado = solicitud.estado

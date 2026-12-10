@@ -15,15 +15,21 @@ export default function PaginaPrograma() {
   const { sesion, tiene } = useSesion();
   const [d, setD] = useState<DetallePrograma | null>(null);
   const [error, setError] = useState("");
+  const [resultados, setResultados] = useState<number[]>([]);
 
   useEffect(() => {
     api.obtener<DetallePrograma>(`/api/publico/programas/${clave}${municipio ? `?municipio_id=${municipio}` : ""}`)
       .then(setD).catch((e: Error) => setError(e.message));
   }, [clave, municipio]);
+  useEffect(() => {
+    api.obtener<{ convocatorias: { id: number }[] }>("/api/publico/resultados")
+      .then((r) => setResultados(r.convocatorias.map((c) => c.id))).catch(() => setResultados([]));
+  }, []);
 
   if (error) return <div className="error">{error}</div>;
   if (!d) return <p>Cargando…</p>;
   const pub = d.publicacion;
+  const conResultados = [pub?.id, d.ultima_publicada?.id].find((x) => x != null && resultados.includes(x));
 
   return (
     <>
@@ -38,6 +44,12 @@ export default function PaginaPrograma() {
             Aplicar a esta convocatoria
           </Link>
           {!sesion && <span className="nota"> Necesitas ingresar como persona solicitante.</span>}
+        </p>
+      )}
+      {conResultados != null && (
+        <p>
+          <Link className="boton azul" href={`/resultados?convocatoria=${conResultados}`}>Ver resultados publicados</Link>
+          <span className="nota"> Ya se publicaron los resultados de esta convocatoria.</span>
         </p>
       )}
       <div className="dos-columnas">

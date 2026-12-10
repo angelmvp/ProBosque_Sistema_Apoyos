@@ -36,6 +36,12 @@ class Configuracion(BaseSettings):
     # HU-10.5 (corrección del profesor, 2026-12-09): la Delegación Regional valida el polígono levantado
     # antes del dictamen técnico. Activa por omisión; con false el polígono pasa directo al dictaminador.
     validacion_poligono_activa: bool = True
+    # HU-16 (pedido del equipo, 2026-12-10): el PDF de los resultados lleva el nombre completo, como el listado
+    # oficial de PROBOSQUE. Con false lleva el nombre censurado de la tabla pública (HU-16-CA-4).
+    resultados_nombre_completo: bool = True
+    # HU-28 (profesor, 2026-12-10): interruptor para que el solicitante no vea todo el proceso. Encendido por
+    # omisión (equipo); con false se ocultan el siguiente paso, el resultado, el puntaje y el avance.
+    mi_resultado_detalle_visible: bool = True
     # HU-08: plazo para completar documentos (días hábiles; por confirmar con el área) y correo.
     plazo_subsanacion_dias_habiles: int = 10
     dias_aviso_por_vencer: int = 2

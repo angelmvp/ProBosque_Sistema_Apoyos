@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/compartido/api";
 import { useSesion } from "@/modulos/acceso/ContextoSesion";
@@ -14,14 +15,15 @@ type PorPublicar = { id: number; titulo: string; programa: string; numero_acuerd
 export default function PaginaResultados() {
   const { tiene, cargando } = useSesion();
   const puede = tiene("resultados.publicar");
+  const pedida = Number(useSearchParams().get("convocatoria")) || null;
   const [publicadas, setPublicadas] = useState<Publicada[] | null>(null);
   const [elegida, setElegida] = useState<number | null>(null);
   const [porPublicar, setPorPublicar] = useState<PorPublicar[]>([]);
   useEffect(() => {
     api.obtener<{ convocatorias: Publicada[] }>("/api/publico/resultados").then((r) => {
-      setPublicadas(r.convocatorias); setElegida(r.convocatorias[0]?.id ?? null);
+      setPublicadas(r.convocatorias); setElegida(r.convocatorias.some((c) => c.id === pedida) ? pedida : r.convocatorias[0]?.id ?? null);
     }).catch(() => setPublicadas([]));
-  }, []);
+  }, [pedida]);
   useEffect(() => {
     if (!puede) return;
     api.obtener<{ convocatorias: PorPublicar[] }>("/api/resultados/convocatorias")
@@ -44,7 +46,7 @@ export default function PaginaResultados() {
           <select value={elegida ?? ""} onChange={(e) => setElegida(Number(e.target.value))}>
             {publicadas.map((c) => <option key={c.id} value={c.id}>{c.programa}{repetido(c.programa) ? ` · ${c.titulo}` : ""}</option>)}</select></label>
       </div>
-      {elegida && <ResultadoPublicado id={elegida} />}
+      {elegida && <ResultadoPublicado id={elegida} tablaAbierta={puede} />}
     </>}
   </div>;
 }

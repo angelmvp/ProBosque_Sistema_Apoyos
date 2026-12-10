@@ -33,7 +33,7 @@ export function InformeActividades({ solicitudId, folio }: { solicitudId: number
     catch (e) { setMensaje(e instanceof ErrorApi ? e.message : (e as Error).message); }
   }
   if (!c || c.programa_clave !== "capturando_carbono" || c.estado !== "firmado") return null;
-  return <section className="tarjeta"><h2>Subir informe de actividades</h2>
+  return <section className="s2-tarjeta-consulta"><h2>Subir informe de actividades</h2>
     <p className="eyebrow">HU-20 · Rol: Beneficiario · Folio {folio}</p>
     {mensaje && <p className="s2-mensaje" role="status">{mensaje}</p>}
     {informe ? <p>Informe entregado el {fechaCorta(informe.entregado_en)} con {informe.evidencias} evidencia(s).{informe.extemporaneo && " Se recibió fuera de plazo (extemporáneo)."}</p> :

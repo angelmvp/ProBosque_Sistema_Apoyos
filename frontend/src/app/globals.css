@@ -3,7 +3,7 @@
   --rojo: #a12b2b; --ambar: #8a5a00; --fondo: #f7f9f8;
   --s2-verde: #1F4D3A; --s2-fondo: #F4F6F3; --s2-texto: #1F2A24; --s2-secundario: #4A5A52;
   --s2-borde: #C9D2CC; --s2-input-borde: #8A9A91; --s2-lectura: #EEF1EE;
-  --s2-exito: #E1F0E6; --s2-aviso: #FFF1D6; --s2-error: #FFE3DC; --s2-neutro: #E3E8E4;
+  --s2-azul: #1F4E79; --s2-exito: #E1F0E6; --s2-aviso: #FFF1D6; --s2-error: #FFE3DC; --s2-neutro: #E3E8E4;
 }
 * { box-sizing: border-box; }
 body { margin: 0; font-family: system-ui, "Segoe UI", Roboto, sans-serif; color: var(--texto); background: var(--fondo); line-height: 1.5; }
@@ -504,3 +504,18 @@ th, td { padding: .6rem; border-bottom: 1px solid var(--borde); text-align: left
 .s2-listado-item { padding: 9px 0; border-bottom: 1px solid var(--s2-neutro); font-size: 14px; }
 .s2-tabla .acciones.s2-decision { flex-direction: row; align-items: center; }
 .sprint2-page .s2-prelacion-columnas .s2-tabla { min-width: 0; width: 100%; }
+
+/* HU-28 (mockup HU28): tarjetas centradas de 620 px; renglones etiqueta / valor con .s2-datos-acuse. */
+.s2-consulta-centrada { display: flex; flex-direction: column; gap: 20px; width: min(100%, 620px); margin: 20px auto 0; }
+.s2-tarjeta-consulta { display: flex; flex-direction: column; gap: 14px; padding: 24px; border: 1px solid var(--s2-borde); border-radius: 8px; background: #fff; }
+.s2-etiqueta-campo { font-size: 13px; font-weight: 700; }
+.s2-folio-consulta { display: flex; gap: 10px; }
+.s2-folio-consulta input { flex: 1; height: 44px; padding: 0 10px; border: 1px solid #8A9A91; border-radius: 6px; font-size: 14px; }
+.s2-error-consulta { margin: 0; color: #8A2B12; font-size: 13px; }
+.s2-consulta-centrada .s2-datos-acuse > div { font-size: 14px; }
+.s2-lista-derecha { margin: 0; padding: 0; list-style: none; text-align: right; }
+
+/* Botón azul del portal («Ver resultados publicados»): mismo tono profundo que el verde institucional. */
+.boton.azul { background: var(--s2-azul); border-color: var(--s2-azul); color: #fff; }
+/* Acción extra en la fila del visor, separada de «Ver en otra pestaña» y «Descargar». */
+.s2-visor .acciones .s2-separado { margin-left: auto; }

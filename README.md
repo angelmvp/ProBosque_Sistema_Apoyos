@@ -74,6 +74,22 @@ Prueba de acceso denegado (HU-01): entra como solicitante y abre <http://localho
 
 Los datos de demostración (3 convocatorias y 3 expedientes ficticios) se cargan solos. Para desactivarlos: copia `.env.ejemplo` a `.env` y pon `CARGAR_DATOS_DEMO=false`.
 
+### 4. Interruptores (funciones apagadas o encendidas)
+
+Se cambian en `.env` (copia de `.env.ejemplo`) o en `docker-compose.yml`. Después reconstruye con `docker compose up --build -d`.
+
+| Interruptor | Valor actual | Qué hace | Por qué |
+|---|---|---|---|
+| `ACUSE_RECEPCION_ACTIVO` | **`false` (apagado)** | HU-07: no se genera ni se muestra el acuse de recepción. Con `true` vuelve | Lo pidió el profesor (2026-12-09) |
+| `VALIDAR_ZONA_PREDIO` | **`false` (apagado)** | HU-10: no revisa que los vértices del polígono queden dentro del municipio de la solicitud. Con `true` se rechazan los que quedan fuera | Lo pidió el equipo (2026-12-09) |
+| `MI_RESULTADO_DETALLE_VISIBLE` | `true` (encendido) | HU-28: en «Mi resultado» el solicitante ve siguiente paso, resultado de la convocatoria, puntaje y avance. Con `false` solo ve folio, programa y estado | El profesor pidió poder ocultarlo; el equipo lo deja encendido (2026-12-10) |
+| `RESULTADOS_NOMBRE_COMPLETO` | `true` (encendido) | HU-16: el PDF de resultados lleva el nombre completo, como el listado oficial. Con `false` lleva el nombre censurado de la tabla pública (HU-16-CA-4) | Lo pidió el equipo (2026-12-10) |
+| `VALIDACION_POLIGONO_ACTIVA` | `true` (encendido) | HU-10.5: la Delegación valida el polígono antes del dictamen técnico. Con `false` el polígono pasa directo al dictaminador | Lo pidió el profesor (2026-12-09) |
+| `HABILITAR_AUTOLLENADO` | `true` (encendido, solo desarrollo) | Botón «Llenar con datos de prueba» en la solicitud | Para pruebas |
+| `CARGAR_DATOS_DEMO` | `true` (encendido) | Carga las convocatorias y los expedientes ficticios | Para la demo |
+
+Los detalles de cada uno están en `docs/decisiones.md`.
+
 ## Correr las pruebas
 Con el sistema levantado:
 ```bash

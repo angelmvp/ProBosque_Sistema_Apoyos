@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, Suspense, useEffect, useState } from "react";
+import { FormEvent, ReactNode, Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { api, ErrorApi } from "@/compartido/api";
 import { dinero, fechaCorta } from "@/compartido/formato";
@@ -18,7 +18,22 @@ type Resultado = {
   cuenta?: { clabe: string; banco: string } | null; sustitucion?: string | null; cierre?: { cerrada_en: string } | null;
 };
 
-// Mockup HU-28: folio con «Consultar» y, debajo, el resultado (folio, estado, siguiente paso) o el error.
+const EXITO = ["aprobada", "contratada", "verificada", "pagada", "concluida"];
+const AVISO = ["lista_espera"];
+
+/** Etiqueta del estado. Antes de publicar los resultados va en gris para no adelantar lo del comité. */
+function claseEstado(r: Resultado): string {
+  if (!r.resultados_publicados) return "s2-neutro";
+  return EXITO.includes(r.estado) ? "s2-exito" : AVISO.includes(r.estado) ? "s2-aviso" : "s2-neutro";
+}
+
+function Renglon({ etiqueta, children }: { etiqueta: string; children: ReactNode }) {
+  return <div><dt>{etiqueta}</dt><dd>{children}</dd></div>;
+}
+
+// Mockup HU28: tarjeta «Folio» con «Consultar» y, debajo, la tarjeta «Resultado» con renglones etiqueta / valor
+// (folio, estado y siguiente paso). Lo demás (hitos, puntaje, contrato, pagos) va en los mismos renglones
+// (docs/decisiones.md, «HU-19, HU-25, HU-28 y HU-35»).
 function Contenido() {
   const parametros = useSearchParams();
   const [folio, setFolio] = useState(parametros.get("folio") ?? "");
@@ -32,37 +47,48 @@ function Contenido() {
   useEffect(() => { const inicial = parametros.get("folio"); if (inicial) void consultar(inicial); }, [parametros]);
   const enviar = (evento: FormEvent) => { evento.preventDefault(); void consultar(folio); };
   return <div className="sprint2-page">
-    <p className="eyebrow">HU-28 · Persona solicitante</p>
+    <p className="eyebrow">HU-28 · Rol: Solicitante</p>
     <h1>Consulta el resultado de tu solicitud</h1>
-    <form className="tarjeta formulario" onSubmit={enviar}>
-      <label className="s2-campo" htmlFor="folio">Folio</label>
-      <div className="acciones"><input id="folio" value={folio} onChange={(e) => setFolio(e.target.value)} placeholder="Por ejemplo, CC2026-01" />
-        <button className="s2-boton primario" type="submit">Consultar</button></div>
-    </form>
-    {error && <p className="s2-mensaje error" role="alert">{error}</p>}
-    {r && <section className="tarjeta" aria-live="polite"><h2>Resultado</h2>
-      <p><strong>Folio:</strong> {r.folio} · {r.programa}</p>
-      <p><strong>Estado:</strong> <span className="s2-etiqueta s2-neutro">{r.estado_texto}</span></p>
-      <p><strong>Siguiente paso:</strong> {r.siguiente_paso}</p>
-      <p><strong>Avance:</strong> {r.hitos.map((h) => `${h.alcanzado ? "✔" : "○"} ${h.texto}`).join("  ")}</p>
-      {r.resultados_publicados && <>
-        {r.resultado && <p><strong>Resultado de la convocatoria:</strong> {r.resultado.texto}
-          {r.resultado.lugar_lista_espera ? ` (lugar ${r.resultado.lugar_lista_espera})` : ""}{r.resultado.motivo && ` · Motivo: ${r.resultado.motivo}`}</p>}
-        {r.puntaje && <details><summary>Puntaje: {r.puntaje.total} puntos</summary>
-          <ul>{r.puntaje.desglose.map((d, i) => <li key={i}>{d.criterio}: {d.puntos} de {d.maximo}</li>)}</ul></details>}
-        {r.sustitucion && <p className="nota">{r.sustitucion}</p>}
-        {r.contrato && <p><strong>Contrato:</strong> {r.contrato.estado.replace("_", " ")} · {dinero(r.contrato.monto_total)}
-          {r.contrato.estado === "liberado" && ` · firma antes del ${fechaCorta(r.contrato.fecha_limite_firma)}`}
-          {" "}<Link href={`/solicitudes/${r.solicitud_id}/contrato`}>Ver mi contrato</Link></p>}
-        {r.cuenta && <p><strong>CLABE:</strong> {r.cuenta.clabe} ({r.cuenta.banco})</p>}
-        {!!r.pagos?.length && <div className="s2-tabla-contenedor"><table className="s2-tabla"><thead><tr><th>#</th><th>Monto</th><th>Condición</th><th>Estado</th><th>Pago</th></tr></thead>
-          <tbody>{r.pagos.map((p) => <tr key={p.numero}><td>{p.numero}</td><td>{dinero(p.monto)}</td><td>{p.condicion}</td><td>{p.estado}</td>
-            <td>{p.pago ? `${p.pago.medio} ${p.pago.referencia} (${fechaCorta(p.pago.fecha)})` : "—"}</td></tr>)}</tbody></table></div>}
-        {r.cierre && <p className="nota">El ejercicio de la convocatoria se cerró el {fechaCorta(r.cierre.cerrada_en)}.</p>}
-        {r.contrato?.estado === "firmado" && <p><Link href={`/solicitudes/${r.solicitud_id}/datos-bancarios`}>Datos bancarios (CLABE)</Link></p>}
-      </>}
-    </section>}
-    {r?.resultados_publicados && r.contrato?.estado === "firmado" && <InformeActividades key={r.solicitud_id} solicitudId={r.solicitud_id} folio={r.folio} />}
+    <div className="s2-consulta-centrada">
+      <form className="s2-tarjeta-consulta" onSubmit={enviar}>
+        <label className="s2-etiqueta-campo" htmlFor="folio">Folio</label>
+        <div className="s2-folio-consulta">
+          <input id="folio" value={folio} onChange={(e) => setFolio(e.target.value)} placeholder="Por ejemplo, CC2026-01" />
+          <button className="s2-boton primario" type="submit">Consultar</button>
+        </div>
+      </form>
+      {(r || error) && <section className="s2-tarjeta-consulta" aria-live="polite">
+        <strong>Resultado</strong>
+        {error ? <p className="s2-error-consulta" role="alert">{error}</p> : r && <>
+          <dl className="s2-datos-acuse">
+            <Renglon etiqueta="Folio">{r.folio}</Renglon>
+            <Renglon etiqueta="Programa">{r.programa}</Renglon>
+            <Renglon etiqueta="Estado"><span className={`s2-etiqueta ${claseEstado(r)}`}>{r.estado_texto}</span></Renglon>
+            {r.siguiente_paso && <Renglon etiqueta="Siguiente paso">{r.siguiente_paso}</Renglon>}
+            {r.resultados_publicados && <>
+              {r.resultado && <Renglon etiqueta="Resultado de la convocatoria">{r.resultado.texto}
+                {r.resultado.lugar_lista_espera ? ` (lugar ${r.resultado.lugar_lista_espera})` : ""}
+                {r.resultado.motivo && <><br /><span className="nota">Motivo: {r.resultado.motivo}</span></>}</Renglon>}
+              {r.puntaje && <Renglon etiqueta="Puntaje"><details><summary>{r.puntaje.total} puntos</summary>
+                <ul className="s2-lista-derecha">{r.puntaje.desglose.map((d, i) => <li key={i}>{d.criterio}: {d.puntos} de {d.maximo}</li>)}</ul></details></Renglon>}
+              {r.contrato && <Renglon etiqueta="Contrato">{r.contrato.estado.replace("_", " ")} · {dinero(r.contrato.monto_total)}
+                {r.contrato.estado === "liberado" && ` · firma antes del ${fechaCorta(r.contrato.fecha_limite_firma)}`}
+                <br /><Link href={`/solicitudes/${r.solicitud_id}/contrato`}>Ver mi contrato</Link>
+                {r.contrato.estado === "firmado" && <> · <Link href={`/solicitudes/${r.solicitud_id}/datos-bancarios`}>Datos bancarios (CLABE)</Link></>}</Renglon>}
+              {r.cuenta && <Renglon etiqueta="CLABE">{r.cuenta.clabe} ({r.cuenta.banco})</Renglon>}
+              {r.cierre && <Renglon etiqueta="Cierre">Ejercicio cerrado el {fechaCorta(r.cierre.cerrada_en)}</Renglon>}
+            </>}
+            {r.hitos.length > 0 && <Renglon etiqueta="Avance"><ul className="s2-lista-derecha">{r.hitos.map((h) =>
+              <li key={h.clave} className={h.alcanzado ? "" : "nota"}>{h.alcanzado ? "✔" : "○"} {h.texto}</li>)}</ul></Renglon>}
+          </dl>
+          {r.resultados_publicados && r.sustitucion && <p className="nota">{r.sustitucion}</p>}
+          {r.resultados_publicados && !!r.pagos?.length && <div className="s2-tabla-contenedor"><table className="s2-tabla"><thead><tr><th>#</th><th>Monto</th><th>Condición</th><th>Estado</th><th>Pago</th></tr></thead>
+            <tbody>{r.pagos.map((p) => <tr key={p.numero}><td>{p.numero}</td><td>{dinero(p.monto)}</td><td>{p.condicion}</td><td>{p.estado}</td>
+              <td>{p.pago ? `${p.pago.medio} ${p.pago.referencia} (${fechaCorta(p.pago.fecha)})` : "—"}</td></tr>)}</tbody></table></div>}
+        </>}
+      </section>}
+      {r?.resultados_publicados && r.contrato?.estado === "firmado" && <InformeActividades key={r.solicitud_id} solicitudId={r.solicitud_id} folio={r.folio} />}
+    </div>
   </div>;
 }
 export default function PaginaMiResultado() {

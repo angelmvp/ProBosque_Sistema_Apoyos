@@ -5,13 +5,17 @@ nunca lleva el nombre completo, CURP, domicilio, contacto, montos ni motivos: el
 esa tabla.
 """
 from datetime import datetime
+from decimal import Decimal
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.nucleo.configuracion import obtener_configuracion
 from app.nucleo.excepciones import Conflicto, DatosInvalidos, NoEncontrado
 from app.nucleo.tiempo import ZONA, fecha_hoy
+from app.servicios.apoyos.calculo import superficie_apoyable
 from app.servicios.archivos.almacenamiento import guardar_archivo
+from app.servicios.archivos.pdf_documento import Columna, DocumentoPdf
 from app.servicios.autenticacion.modelos import Usuario
 from app.servicios.bitacora.servicio import registrar
 from app.servicios.comite import servicio as comites
@@ -21,7 +25,6 @@ from app.servicios.publicacion.modelos import Publicacion
 from app.servicios.resultados.modelos import ResultadoItem, ResultadoPublicado
 from app.servicios.solicitudes import folios
 from app.servicios.solicitudes.modelos import Solicitud
-from app.servicios.solicitudes.pdf import construir_pdf
 
 LISTADOS = ("aprobados", "lista_espera", "no_procedentes")
 ETIQUETA_LISTADO = {"aprobados": "Aprobados", "lista_espera": "Lista de espera", "no_procedentes": "No procedentes"}
@@ -93,9 +96,18 @@ def _filas(sesion: Session, publicacion: Publicacion, acta: ActaComite, listados
             elementos = sorted(elementos, key=lambda e: folios.folio_de(sesion, e[0].id).valor)
         for solicitud, estado, lugar in elementos:
             fecha = solicitud.recibida_en.astimezone(ZONA).date() if solicitud.recibida_en else None
+            nombre = priorizaciones._nombre(solicitud)
+            datos = solicitud.datos_501 or {}
             filas.append({"listado": listado, "folio": folios.folio_de(sesion, solicitud.id).valor,
-                          "programa": programa, "nombre": censurar_nombre(priorizaciones._nombre(solicitud)),
-                          "fecha_solicitud": fecha, "estado": estado, "lugar_lista_espera": lugar})
+                          "programa": programa, "nombre": censurar_nombre(nombre),
+                          "fecha_solicitud": fecha, "estado": estado, "lugar_lista_espera": lugar,
+                          # Solo para el PDF con el formato del listado oficial; nunca se guardan ni salen en JSON.
+                          "pdf": {"nombre": nombre,
+                                  "region": solicitud.region.nombre.removeprefix("Región ").replace(" ", "-", 1),
+                                  "regimen": (datos.get("tipo_persona") or "—").replace("_", " "),
+                                  "predio": datos.get("predio_nombre") or "—",
+                                  "municipio": solicitud.municipio.nombre,
+                                  "superficie": superficie_apoyable(sesion, solicitud)}})
     return filas
 
 
@@ -121,17 +133,54 @@ def vista_previa(sesion: Session, publicacion_id: int, listados: list[str] | Non
     return {"listados": elegidos, "conteos": _conteos(filas), "items": _salida_filas(filas)}
 
 
-def _pdf(publicacion: Publicacion, fecha_emision, listados: list[str], filas: list[dict]) -> bytes:
-    lineas = ["PROBOSQUE - RESULTADOS DE LA CONVOCATORIA",
-              f"Convocatoria: {publicacion.titulo} ({publicacion.programa.nombre})",
-              f"Fecha de emisión: {fecha_emision.strftime('%d/%m/%Y')}"]
+def nombre_completo_en_pdf() -> bool:
+    """Interruptor RESULTADOS_NOMBRE_COMPLETO (pedido del equipo, 2026-12-10). Encendido, el PDF lleva el nombre
+    completo como el listado oficial; apagado, el nombre censurado de la tabla pública."""
+    return obtener_configuracion().resultados_nombre_completo
+
+
+def _pdf(publicacion: Publicacion, listados: list[str], filas: list[dict]) -> bytes:
+    """Listados con el formato oficial de PROBOSQUE («Solicitudes aprobadas Procarbono 2017»): solo las tablas de
+    solicitudes, con No., Región, Folio, Régimen, Nombre del predio, Municipio, Nombre del propietario o
+    representante y Superficie (ha). Sin votos, montos ni motivos."""
+    programa = f"{publicacion.programa.nombre} {publicacion.vigencia_inicio.year}"
+    completo = nombre_completo_en_pdf()
+    doc = DocumentoPdf(pie=f"PROBOSQUE · Resultados · {publicacion.titulo}")
+    titulos = {"aprobados": ("Solicitudes aprobadas", "Superficie aprobada (ha)"),
+               "lista_espera": ("Lista de espera", "Superficie (ha)"),
+               "no_procedentes": ("Solicitudes no aprobadas y no procedentes", "Superficie (ha)")}
+
+    def hectareas(valor: Decimal) -> str:
+        return f"{valor.normalize():f}"
+
     for listado in listados:
         propias = [f for f in filas if f["listado"] == listado]
-        lineas.append(f"{ETIQUETA_LISTADO[listado].upper()} ({len(propias)}):")
-        for f in propias:
-            lugar = f" · lugar {f['lugar_lista_espera']}" if f["lugar_lista_espera"] else ""
-            lineas.append(f"  - {f['folio']} · {f['nombre']} · {ETIQUETA_ESTADO[f['estado']]}{lugar}")
-    return construir_pdf(lineas)
+        titulo, superficie = titulos[listado]
+        espera = listado == "lista_espera"
+        renglones = [[str(f["lugar_lista_espera"] or "—") if espera else str(n), f["pdf"]["region"], f["folio"],
+                      f["pdf"]["regimen"], f["pdf"]["predio"], f["pdf"]["municipio"],
+                      f["pdf"]["nombre"] if completo else f["nombre"], hectareas(f["pdf"]["superficie"])]
+                     for n, f in enumerate(propias, start=1)]
+        total = None
+        if listado == "aprobados" and propias:
+            total = [""] * 7 + [hectareas(sum((f["pdf"]["superficie"] for f in propias), Decimal("0")))]
+        doc.titulo(f"{titulo} {programa}")
+        doc.tabla([Columna("Lugar" if espera else "No.", 0.55, "centro"), Columna("Región", 1.2),
+                   Columna("Folio", 1.05, "centro"), Columna("Régimen", 1.05), Columna("Nombre del predio", 2.8),
+                   Columna("Municipio", 1.4), Columna("Nombre del propietario o representante", 2.6),
+                   Columna(superficie, 1, "centro")],
+                  renglones, total=total, vacio="Sin solicitudes en este listado.")
+    return doc.construir()
+
+
+def pdf_vista_previa(sesion: Session, publicacion_id: int, listados: list[str] | None = None) -> bytes:
+    """El PDF que se publicaría con esos listados, para revisarlo antes de publicar. No guarda nada."""
+    publicacion = priorizaciones.convocatoria(sesion, publicacion_id)
+    elegidos = _validar_listados(listados)
+    acta = _acta_emitida(sesion, publicacion_id)
+    if acta is None:
+        raise Conflicto("El comité todavía no emitió el acta: no hay listados autorizados para publicar.")
+    return _pdf(publicacion, elegidos, _filas(sesion, publicacion, acta, elegidos))
 
 
 def publicar(sesion: Session, publicacion_id: int, usuario: Usuario, listados: list[str] | None) -> ResultadoPublicado:
@@ -144,7 +193,7 @@ def publicar(sesion: Session, publicacion_id: int, usuario: Usuario, listados: l
         raise Conflicto("Los resultados de esta convocatoria ya se publicaron y no se pueden modificar.")
     filas = _filas(sesion, publicacion, acta, elegidos)
     emision = fecha_hoy()
-    archivo = guardar_archivo(sesion, f"resultados-{publicacion.id}.pdf", _pdf(publicacion, emision, elegidos, filas))
+    archivo = guardar_archivo(sesion, f"resultados-{publicacion.id}.pdf", _pdf(publicacion, elegidos, filas))
     resultado = ResultadoPublicado(publicacion_id=publicacion_id, acta_id=acta.id, listados=elegidos,
                                    fecha_emision=emision, publicado_por_id=usuario.id,
                                    publicado_en=datetime.now(ZONA), archivo_id=archivo.id)

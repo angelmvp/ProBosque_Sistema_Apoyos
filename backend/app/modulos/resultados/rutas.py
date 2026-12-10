@@ -1,6 +1,6 @@
 """HU-16: Dirección elige los listados y publica. Con acta emitida; una sola vez por convocatoria."""
-from fastapi import APIRouter, Depends
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, Depends, Query
+from fastapi.responses import FileResponse, Response
 from sqlalchemy.orm import Session
 
 from app.modulos.resultados.esquemas import PublicarEntrada
@@ -30,6 +30,15 @@ def detalle(publicacion_id: int, _usuario=Depends(requiere_permiso(PUBLICAR)),
 def vista_previa(publicacion_id: int, entrada: PublicarEntrada, _usuario=Depends(requiere_permiso(PUBLICAR)),
                  sesion: Session = Depends(obtener_sesion)):
     return servicio.vista_previa(sesion, publicacion_id, entrada.listados)
+
+
+@router.get("/convocatorias/{publicacion_id}/vista-previa/pdf",
+            summary="PDF de los listados elegidos antes de publicar (no guarda nada)")
+def vista_previa_pdf(publicacion_id: int, listados: list[str] | None = Query(None), descargar: bool = False,
+                     _usuario=Depends(requiere_permiso(PUBLICAR)), sesion: Session = Depends(obtener_sesion)):
+    disposicion = "attachment" if descargar else "inline"
+    return Response(servicio.pdf_vista_previa(sesion, publicacion_id, listados), media_type="application/pdf",
+                    headers={"Content-Disposition": f'{disposicion}; filename="resultados-{publicacion_id}-vista-previa.pdf"'})
 
 
 @router.post("/convocatorias/{publicacion_id}/publicar", summary="Publica los listados elegidos (una sola vez)")

@@ -82,6 +82,24 @@ Un diagrama de flujo por programa, con la HU, el rol y la pantalla en cada paso,
 - **Por confirmar con el equipo:** el backlog no marca algunas historias del ciclo común para todos los programas, aunque el sistema las aplica a los tres. CC: HU-03, 13, 14, 24, 28 y 35. PS: HU-02, 24 y 35. RHF: HU-03, 13 y 24. Hay que marcarlas en el backlog o documentarlas como transversales (HU-24 ya estaba anotada en `decisiones.md`).
 - Necesidades de CC, PS y RHF que este ciclo **no** cubre (quedan para las variantes por programa): CC-N12 (HU-33), CC-N17 (HU-38, módulo por confirmar), PS-N07 (HU-27), PS-N15 y RHF-N14 (HU-39), PS-N19 y RHF-N18 (HU-30 y 37) y RHF-N04 (HU-29).
 
+## Interruptores de configuración
+
+Dos funciones están **apagadas**: el acuse de recepción (`ACUSE_RECEPCION_ACTIVO`) y la validación de la zona del polígono (`VALIDAR_ZONA_PREDIO`).
+
+Se cambian en `.env` (copia de `.env.ejemplo`) o en `docker-compose.yml`. Después reconstruye con `docker compose up --build -d`.
+
+| Interruptor | Valor actual | Qué hace | Por qué |
+|---|---|---|---|
+| `ACUSE_RECEPCION_ACTIVO` | **`false` (apagado)** | HU-07: no se genera ni se muestra el acuse de recepción. Con `true` vuelve | Lo pidió el profesor (2026-12-09) |
+| `VALIDAR_ZONA_PREDIO` | **`false` (apagado)** | HU-10: no revisa que los vértices del polígono queden dentro del municipio de la solicitud. Con `true` se rechazan los que quedan fuera | Lo pidió el equipo (2026-12-09) |
+| `MI_RESULTADO_DETALLE_VISIBLE` | `true` (encendido) | HU-28: en «Mi resultado» el solicitante ve siguiente paso, resultado de la convocatoria, puntaje y avance. Con `false` solo ve folio, programa y estado | El profesor pidió poder ocultarlo; el equipo lo deja encendido (2026-12-10) |
+| `RESULTADOS_NOMBRE_COMPLETO` | `true` (encendido) | HU-16: el PDF de resultados lleva el nombre completo, como el listado oficial. Con `false` lleva el nombre censurado de la tabla pública (HU-16-CA-4) | Lo pidió el equipo (2026-12-10) |
+| `VALIDACION_POLIGONO_ACTIVA` | `true` (encendido) | HU-10.5: la Delegación valida el polígono antes del dictamen técnico. Con `false` el polígono pasa directo al dictaminador | Lo pidió el profesor (2026-12-09) |
+| `HABILITAR_AUTOLLENADO` | `true` (encendido, solo desarrollo) | Botón «Llenar con datos de prueba» en la solicitud | Para pruebas |
+| `CARGAR_DATOS_DEMO` | `true` (encendido) | Carga las convocatorias y los expedientes ficticios | Para la demo |
+
+Los detalles de cada uno están en `docs/decisiones.md`.
+
 ## Pendientes y límites conocidos
 
 - **Hecho (2026-12-09): rollback de las pantallas de la entrega 1 a los mockups originales.** HU-17, 17b, 18, 20, 21, 21b, 22, 23, 24 y 26 se rehicieron contra `mockupsIMG/Mockups_HTML/HU17` a `HU26`, conservando la lógica y la API (HU-19, 25, 28 y 35 ya se habían hecho con sus mockups). Las diferencias están en `decisiones.md`; `mockupsIMG/Mockups_HTML/desarrollado/` no es referencia. **HU-01 a HU-10 no se compararon contra los mockups**: ya estaban probadas desde los sprints 1 a 3.

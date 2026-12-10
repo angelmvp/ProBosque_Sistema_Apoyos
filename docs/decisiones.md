@@ -381,3 +381,27 @@ El acta salía como texto plano. El equipo pidió que siga el formato de los lis
   - el resumen del presupuesto y las líneas de firma.
 - La referencia trae «Folio 2016» porque ese programa tenía refrendos. El sistema maneja un solo folio, así que esa columna no se incluye.
 - El acta de CC (`ACUERDO-CC-2026-001`) ya estaba emitida con el formato anterior. Su PDF se regeneró con los mismos datos en la base de desarrollo (archivo id 88, con su tamaño y su `sha256` actualizados).
+
+## Corrección del equipo al PDF de los listados de resultados (HU-16, 2026-12-10)
+
+El PDF de los resultados publicados salía como texto plano. El equipo pidió que siga el listado oficial «Solicitudes aprobadas Procarbono 2017», igual que el acta de HU-15, pero **solo con las solicitudes**: sin la sesión, la asistencia, los votos ni el presupuesto. **Decisión tomada:**
+- Se genera con `DocumentoPdf`, en hoja carta horizontal. Lleva una tabla por cada listado elegido: «Solicitudes aprobadas», «Lista de espera» y «Solicitudes no aprobadas y no procedentes», con el programa y el año.
+- Columnas del listado oficial: No. (Lugar en la lista de espera), Región, Folio, Régimen, Nombre del predio, Municipio, Nombre del propietario o representante y Superficie aprobada (ha). Las aprobadas llevan al final el total de superficie. No lleva montos, puntajes ni motivos. La columna «Folio 2016» de la referencia no aplica: el sistema maneja un solo folio.
+- **Nombre completo, como el oficial** (pedido del equipo), con el interruptor `RESULTADOS_NOMBRE_COMPLETO` (`docker-compose.yml` y `.env.ejemplo`, patrón del acuse de recepción). Por omisión es `true`. Con `false`, el PDF lleva el nombre censurado de la tabla pública. La tabla de la pantalla y las respuestas JSON públicas siguen con el nombre censurado (HU-16-CA-4). Con el interruptor encendido, el PDF público se aparta de ese criterio en el nombre, el predio, el municipio y la superficie.
+- **Vista previa del PDF antes de publicar** (pedido del equipo): en `/resultados/{id}`, debajo de la tabla de la vista previa, va el PDF ya armado con los listados elegidos. Se muestra en el visor (`VisorPdf`) y se puede abrir en otra pestaña o descargar. Nuevo endpoint `GET /api/resultados/convocatorias/{id}/vista-previa/pdf?listados=…` (permiso `resultados.publicar`), que no guarda nada. El mockup HU16 no trae este visor.
+- **Consulta de resultados con el PDF** (pedido del equipo, 2026-12-10). Al público no le interesa una tabla del sistema: quiere el PDF para buscarse.
+  - En `/resultados`, sin sesión, se muestra el **PDF publicado en el visor**, con «Ver en otra pestaña» y «Descargar». La tabla Folio / Beneficiario / Resultado queda **oculta** tras el botón «Ver tabla de resultados». Esto se aparta del mockup HU16b, que solo trae la tabla.
+  - La Dirección (`resultados.publicar`) ve la tabla abierta **y** el visor, en `/resultados` y en `/resultados/{id}` ya publicada.
+  - Para que el solicitante se entere de que ya hay resultados, la tarjeta del programa en el portal (`/`) y la página de la convocatoria (`/programas/{clave}`) muestran el botón **«Ver resultados publicados»** si su convocatoria ya tiene resultados. El botón lleva a `/resultados?convocatoria={id}`, con esa convocatoria ya elegida.
+
+## Pantalla de HU-28 acomodada como el mockup HU28 (pedido del equipo, 2026-12-10)
+
+El equipo pidió compararla con el mockup HU28 porque se veía desordenada. **Decisión tomada:**
+- Va en una columna centrada de 620 px, como el mockup.
+  - Primera tarjeta: «Folio», con el campo y «Consultar» en la misma línea.
+  - Segunda tarjeta: **«Resultado»**, en renglones etiqueta / valor con línea divisoria: Folio, Estado (etiqueta de color) y Siguiente paso.
+  - Si el folio no existe, el error se ve en rojo dentro de la tarjeta «Resultado», como el «Estado de error» del mockup.
+- Lo que ya se había agregado al mockup (`docs/decisiones.md`, «HU-19, HU-25, HU-28 y HU-35») se queda, pero en los mismos renglones: programa, resultado de la convocatoria con su motivo, puntaje desplegable, contrato con sus enlaces, CLABE, cierre y avance con ✔/○. Los pagos siguen en tabla. El informe de actividades (HU-20) va debajo, en una tarjeta del mismo ancho.
+- Antes de publicar los resultados, la etiqueta del estado se ve en gris, para no adelantar lo del comité. Después: verde si está aprobada o más adelante, amarillo si está en lista de espera y gris en lo demás.
+- **Interruptor del detalle (corrección del profesor, 2026-12-10).** El solicitante no debe ver todo el proceso. Con `MI_RESULTADO_DETALLE_VISIBLE=false` (en `docker-compose.yml` y `.env.ejemplo`; **por omisión `true`, encendido**, a pedido del equipo), la API de HU-28 deja vacíos el siguiente paso, el resultado de la convocatoria, el puntaje y el avance, y la pantalla no muestra esos renglones: quedan folio, programa y estado. Con `true` todo vuelve como estaba. En las pruebas se activa (`conftest.py`), como el acuse de recepción.
+- **Portal y resultados (equipo, 2026-12-10).** El botón «Ver resultados publicados» va en azul (`--s2-azul: #1F4E79`, del mismo tono profundo que el verde institucional) para distinguirlo de «Ver convocatoria». «Ver tabla de resultados» va en la misma fila que los botones del visor, alineado a la derecha, para que no se amontone debajo.
