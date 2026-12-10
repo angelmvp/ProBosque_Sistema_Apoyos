@@ -12,7 +12,7 @@ from app.servicios.autenticacion.modelos import Usuario
 from app.servicios.requisitos.modelos import ConceptoSuperficie, DocumentoSolicitud, Requisito
 from app.servicios.publicacion import servicio as publicaciones
 from app.servicios.requisitos.servicio import anios_previos, checklist, faltantes, nombre_concepto
-from app.servicios.solicitudes import autollenado
+from app.servicios.solicitudes import autollenado, formatos_llenos
 from app.servicios.archivos.almacenamiento import ruta_de_archivo
 from app.servicios.archivos.modelos import Archivo
 from app.servicios.solicitudes.modelos import Acuse, Recepcion
@@ -280,6 +280,18 @@ def acuse_envio(solicitud_id: int, descargar: bool = False,
     """Acuse de envío (con prefolio)."""
     solicitud = servicio.exigir_propietario(sesion, solicitud_id, usuario)
     return _respuesta_acuse(sesion, solicitud.id, "envio", descargar)
+
+
+@router.get("/{solicitud_id}/formatos/{clave}",
+            summary="La solicitud llena en el formato oficial (fo-pb-501a o fo-pb-502, .docx)")
+def formato_lleno(solicitud_id: int, clave: str,
+                  usuario: Usuario = Depends(requiere_permiso(PERMISO)),
+                  sesion: Session = Depends(obtener_sesion)):
+    solicitud = servicio.exigir_propietario(sesion, solicitud_id, usuario)
+    nombre, contenido = formatos_llenos.formato_lleno(sesion, solicitud, clave)
+    return Response(contenido,
+                    media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    headers={"Content-Disposition": f'attachment; filename="{nombre}"'})
 
 
 def _exigir_autollenado() -> None:

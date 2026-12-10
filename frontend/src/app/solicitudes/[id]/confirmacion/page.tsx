@@ -57,6 +57,14 @@ function Contenido() {
           <VisorPdf ruta={`/api/solicitudes/${id}/acuse-envio`} titulo="Acuse de envío"
             nombreDescarga={`acuse-envio-${solicitud.prefolio}.pdf`} alto={recibida ? "30vh" : "50vh"} />
         </>}
+        <h2>Mi solicitud llena</h2>
+        <p className="nota">Los formatos oficiales con los datos que capturaste, en Word.</p>
+        <div className="acciones">
+          <a className="s2-boton secundario" href={`/api/solicitudes/${id}/formatos/fo-pb-501a`}>
+            Descargar Solicitud Única (FO-PB-501-A)</a>
+          <a className="s2-boton secundario" href={`/api/solicitudes/${id}/formatos/fo-pb-502`}>
+            Descargar Registro de Información (FO-PB-502)</a>
+        </div>
         <div className="acciones">
           {["aprobada", "contratada", "verificada", "pagada", "concluida", "baja"].includes(solicitud.estado) &&
             <Link className="s2-boton primario" href={`/solicitudes/${id}/contrato`}>Mi contrato</Link>}

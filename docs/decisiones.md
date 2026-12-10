@@ -159,3 +159,13 @@ Las pidió el equipo después de revisar las correcciones anteriores en la prueb
 
 El catálogo de municipios de la solicitud (`backend/app/semillas/catalogos.py`) solo trae los 79 que pasó el equipo; el Estado de México tiene 125. Para una prueba puntual se agregó **Cuautitlán** a la **Región I Toluca** (la misma Delegación que Almoloya de Juárez). **No es su Delegación real:** falta que PROBOSQUE confirme qué Delegación atiende cada uno de los 125 municipios y, con esa lista, corregir el catálogo.
 
+## La persona solicitante descarga su solicitud llena en los formatos oficiales (2026-12-09)
+
+Corrección del profesor: además del acuse, la persona debe poder ver «la solicitud» llena con el mismo formato oficial. El equipo eligió entregar el **Word oficial lleno**, en lugar de un PDF parecido o de convertirlo a PDF con LibreOffice.
+
+- **Formatos:** las mismas plantillas que se descargan en blanco en HU-02 (`docs/formatos/`): **FO-PB-501-A Solicitud Única** y **FO-PB-502 Registro de Información**. Se llenan con los datos del asistente (pasos 1 y 2), el folio y la fecha de recepción si ya existen, y una X en los documentos entregados (hoja 2 del 501-A). Lo que corresponde a PROBOSQUE (firmas, sellos, observaciones, «Fecha del alta en el Programa») queda en blanco.
+- **Ruta:** `GET /api/solicitudes/{id}/formatos/{fo-pb-501a|fo-pb-502}`, solo para la dueña de la solicitud. Lógica en `backend/app/servicios/solicitudes/formatos_llenos.py`: ubica las celdas por su posición en las tablas de la plantilla, así que **si el área cambia el formato hay que revisar ese archivo**.
+- **Dependencia nueva:** `python-docx` en `backend/requirements.txt` (requiere `docker compose up --build`).
+- **Pantallas (no hay mockup, por confirmar):** en «Mis solicitudes» se agregan los enlaces «Solicitud Única (Word)» y «Registro de Información (Word)» a toda solicitud ya enviada. En la página de la solicitud (`/solicitudes/{id}/confirmacion`) se agrega la sección «Mi solicitud llena» con los dos botones de descarga.
+- En Capturando Carbono y en Restauración Hidrológico-Forestal, el formato no tiene dónde anotar «beneficiado por otro programa»: ese dato solo aparece en el renglón de Plantaciones Sustentables.
+

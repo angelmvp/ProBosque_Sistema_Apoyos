@@ -56,6 +56,10 @@ function Contenido() {
                   <a href={`/api/solicitudes/${solicitud.id}/acuse-envio?descargar=true`}>Acuse de envío</a>}
                 {solicitud.acuse_disponible &&
                   <a href={`/api/solicitudes/${solicitud.id}/acuse?descargar=true`}>Acuse de recepción</a>}
+                {solicitud.estado !== "borrador" && <>
+                  <a href={`/api/solicitudes/${solicitud.id}/formatos/fo-pb-501a`}>Solicitud Única (Word)</a>
+                  <a href={`/api/solicitudes/${solicitud.id}/formatos/fo-pb-502`}>Registro de Información (Word)</a>
+                </>}
               </div></td>
             </tr>
           ))}</tbody>
