@@ -11,10 +11,13 @@ from sqlalchemy.orm import Session
 
 from app.nucleo.excepciones import Conflicto, DatosInvalidos, NoEncontrado
 from app.nucleo.tiempo import ZONA, fecha_hoy
+from app.servicios.apoyos.calculo import superficie_apoyable
 from app.servicios.archivos.almacenamiento import guardar_archivo
+from app.servicios.archivos.pdf_documento import Columna, DocumentoPdf
 from app.servicios.autenticacion.modelos import Usuario
 from app.servicios.bitacora.servicio import registrar
 from app.servicios.comite.modelos import ActaComite, AcuerdoComite, IntegranteComite, VotoComite
+from app.servicios.expedientes.modelos import Expediente
 from app.servicios.juridico.modelos import DictamenJuridico
 from app.servicios.priorizacion import servicio as priorizaciones
 from app.servicios.priorizacion.modelos import Priorizacion, PriorizacionItem
@@ -22,11 +25,11 @@ from app.servicios.seguimiento import correo, expediente as exp
 from app.servicios.seguimiento.modelos import DictamenTecnico
 from app.servicios.solicitudes import folios
 from app.servicios.solicitudes.modelos import Solicitud
-from app.servicios.solicitudes.pdf import construir_pdf
 
 DECISIONES = ("aprobada", "lista_espera", "no_aprobada")
 VOTOS = ("a_favor", "en_contra", "abstencion")
 ETIQUETA_DECISION = {"aprobada": "Aprobada", "lista_espera": "Lista de espera", "no_aprobada": "No aprobada"}
+ETIQUETA_VOTO = {"a_favor": "A favor", "en_contra": "En contra", "abstencion": "Abstención"}
 NOTA_INTEGRANTES = ("Los integrantes del comité son registros de demostración ficticios; en la operación "
                     "real votan las personas del Comité de Admisión y Seguimiento.")
 # Decisión equivalente a lo propuesto por la priorización.
@@ -176,8 +179,10 @@ def _acuerdos_efectivos(sesion: Session, priorizacion: Priorizacion, acta: ActaC
         juridico = sesion.scalar(select(DictamenJuridico).where(DictamenJuridico.solicitud_id == item.solicitud_id))
         folio = folios.folio_de(sesion, item.solicitud_id)
         tecnico = sesion.scalar(select(DictamenTecnico).where(DictamenTecnico.solicitud_id == item.solicitud_id))
+        expediente_id = sesion.scalar(select(Expediente.id).where(Expediente.solicitud_id == item.solicitud_id))
         filas.append({
-            "solicitud_id": item.solicitud_id, "posicion": item.posicion, "folio": folio.valor if folio else None,
+            "solicitud_id": item.solicitud_id, "expediente_id": expediente_id, "posicion": item.posicion,
+            "folio": folio.valor if folio else None,
             "nombre": priorizaciones._nombre(solicitud), "puntaje": item.puntaje,
             "monto": priorizaciones.dinero(item.monto),
             "propuesta": {"resultado": item.resultado_propuesto, "motivo": item.motivo,
@@ -281,35 +286,88 @@ def _numero_acuerdo(sesion: Session, priorizacion: Priorizacion) -> str:
 
 def _pdf(sesion: Session, acta: ActaComite, priorizacion: Priorizacion, acuerdos: list[dict],
          nombre_usuario: str) -> bytes:
+    """Acta con el formato de los listados oficiales de PROBOSQUE (como «Solicitudes aprobadas Procarbono 2017»):
+    hoja horizontal, tablas enmarcadas en negro y en mayúsculas, con el total de superficie y monto."""
     publicacion = priorizaciones.convocatoria(sesion, priorizacion.publicacion_id)
+    programa = f"{publicacion.programa.nombre} {publicacion.vigencia_inicio.year}"
     votos = {v.integrante_id: v for v in sesion.scalars(select(VotoComite).where(VotoComite.acta_id == acta.id))}
     cuenta = _conteo_votos(sesion, acta)
-    lineas = [
-        "PROBOSQUE - ACTA DEL COMITÉ",
-        f"Número de acuerdo: {acta.numero_acuerdo}",
-        f"Fecha de la sesión: {acta.fecha_sesion.strftime('%d/%m/%Y')}    "
-        f"Emitida: {acta.emitida_en.astimezone(ZONA).strftime('%d/%m/%Y %H:%M')}",
-        f"Convocatoria: {publicacion.titulo} ({publicacion.programa.nombre})",
-        f"Secretaría Técnica: {nombre_usuario}",
-        "Integrantes (registros de demostración ficticios):",
-    ]
-    for integrante in integrantes_activos(sesion):
+    doc = DocumentoPdf(pie=f"PROBOSQUE · Acta {acta.numero_acuerdo} · Integrantes del comité: registros ficticios "
+                           "de demostración")
+
+    def renglon_solicitud(numero: str, a: dict, monto) -> tuple[list[str], Decimal]:
+        solicitud = sesion.get(Solicitud, a["solicitud_id"])
+        datos = solicitud.datos_501 or {}
+        region = solicitud.region.nombre.removeprefix("Región ").replace(" ", "-", 1)
+        hectareas = superficie_apoyable(sesion, solicitud)
+        return [numero, region, a["folio"], (datos.get("tipo_persona") or "—").replace("_", " "),
+                datos.get("predio_nombre") or "—", solicitud.municipio.nombre, a["nombre"],
+                hectareas_texto(hectareas), str(a["puntaje"]), pesos(monto)], hectareas
+
+    def hectareas_texto(valor: Decimal) -> str:
+        return f"{valor.normalize():f}"
+
+    def pesos(valor) -> str:
+        return f"${Decimal(valor):,.2f}" if valor is not None else "—"
+
+    columnas = [Columna("No.", 0.55, "centro"), Columna("Región", 1.2), Columna("Folio", 1.05, "centro"),
+                Columna("Régimen", 1.05), Columna("Nombre del predio", 2.6), Columna("Municipio", 1.3),
+                Columna("Nombre del propietario o representante", 2.4), Columna("Superficie (ha)", 0.85, "centro"),
+                Columna("Puntaje", 0.7, "centro"), Columna("Monto", 1.1, "derecha")]
+
+    doc.titulo(f"Acta de acuerdos del Comité de Admisión y Seguimiento · {programa}", 11)
+    doc.tabla([Columna("Número de acuerdo", 1.2, "centro"), Columna("Convocatoria", 2.4),
+               Columna("Fecha de la sesión", 1, "centro"), Columna("Emitida", 1.1, "centro"),
+               Columna("Secretaría Técnica", 1.8)],
+              [[acta.numero_acuerdo, publicacion.titulo, acta.fecha_sesion.strftime("%d/%m/%Y"),
+                acta.emitida_en.astimezone(ZONA).strftime("%d/%m/%Y %H:%M"), nombre_usuario]])
+
+    doc.titulo("Asistencia y votación")
+    filas = []
+    for n, integrante in enumerate(integrantes_activos(sesion), start=1):
         v = votos.get(integrante.id)
-        estado = "no asistió" if v is None or not v.presente else f"voto: {v.voto.replace('_', ' ')}"
-        lineas.append(f"  - {integrante.nombre} ({integrante.cargo}): {estado}")
-    lineas += [f"Quórum requerido: {acta.quorum_requerido}    Presentes: {cuenta['presentes']}    "
-               f"A favor: {cuenta['a_favor']}    En contra: {cuenta['en_contra']}    "
-               f"Abstenciones: {cuenta['abstencion']}"]
-    for decision in DECISIONES:
-        filas = [a for a in acuerdos if a["decision"] == decision]
-        lineas.append(f"{ETIQUETA_DECISION[decision].upper()} ({len(filas)}):")
-        for a in filas:
-            extra = f" · lugar {a['orden_lista_espera']} en lista de espera" if decision == "lista_espera" else ""
-            cambio = " · modifica la propuesta" if a["modifica_propuesta"] else ""
-            lineas.append(f"  - {a['folio']} · puntaje {a['puntaje']}{extra}{cambio}")
-    total = sum((Decimal(a["monto_aprobado"]) for a in acuerdos if a["decision"] == "aprobada"), Decimal("0"))
-    lineas.append(f"Monto total aprobado: ${total:,.2f}  (presupuesto ${priorizacion.presupuesto_total:,.2f})")
-    return construir_pdf(lineas)
+        presente = v is not None and v.presente
+        filas.append([str(n), integrante.nombre, integrante.cargo, "Presente" if presente else "No asistió",
+                      ETIQUETA_VOTO.get(v.voto, "—") if presente and v.voto else "—"])
+    doc.tabla([Columna("No.", 0.4, "centro"), Columna("Integrante", 3), Columna("Cargo", 1.6),
+               Columna("Asistencia", 1.2, "centro"), Columna("Voto", 1.2, "centro")], filas, ancho=520)
+    doc.tabla([Columna("Quórum requerido", 1, "centro"), Columna("Presentes", 1, "centro"),
+               Columna("A favor", 1, "centro"), Columna("En contra", 1, "centro"),
+               Columna("Abstenciones", 1, "centro")],
+              [[str(acta.quorum_requerido), str(cuenta["presentes"]), str(cuenta["a_favor"]),
+                str(cuenta["en_contra"]), str(cuenta["abstencion"])]], ancho=520)
+
+    aprobadas = [a for a in acuerdos if a["decision"] == "aprobada"]
+    filas, hectareas, total = [], Decimal("0"), Decimal("0")
+    for n, a in enumerate(aprobadas, start=1):
+        fila, ha = renglon_solicitud(str(n), a, a["monto_aprobado"])
+        filas.append(fila)
+        hectareas += ha
+        total += Decimal(a["monto_aprobado"])
+    doc.titulo(f"Solicitudes aprobadas {programa}")
+    doc.tabla(columnas, filas, total=[""] * 7 + [hectareas_texto(hectareas), "", pesos(total)],
+              vacio="Sin solicitudes aprobadas.")
+
+    espera = sorted((a for a in acuerdos if a["decision"] == "lista_espera"),
+                    key=lambda a: a["orden_lista_espera"] or 0)
+    doc.titulo(f"Lista de espera {programa}")
+    doc.tabla([Columna("Lugar", 0.55, "centro")] + columnas[1:],
+              [renglon_solicitud(str(a["orden_lista_espera"] or "—"), a, a["monto"])[0] for a in espera],
+              vacio="Sin solicitudes en lista de espera.")
+
+    no_procedentes = _no_procedentes(sesion, priorizacion, acuerdos)
+    doc.titulo(f"Solicitudes no aprobadas y no procedentes {programa}")
+    doc.tabla([Columna("No.", 0.55, "centro"), Columna("Folio", 1.05, "centro"),
+               Columna("Nombre del propietario o representante", 2.6), Columna("Motivo", 6)],
+              [[str(n), x["folio"], x["nombre"], x["motivo"]] for n, x in enumerate(no_procedentes, start=1)],
+              vacio="Sin solicitudes no aprobadas.")
+
+    doc.parrafo(f"Presupuesto de la convocatoria {pesos(priorizacion.presupuesto_total)} · monto aprobado "
+                f"{pesos(total)} · presupuesto restante {pesos(priorizacion.presupuesto_total - total)} · cupos "
+                f"{len(aprobadas)} de {priorizacion.cupos_maximos}. El comité resolvió las solicitudes en los "
+                "términos de esta acta y autorizó la publicación de los listados. El acta es definitiva.")
+    doc.firmas([(nombre_usuario, "Secretaría Técnica del Comité"), ("", "Presidencia del Comité")])
+    return doc.construir()
 
 
 def emitir_acta(sesion: Session, publicacion_id: int, usuario: Usuario) -> ActaComite:

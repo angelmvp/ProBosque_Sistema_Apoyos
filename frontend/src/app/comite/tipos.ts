@@ -1,5 +1,5 @@
 /** HU-15: forma de lo que devuelve la API del comité. */
-export type Acuerdo = { solicitud_id: number; posicion: number; folio: string; nombre: string; puntaje: number; monto: string; tecnico_procede: boolean;
+export type Acuerdo = { solicitud_id: number; expediente_id: number | null; posicion: number; folio: string; nombre: string; puntaje: number; monto: string; tecnico_procede: boolean;
   propuesta: { resultado: string; motivo: string; orden_lista_espera: number | null };
   decision: string; motivo: string; modifica_propuesta: boolean; orden_lista_espera: number | null; juridico_procedente: boolean };
 export type Integrante = { id: number; nombre: string; cargo: string; presente: boolean; voto: string | null };

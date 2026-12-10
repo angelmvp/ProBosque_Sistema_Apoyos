@@ -43,3 +43,15 @@ def requiere_permiso(permiso: str):
         servicio.exigir_permiso(sesion, usuario, permiso, recurso=f"permiso:{permiso}")
         return usuario
     return dependencia
+
+
+def requiere_alguno(*permisos: str):
+    """Como `requiere_permiso`, pero basta con tener cualquiera de los permisos dados."""
+    def dependencia(
+        usuario: Usuario = Depends(usuario_actual),
+        sesion: Session = Depends(obtener_sesion),
+    ) -> Usuario:
+        if not set(permisos) & servicio.permisos_de(usuario):
+            servicio.exigir_permiso(sesion, usuario, permisos[0], recurso=f"permiso:{'|'.join(permisos)}")
+        return usuario
+    return dependencia

@@ -465,6 +465,8 @@ th, td { padding: .6rem; border-bottom: 1px solid var(--borde); text-align: left
 @media (max-width: 1000px) { .s2-dictamen-panel { grid-template-columns: 1fr; } .s2-dictamen-panel-izq { padding-right: 0; border-right: 0; } }
 /* HU-11 (pedido del equipo): la pantalla del dictamen usa más ancho para que la comparación se lea con holgura */
 .contenido:has(.s2-dictamen-ancha) { max-width: 1600px; }
+/* HU-15: la tabla del comité lleva Decisión y Consultar; necesita el mismo ancho que el dictamen. */
+.contenido:has(.s2-comite-ancha) { max-width: 1600px; }
 .s2-dictamen-ancha .s2-dictamen-panel { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); }
 .s2-dictamen-ancha .s2-dictamen-comparacion { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
 .sprint2-page .s2-dictamen-tabla th, .sprint2-page .s2-dictamen-tabla td { padding: 10px 12px; font-size: 14px; line-height: 1.4; }

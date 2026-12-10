@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useParams, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { api } from "@/compartido/api";
 import type { RequisitoSolicitud } from "@/compartido/tipos";
 import { ProtegidaPorSesion } from "@/compartido/ProtegidaPorSesion";
@@ -59,6 +59,10 @@ function esImagen(nombre: string | null | undefined) {
 
 function Contenido() {
   const { id } = useParams<{ id: string }>();
+  // `?lectura=1&volver=/comite/1`: consulta del comité en solo lectura (sin ✓/✗ ni recepción).
+  const parametros = useSearchParams();
+  const soloLectura = parametros.has("lectura");
+  const volver = parametros.get("volver")?.startsWith("/") ? parametros.get("volver")! : null;
   const [solicitud, setSolicitud] = useState<RecepcionDetalle | null>(null);
   const [observacion, setObservacion] = useState("");
   const [motivos, setMotivos] = useState<Record<string, string>>({});
@@ -118,9 +122,11 @@ function Contenido() {
 
   return (
     <div className="sprint2-page recepcion-detalle-page">
-      <Link href="/recepcion">← Solicitudes por recibir</Link>
-      <p className="eyebrow">HU-07 · MK-07-2 · Delegación Regional Forestal</p>
-      <h1>Revisión de la solicitud {solicitud.prefolio ?? solicitud.id}</h1>
+      {soloLectura
+        ? <Link href={volver ?? "/comite"}>← Aprobación de solicitudes</Link>
+        : <Link href="/recepcion">← Solicitudes por recibir</Link>}
+      <p className="eyebrow">{soloLectura ? "HU-15 · Consulta de la solicitud (solo lectura)" : "HU-07 · MK-07-2 · Delegación Regional Forestal"}</p>
+      <h1>{soloLectura ? `Solicitud ${solicitud.folio ?? solicitud.prefolio ?? solicitud.id}` : `Revisión de la solicitud ${solicitud.prefolio ?? solicitud.id}`}</h1>
       <p className="nota">
         {solicitud.programa} · {solicitud.municipio} · {solicitud.estado.replace("_", " ")}
         {solicitud.folio && <> · Folio <strong>{solicitud.folio}</strong></>}
@@ -162,7 +168,7 @@ function Contenido() {
                     {resultado === "no_cumple" && <span className="s2-etiqueta s2-error">✗ No cumple</span>}
                     {resultado === "no_cumple" && documento.observacion && <p className="s2-motivo">{documento.observacion}</p>}
                   </div>
-                  {!recibida && documento.archivo_id && (
+                  {!recibida && !soloLectura && documento.archivo_id && (
                     <div className="s2-incidencia">
                       <div className="acciones">
                         {/* Mientras se captura el ✗, solo «No cumple» queda marcado. */}
@@ -205,7 +211,7 @@ function Contenido() {
               : <p className="s2-nota">Elige un documento para verlo aquí.</p>}
           </Seccion>
 
-          <Seccion titulo="Recepción">
+          {!soloLectura && <Seccion titulo="Recepción">
             {!recibida && <>
             <label className="s2-campo"><span>Observaciones generales (opcional)</span>
               <textarea value={observacion} onChange={(e) => setObservacion(e.target.value)} /></label>
@@ -228,7 +234,7 @@ function Contenido() {
             {(recibida || (avisoRecepcion && !avisoRecepcion.error)) && <div className="acciones">
               <Link className="s2-boton secundario" href="/recepcion">Regresar a solicitudes</Link>
             </div>}
-          </Seccion>
+          </Seccion>}
 
           {recibida && solicitud.acuse_disponible && <Seccion titulo={`Acuse de recepción · folio ${solicitud.folio}`}>
             <VisorPdf ruta={`/api/recepcion/solicitudes/${id}/acuse/archivo`} titulo="Acuse de recepción"
@@ -258,5 +264,5 @@ function ListaDatos({ datos }: { datos: Record<string, unknown> }) {
 }
 
 export default function RevisionRecepcionPage() {
-  return <ProtegidaPorSesion><Contenido /></ProtegidaPorSesion>;
+  return <ProtegidaPorSesion><Suspense fallback={<p>Cargando…</p>}><Contenido /></Suspense></ProtegidaPorSesion>;
 }

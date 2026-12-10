@@ -8,6 +8,7 @@ import { ProtegidaPorSesion } from "@/compartido/ProtegidaPorSesion";
 import { Acuerdo, DECISION, Detalle, Integrante, PROPUESTA } from "../tipos";
 
 /** HU-15 como el mockup HU15: tabla con Aprobar / Rechazar por solicitud y un solo cuadro de motivo.
+ *  A la derecha, «Ver solicitud» y «Ver expediente» en solo lectura (pedido del equipo, 2026-12-10).
  *  La lista de espera (D9), la fecha de la sesión y los votos (D8) se conservan porque el acta los exige. */
 function Contenido() {
   const { id } = useParams<{ id: string }>();
@@ -47,7 +48,7 @@ function Contenido() {
     <button type="button" className={`s2-boton ${clase}${a.decision === valor ? " activo" : ""}`} aria-pressed={a.decision === valor}
       onClick={() => cambiar(i, { decision: valor })}>{texto}</button>;
 
-  return <div className="sprint2-page">
+  return <div className="sprint2-page s2-comite-ancha">
     <Link href="/comite">← Comité</Link>
     <p className="eyebrow">HU-15 · Rol: Dirección General (Secretaría Técnica del comité) · {d.convocatoria.programa} · {d.convocatoria.titulo}</p>
     <h1>Aprobación de solicitudes</h1>
@@ -56,7 +57,7 @@ function Contenido() {
 
     <section className="tarjeta">
       <div className="s2-tabla-contenedor"><table className="s2-tabla">
-        <thead><tr><th>Folio / solicitante</th><th>Técnico</th><th>Jurídico</th><th>Puntaje</th><th>Decisión</th></tr></thead>
+        <thead><tr><th>Folio / solicitante</th><th>Técnico</th><th>Jurídico</th><th>Puntaje</th><th>Decisión</th><th>Consultar</th></tr></thead>
         <tbody>{acuerdos.map((a, i) => <tr key={a.solicitud_id} className={i === elegida ? "s2-fila-elegida" : ""} onClick={() => setElegida(i)}>
           <td>{a.folio} · {a.nombre}</td>
           <td>{a.tecnico_procede ? <span className="s2-etiqueta s2-exito">Procede</span> : <span className="s2-etiqueta s2-aviso">Pendiente</span>}</td>
@@ -70,6 +71,10 @@ function Contenido() {
                 {boton(i, a, "no_aprobada", "Rechazar", "rechazar")}
               </div>}
             <span className="nota">Propuesta: {PROPUESTA[a.propuesta.resultado]}{a.propuesta.orden_lista_espera ? ` #${a.propuesta.orden_lista_espera}` : ""}</span></td>
+          <td><div className="acciones s2-decision">
+            <Link className="s2-boton secundario" href={`/recepcion/${a.solicitud_id}?lectura=1&volver=/comite/${id}`}>Ver solicitud</Link>
+            {a.expediente_id && <Link className="s2-boton secundario" href={`/expedientes/${a.expediente_id}?volver=/comite/${id}`}>Ver expediente</Link>}
+          </div></td>
         </tr>)}</tbody></table></div>
     </section>
 

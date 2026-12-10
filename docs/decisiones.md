@@ -351,3 +351,33 @@ Lo que se propone:
 Preguntas para el profesor: ¿se permite alterar el orden que da el puntaje?, ¿se exige un motivo por escrito?, ¿se pueden rebasar los cupos? Y, si es así, ¿se relaja HU-15-CA-4?
 
 La propuesta de CC ya se envió al comité sin ajustes (paso 7), así que lo que se decida aplica a las siguientes convocatorias o a una nueva vuelta de la prueba.
+
+## Correcciones del equipo a HU-18, HU-20 y HU-21 (fase de cumplimiento de CC, 2026-12-10)
+
+Al recorrer a mano la fase de cumplimiento del diagrama de CC, el equipo pidió:
+- **HU-18 (`/contratos/{id}`, registro del convenio firmado):** se quitó el recuadro «Fecha de firma». Era de solo lectura y salía vacío mientras la firma no se validaba.
+- **HU-20 (informe de actividades):** ya no está dentro de «Mi contrato» (`/solicitudes/{id}/contrato`). Ahora aparece al final de «Mi resultado» (`/mi-resultado`) como «Subir informe de actividades», con los mismos campos del mockup HU20. Solo aparece en CC, con el contrato firmado. El mockup no dice dónde va la pantalla, así que esto no lo contradice.
+- **HU-21 (`/verificaciones/{id}`):** se agregó la tarjeta «Informe del beneficiario» del mockup HU21, que faltaba. Trae el periodo, la fecha de entrega, el número de evidencias, el visor del PDF del informe y las evidencias (miniaturas si son imágenes). Para eso hay dos rutas nuevas, protegidas con `cumplimiento.verificar` y la región: `GET /api/cumplimiento/solicitudes/{id}/informe` y `GET /api/cumplimiento/solicitudes/{id}/informe/archivos/{archivo_id}`. Esta última solo sirve el PDF del informe y sus evidencias.
+
+## Corrección del equipo a HU-15: el comité consulta la solicitud y el expediente (2026-12-10)
+
+En la prueba manual del paso 8 de CC, el equipo pidió que el comité revise cada solicitud antes de aprobarla, como la Delegación en HU-07, y no solo vea la lista. **Decisión tomada:**
+- En `/comite/{id}` (mockup HU15), la tabla tiene una columna **«Consultar»** a la derecha con dos botones por renglón: **«Ver solicitud»** y **«Ver expediente»**. El mockup no trae esta columna; la pidió el equipo.
+- **«Ver solicitud»** abre la pantalla de HU-07 (`/recepcion/{id}?lectura=1&volver=/comite/{id}`) en **solo lectura**. Muestra los datos de la persona, el FO-PB-501 y el FO-PB-502, la descarga de los formatos llenos en Word, los documentos con su ✓/✗ de la recepción y el visor. No muestra los botones ✓/✗ ni la sección «Recepción». La flecha regresa a la aprobación.
+- **«Ver expediente»** abre `/expedientes/{id}?volver=/comite/{id}`. Ahí están los documentos presentados y generados (diagnóstico, dictámenes, acuses), en solo lectura.
+- **Backend:** las consultas de la recepción (`GET /api/recepcion/solicitudes/{id}`, el archivo de cada documento, los formatos llenos y el acuse de envío) aceptan `solicitudes.recibir` **o** `comite.aprobar`, con la nueva dependencia `requiere_alguno`. Las acciones de la recepción (✓/✗, recibir, acuse) siguen exigiendo `solicitudes.recibir`. El detalle del comité trae `expediente_id` en cada acuerdo. El expediente ya lo veía `direccion.general` con `expedientes.ver_todos`.
+- La pantalla `/comite/{id}` se ensanchó a 1600 px, igual que el dictamen técnico, porque con la columna «Consultar» los botones se amontonaban.
+
+## Corrección del equipo al PDF del acta del comité (HU-15, 2026-12-10)
+
+El acta salía como texto plano. El equipo pidió que siga el formato de los listados oficiales de PROBOSQUE y dio de referencia «Solicitudes aprobadas Procarbono 2017» (`01_listaSolicitudesFactiblesProcarbono2017.pdf`). **Decisión tomada:**
+- Nuevo generador `app/servicios/archivos/pdf_documento.py` (`DocumentoPdf`, sin dependencias). Hoja carta horizontal, títulos centrados en negritas y tablas con todas las celdas enmarcadas en negro. Encabezados y datos van en mayúsculas. En el renglón de total solo se enmarcan las sumas, el número de página va abajo a la derecha y hay varias páginas con la cabecera repetida. Sirve también para los listados de HU-16.
+- El acta lleva:
+  - la tabla de la sesión (acuerdo, convocatoria, fechas y Secretaría Técnica);
+  - la tabla de asistencia y votación, con el quórum y los conteos;
+  - «Solicitudes aprobadas <programa> <año>», con las columnas del listado oficial que tiene el sistema: No., Región, Folio, Régimen, Nombre del predio, Municipio, Nombre del propietario o representante y Superficie (ha). Se agregan Puntaje y Monto, y al final el total de superficie y de monto;
+  - la lista de espera, con las mismas columnas y el lugar;
+  - «Solicitudes no aprobadas y no procedentes», con su motivo;
+  - el resumen del presupuesto y las líneas de firma.
+- La referencia trae «Folio 2016» porque ese programa tenía refrendos. El sistema maneja un solo folio, así que esa columna no se incluye.
+- El acta de CC (`ACUERDO-CC-2026-001`) ya estaba emitida con el formato anterior. Su PDF se regeneró con los mismos datos en la base de desarrollo (archivo id 88, con su tamaño y su `sha256` actualizados).

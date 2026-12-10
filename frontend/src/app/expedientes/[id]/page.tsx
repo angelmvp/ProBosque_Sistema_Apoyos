@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useParams, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { api, ErrorApi } from "@/compartido/api";
 import { fechaCorta, ETIQUETA_ESTADO } from "@/compartido/formato";
 import { ProtegidaPorSesion } from "@/compartido/ProtegidaPorSesion";
@@ -16,6 +16,9 @@ interface Detalle {
 
 function Contenido() {
   const { id } = useParams<{ id: string }>();
+  // `?volver=/comite/1`: se abrió desde la aprobación del comité (HU-15).
+  const volver = useSearchParams().get("volver");
+  const desdeComite = volver?.startsWith("/") ?? false;
   const [d, setD] = useState<Detalle | null>(null);
   const [error, setError] = useState("");
   const [visto, setVisto] = useState<Documento | null>(null);
@@ -30,7 +33,7 @@ function Contenido() {
   const imagen = visto && /\.(png|jpe?g)$/i.test(visto.nombre_original);
   return (
     <>
-      <p><Link href="/expedientes">← Expedientes</Link></p>
+      <p>{desdeComite ? <Link href={volver!}>← Aprobación de solicitudes</Link> : <Link href="/expedientes">← Expedientes</Link>}</p>
       <h1>Expediente {d.folio}</h1>
       <p className="nota">Solo lectura · {d.programa} · {d.delegacion} · estado: {d.estado}</p>
       <div className="dos-columnas">
@@ -71,7 +74,7 @@ function Contenido() {
 export default function DetalleExpediente() {
   return (
     <ProtegidaPorSesion permisos={["expedientes.ver_todos", "expedientes.ver_delegacion"]}>
-      <Contenido />
+      <Suspense fallback={<p>Cargando…</p>}><Contenido /></Suspense>
     </ProtegidaPorSesion>
   );
 }
