@@ -25,8 +25,8 @@ La numeración de sprints es la de las carpetas de `docs/` (ver [estado-del-repo
 | `solicitante` | Persona solicitante (Sofía) | Convocatorias (`/`), Mis solicitudes |
 | `solicitante2` a `solicitante6` | Personas solicitantes de demostración (Sara, Sergio, Silvia, Saúl, Sonia) | Igual que `solicitante`; sirven para tener varias solicitudes por convocatoria |
 | `delegacion.toluca` | Delegación Regional Forestal, Región I Toluca | Expedientes, Recepción, Plazos, Visitas, Polígonos |
-| `coordinador.tecnico` | Coordinador técnico | Visitas (programar), Expedientes |
-| `tecnico.campo` | Técnico de campo | Visitas, Polígonos, Expedientes |
+| `coordinador.tecnico` | Coordinador técnico | Visitas (cola, consulta), Expedientes |
+| `tecnico.campo` y `tecnico.campo2` | Técnico de campo | Visitas (las suyas), Polígonos, Expedientes |
 | `tecnico.dictaminador` | Técnico dictaminador | Dictámenes, Visitas, Polígonos, Expedientes |
 | `unidad.juridica` | Unidad Jurídica | Dictamen jurídico, Priorización (consulta) |
 | `direccion.general` | Dirección General (también Secretaría Técnica del comité) | Publicaciones, Expedientes, Dictamen jurídico (consulta), Priorización, Comité, Resultados |
@@ -162,10 +162,12 @@ La documentación interactiva (`/docs`) permite probar cada ruta. Para dejar dat
 - **Vencimiento (CA-2):** fuerza la fecha con `UPDATE requerimientos SET fecha_limite = current_date - 1 WHERE estado = 'abierto';` y abre `/plazos`: la solicitud queda `desechada`.
 - Días inhábiles: `direccion.general` los administra (`PUT /api/seguimiento/dias-inhabiles`, desde `/docs`).
 
-**HU-09 · Visita técnica y diagnóstico** · `coordinador.tecnico` (programa), `tecnico.campo` (diagnostica) · `/visitas`, `/visitas/{id}`
-- Requiere una solicitud **con folio** (HU-07). `coordinador.tecnico`: programa visita con un técnico y fecha de hoy en adelante.
-- `tecnico.campo`: abre la visita, captura cobertura y accesibilidad, sube una imagen como evidencia y **Cerrar visita** → PDF del diagnóstico en el expediente (`diagnosticado`).
-- Caso «no se realizó»: registra la causa en una visita nueva; el expediente queda `en_espera` y la solicitud reaparece para reprogramar. Datos: una imagen JPG/PNG.
+**HU-09 · Visita técnica y diagnóstico** · `coordinador.tecnico` (consulta la cola), `tecnico.campo` y `tecnico.campo2` (diagnostican) · `/visitas`, `/visitas/{id}`
+- No se programa a mano (corrección del profesor, `docs/decisiones.md`): al generar el folio (HU-07), la solicitud entra sola a la cola en orden de folio y se asigna al técnico menos cargado. Los técnicos se turnan.
+- `coordinador.tecnico`: en `/visitas` ve todas las solicitudes con folio, su lugar en la cola y el técnico asignado. Filtra por estado y por técnico.
+- Técnico asignado (`tecnico.campo` o `tecnico.campo2`, según la columna «Técnico asignado»): abre la visita, captura cobertura y accesibilidad, sube una imagen como evidencia y **Cerrar visita** → PDF del diagnóstico en el expediente (`diagnosticado`). El otro técnico no la ve.
+- **Reasignar** (supuesto del equipo): con `coordinador.tecnico`, en una fila «En cola» pulsa **Reasignar**; pasa al otro técnico y conserva su lugar. Con un solo técnico activo, sigue en cola igual.
+- Caso «no se realizó»: registra la causa; la solicitud regresa sola a la cola con una visita nueva (expediente `en_visita`). Datos: una imagen JPG/PNG.
 
 **HU-10 · Polígono** · `tecnico.campo` · `/poligonos`, `/poligonos/{solicitud}`
 - Captura los vértices de la sección 2 (5 ha). Debe guardarse con su superficie y marcar «coincide con la declarada» (el autollenado declara 5 ha); el expediente pasa a `poligono_registrado`.
@@ -272,7 +274,7 @@ Datos: el escenario de demostración (`docker compose exec backend python -m app
 **A. De la solicitud a los resultados (una persona)** — tarda unos 15 minutos. Con el atajo de la sección 2.1 ya está hecho para 18 solicitudes.
 1. `solicitante`: crea la solicitud en Capturando Carbono, Toluca, autollenado en los pasos 1 a 4, envía (HU-04 a 06).
 2. `delegacion.toluca`: todo ✓, genera folio y acuse (HU-07).
-3. `coordinador.tecnico`: programa la visita. `tecnico.campo`: diagnóstico, evidencia, cierra; captura el polígono de 5 ha (HU-09, 10).
+3. La visita se asigna sola al generar el folio. El técnico asignado (`tecnico.campo` o `tecnico.campo2`, se ve en `/visitas`): diagnóstico, evidencia, cierra; captura el polígono de 5 ha (HU-09, 10).
 4. `tecnico.dictaminador`: dictamen técnico «Procede» con las casillas de viabilidad (HU-11).
 5. `unidad.juridica`: dictamen jurídico «Procedente» (HU-12).
 6. `direccion.restauracion`: calcula, genera la propuesta y la envía (HU-13, 14).

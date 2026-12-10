@@ -61,8 +61,9 @@ Contraseña de todos (solo desarrollo): `Probosque2026!`
 | Delegación Regional Forestal (Toluca) | `delegacion.toluca@probosque.test` | Daniel Delegación Toluca; expedientes de su región |
 | Dirección General de PROBOSQUE | `direccion.general@probosque.test` | Gabriela Dirección General; publicar convocatorias, priorizar, operar el comité y publicar resultados |
 | Dirección de Restauración y Fomento Forestal | `direccion.restauracion@probosque.test` | Raúl Restauración Forestal; dictámenes, priorización y publicar resultados |
-| Coordinador técnico | `coordinador.tecnico@probosque.test` | Carmen Coordinación Técnica; programa visitas de campo (HU-09) |
+| Coordinador técnico | `coordinador.tecnico@probosque.test` | Carmen Coordinación Técnica; supervisa la cola de visitas de campo, que se asignan solas (HU-09) |
 | Técnico de campo | `tecnico.campo@probosque.test` | Tomás Técnico Campo; diagnóstico de visitas y polígonos (HU-09, HU-10) |
+| Técnico de campo (2) | `tecnico.campo2@probosque.test` | Teresa Técnica Campo; igual que el anterior: las visitas se reparten entre los dos |
 | Técnico dictaminador | `tecnico.dictaminador@probosque.test` | Diana Técnica Dictaminadora; dictamen técnico (HU-11) |
 | Unidad Jurídica | `unidad.juridica@probosque.test` | Julia Unidad Jurídica; dictamen jurídico (HU-12) y revisión de contratos (HU-17) |
 | Finanzas | `finanzas@probosque.test` | Fernando Finanzas Administración; cálculo de apoyos (HU-22) y registro de pagos (HU-24) |

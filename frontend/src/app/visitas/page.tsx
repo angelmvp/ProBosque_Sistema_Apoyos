@@ -1,60 +1,71 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "@/compartido/api";
 import { ProtegidaPorSesion } from "@/compartido/ProtegidaPorSesion";
+import { useSesion } from "@/modulos/acceso/ContextoSesion";
 
+// HU-09 · Corrección del profesor: la visita ya no se programa a mano. Con el folio, la solicitud
+// entra sola a una cola FIFO (orden de folio) y se asigna a la persona técnica menos cargada.
+type Estado = "programada" | "realizada" | "no_realizada";
 type Visita = { id: number; folio: string | null; municipio: string; predio: string; fecha_programada: string;
-  tecnico: string; estado: "programada" | "realizada" | "no_realizada" };
-type Programables = { solicitudes: { solicitud_id: number; folio: string; municipio: string; predio: string }[];
-  tecnicos: { id: number; nombre: string }[] };
-const CLASES = { programada: "s2-aviso", realizada: "s2-exito", no_realizada: "s2-error" };
+  tecnico_id: number; tecnico: string; estado: Estado; lugar_en_cola: number | null };
+type Tecnico = { id: number; nombre: string };
+const CLASES: Record<Estado, string> = { programada: "s2-aviso", realizada: "s2-exito", no_realizada: "s2-error" };
+const ETIQUETAS: Record<Estado, string> = { programada: "En cola", realizada: "Realizada", no_realizada: "No realizada" };
 
 function Contenido() {
+  const { tiene } = useSesion();
   const [visitas, setVisitas] = useState<Visita[]>([]);
-  const [prog, setProg] = useState<Programables | null>(null);
-  const [form, setForm] = useState({ solicitud_id: "", tecnico_id: "", fecha: "" });
+  const [tecnicos, setTecnicos] = useState<Tecnico[]>([]);
+  const [filtro, setFiltro] = useState({ estado: "", tecnico_id: "" });
   const [mensaje, setMensaje] = useState("");
-  const cargar = () => {
-    api.obtener<Visita[]>("/api/visitas").then(setVisitas).catch((e) => setMensaje(e.message));
-    api.obtener<Programables>("/api/visitas/programables").then(setProg).catch(() => setProg(null));
-  };
-  useEffect(() => { cargar(); }, []);
-  async function programar(evento: FormEvent) {
-    evento.preventDefault();
+  const cargar = () => api.obtener<Visita[]>("/api/visitas").then(setVisitas).catch((e) => setMensaje(e.message));
+  useEffect(() => {
+    cargar();
+    api.obtener<Tecnico[]>("/api/visitas/tecnicos").then(setTecnicos).catch(() => setTecnicos([]));
+  }, []);
+  // Supuesto del equipo (para destrabar): si el técnico falta, la visita pasa a otro técnico disponible.
+  async function reasignar(v: Visita) {
     try {
-      await api.enviarJson("/api/visitas", { solicitud_id: Number(form.solicitud_id), tecnico_id: Number(form.tecnico_id), fecha: form.fecha });
-      setMensaje("Visita programada y persona solicitante notificada."); setForm({ solicitud_id: "", tecnico_id: "", fecha: "" }); cargar();
+      const r = await api.accion<{ reasignada: boolean; visita: Visita }>(`/api/visitas/${v.id}/reasignar`);
+      setMensaje(r.reasignada ? `Visita ${v.folio} reasignada a ${r.visita.tecnico}.`
+        : `No hay otro técnico disponible: la visita ${v.folio} sigue en cola con ${v.tecnico}.`);
+      cargar();
     } catch (e) { setMensaje((e as Error).message); }
   }
+  const filas = visitas.filter((v) => (!filtro.estado || v.estado === filtro.estado)
+    && (!filtro.tecnico_id || v.tecnico_id === Number(filtro.tecnico_id)));
   return <div className="sprint2-page">
     <p className="eyebrow">HU-09 · Visitas técnicas</p>
-    <h1>Programación de visitas de campo</h1>
+    <h1>Cola de visitas de campo</h1>
+    <p className="nota">Las solicitudes entran a la cola al generarse su folio y se atienden en ese orden. El técnico se asigna automáticamente.</p>
     {mensaje && <p className="s2-mensaje" role="status">{mensaje}</p>}
-    {prog && <form className="s2-filtros-recepcion" onSubmit={programar}>
-      <label className="s2-campo"><span>Folio / predio</span>
-        <select required value={form.solicitud_id} onChange={(e) => setForm({ ...form, solicitud_id: e.target.value })}>
-          <option value="">Selecciona</option>
-          {prog.solicitudes.map((s) => <option key={s.solicitud_id} value={s.solicitud_id}>{s.folio} · {s.municipio}{s.predio ? ` · ${s.predio}` : ""}</option>)}
+    <div className="s2-filtros-recepcion">
+      <label className="s2-campo"><span>Estado</span>
+        <select value={filtro.estado} onChange={(e) => setFiltro({ ...filtro, estado: e.target.value })}>
+          <option value="">Todos</option>
+          {(Object.keys(ETIQUETAS) as Estado[]).map((clave) => <option key={clave} value={clave}>{ETIQUETAS[clave]}</option>)}
         </select></label>
       <label className="s2-campo"><span>Técnico asignado</span>
-        <select required value={form.tecnico_id} onChange={(e) => setForm({ ...form, tecnico_id: e.target.value })}>
-          <option value="">Selecciona</option>
-          {prog.tecnicos.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
+        <select value={filtro.tecnico_id} onChange={(e) => setFiltro({ ...filtro, tecnico_id: e.target.value })}>
+          <option value="">Todos</option>
+          {tecnicos.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
         </select></label>
-      <label className="s2-campo"><span>Fecha de visita</span>
-        <input required type="date" value={form.fecha} onChange={(e) => setForm({ ...form, fecha: e.target.value })} /></label>
-      <button className="s2-boton primario" type="submit">Programar y notificar</button>
-    </form>}
-    {!visitas.length ? <p className="s2-vacio">No hay visitas registradas.</p> :
+    </div>
+    {!filas.length ? <p className="s2-vacio">{visitas.length ? "Ninguna visita coincide con los filtros." : "No hay solicitudes con folio en la cola."}</p> :
       <div className="s2-tabla-contenedor"><table className="s2-tabla">
-        <thead><tr><th>Fecha</th><th>Folio / predio</th><th>Técnico</th><th>Estado</th><th></th></tr></thead>
-        <tbody>{visitas.map((v) => <tr key={v.id}>
+        <thead><tr><th>Lugar</th><th>Folio / predio</th><th>Ingreso a la cola</th><th>Técnico asignado</th><th>Estado</th><th></th></tr></thead>
+        <tbody>{filas.map((v) => <tr key={v.id}>
+          <td>{v.lugar_en_cola ?? "—"}</td>
+          <td>{v.folio} · {v.municipio}{v.predio ? ` · ${v.predio}` : ""}</td>
           <td>{new Date(v.fecha_programada + "T12:00:00").toLocaleDateString("es-MX")}</td>
-          <td>{v.folio} · {v.municipio}</td><td>{v.tecnico}</td>
-          <td><span className={`s2-etiqueta ${CLASES[v.estado]}`}>{v.estado.replace("_", " ")}</span></td>
-          <td><Link className="s2-enlace" href={`/visitas/${v.id}`}>Abrir</Link></td>
+          <td>{v.tecnico}</td>
+          <td><span className={`s2-etiqueta ${CLASES[v.estado]}`}>{ETIQUETAS[v.estado]}</span></td>
+          <td><Link className="s2-enlace" href={`/visitas/${v.id}`}>Abrir</Link>
+            {tiene("visitas.programar") && v.estado === "programada" &&
+              <> · <button type="button" className="s2-enlace" onClick={() => void reasignar(v)}>Reasignar</button></>}</td>
         </tr>)}</tbody></table></div>}
   </div>;
 }

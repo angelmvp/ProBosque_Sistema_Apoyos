@@ -51,6 +51,7 @@ USUARIOS = [
     ("direccion.restauracion@probosque.test", "Raúl", "Restauración", "Forestal", "direccion_restauracion", None),
     ("coordinador.tecnico@probosque.test", "Carmen", "Coordinación", "Técnica", "coordinador_tecnico", None),
     ("tecnico.campo@probosque.test", "Tomás", "Técnico", "Campo", "tecnico_campo", None),
+    ("tecnico.campo2@probosque.test", "Teresa", "Técnica", "Campo", "tecnico_campo", None),
     ("tecnico.dictaminador@probosque.test", "Diana", "Técnica", "Dictaminadora", "tecnico_dictaminador", None),
     ("unidad.juridica@probosque.test", "Julia", "Unidad", "Jurídica", "unidad_juridica", None),
     ("finanzas@probosque.test", "Fernando", "Finanzas", "Administración", "finanzas", None),

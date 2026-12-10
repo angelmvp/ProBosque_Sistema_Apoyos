@@ -8,6 +8,7 @@ Dónde va la prueba manual del ciclo de vida de cada programa, para que cualquie
 - Contraseña de todos los usuarios de prueba: `Probosque2026!`. La base se recorre desde cero (no se carga `flujo_demo`).
 - Revisa el estado en la base después de cada paso: `docker compose exec -T db psql -U probosque -d probosque`.
 - Al aplicar correcciones, no se corren pruebas automáticas: el equipo las revisa a mano.
+- **Después de cada corrección, vuelve a montar los contenedores con `docker compose up --build -d`** (Claude lo hace al terminar el cambio) antes de probar en el navegador; si no, el frontend sigue con la versión anterior.
 
 ## Capturando Carbono (CC): en curso
 
@@ -22,7 +23,9 @@ Convocatoria id 1 publicada: $1,000,000, 3 cupos, $8,000/ha, vigente hasta 2027-
 | — | corrección del profesor: solicitud llena | `solicitante` | en «Mis solicitudes» y en «Ver», descargar FO-PB-501-A y FO-PB-502 en Word con sus datos | 🔧 aplicada el 2026-12-09, **falta revisarla a mano** |
 | — | correcciones de HU-07 | `delegacion.toluca`, `solicitante` | acuse de recepción desactivado (profesor), botones ✓/✗, formatos llenos, flechas del visor, aviso abajo y «Regresar a solicitudes» en `/recepcion/{id}` | ✅ hecho (revisadas a mano por el equipo el 2026-12-09) |
 | 3 | HU-07 | `delegacion.toluca` | `/recepcion`, todo ✓, «Generar folio» → `CC2026-01`, `recibida` (sin acuse de recepción) | ✅ hecho (2026-12-09): id 1 → folio `CC2026-01`, `recibida`, monto $40,000 (5 ha × $8,000), expediente id 4 con 4 documentos presentados y el acuse de envío; sin acuse de recepción |
-| 4 | HU-09 y 10 | `coordinador.tecnico`, `tecnico.campo` | visita, diagnóstico, evidencia, polígono de 5 ha | ▶ siguiente |
+| — | corrección del profesor a HU-09 | `coordinador.tecnico` | sin programación manual: cola FIFO por folio, técnico asignado automáticamente, filtros por estado y técnico | ✅ hecho (revisada a mano por el equipo el 2026-12-09) |
+| — | supuesto del equipo en HU-09 | `coordinador.tecnico` | botón «Reasignar» por visita en cola: pasa al otro técnico disponible; si no hay, sigue en cola | ✅ hecho (revisado a mano por el equipo el 2026-12-09) |
+| 4 | HU-09 y 10 | `coordinador.tecnico`, técnico asignado (`tecnico.campo` o `tecnico.campo2`) | `/visitas` muestra la cola; diagnóstico, evidencia, cierre (`diagnosticado`) y polígono de 5 ha (`poligono_registrado`) | ▶ siguiente: la cola ya está armada (`CC2026-01` y `CC2026-03` → `tecnico.campo`, `CC2026-02` → `tecnico.campo2`, las 3 «En cola», expedientes `en_visita`); falta el diagnóstico, el cierre y el polígono |
 | 5 | HU-11 | `tecnico.dictaminador` | Procede → `dictaminada` | pendiente |
 | 6 | HU-12 | `unidad.juridica` | Procedente → `factible` | pendiente |
 | 7 | HU-13 y 14 | `direccion.restauracion` | `/priorizacion`: calcular, propuesta, enviar | pendiente |
@@ -36,7 +39,7 @@ Convocatoria id 1 publicada: $1,000,000, 3 cupos, $8,000/ha, vigente hasta 2027-
 | 15 | HU-23 y 24 | `direccion.restauracion`, `finanzas` | solicita y paga → `pagada` | pendiente |
 | 16 | HU-26 y 28 | `direccion.restauracion`, `solicitante` | `/cierre` → `concluida`; `/mi-resultado` | pendiente |
 
-**Solicitudes en la base (CC):** las tres en `recibida`, todas en la Región I Toluca. id 1 `PRE-CC2026-01` → `CC2026-01` (`solicitante`) es la del recorrido principal. id 4 `PRE-CC2026-04` → `CC2026-02` (`solicitante2`, Cuautitlán) e id 3 `PRE-CC2026-03` → `CC2026-03` (`solicitante`) sirven para la priorización (HU-13 y 14) y el recorrido B (lista de espera). El folio sigue el orden de recepción, no el del prefolio.
+**Solicitudes en la base (CC):** las tres en `recibida` (expedientes `en_visita`, en la cola de visitas), todas en la Región I Toluca. id 1 `PRE-CC2026-01` → `CC2026-01` (`solicitante`) es la del recorrido principal. id 4 `PRE-CC2026-04` → `CC2026-02` (`solicitante2`, Cuautitlán) e id 3 `PRE-CC2026-03` → `CC2026-03` (`solicitante`) sirven para la priorización (HU-13 y 14) y el recorrido B (lista de espera). El folio sigue el orden de recepción, no el del prefolio.
 
 Después: segunda vuelta con más de 5 ha (70 % al firmar y 30 % al verificar) y los caminos alternos (HU-08, 25 y 35).
 
@@ -48,6 +51,8 @@ Después: segunda vuelta con más de 5 ha (70 % al firmar y 30 % al verificar) y
 - Solicitudes extra que dejó la revisión de correcciones (Almoloya de Juárez, 5 ha, propietario): id 3 `PRE-CC2026-03` de `solicitante` en `enviada` (la id 2 ya no existe). Id 4 `PRE-CC2026-04` de `solicitante2`, Cuautitlán, en `enviada`. El flujo principal sigue con la id 1; las otras sirven para juntar las 4 solicitudes de la priorización (HU-13 y 14).
 - **Pendiente, no corregir aún:** en la consulta de convocatorias (HU-02), los archivos de ejemplo `Convocatoriaejemplo.pdf`, `reglas-de-operacion.docx` y `formato-anexo.xlsx` están dañados o no abren. Los crea la semilla de demostración (`backend/app/semillas/demo.py` con `pdf_demo.py`). Los formatos FO-PB-501-A y FO-PB-502 sí abren.
 - Paso 3: correcciones del profesor a la recepción (HU-07): acuse de recepción desactivado con `ACUSE_RECEPCION_ACTIVO=false` (reversible), botón «✓ Cumple» que seguía en verde al pulsar «✗ No cumple», formatos llenos para la Delegación, flechas en el visor, aviso abajo y «Regresar a solicitudes». Ver `docs/decisiones.md` («Correcciones del profesor a la recepción, HU-07»). El filtro por estado de `/recepcion` ya existía: no se cambió.
+- Paso 4: el profesor pidió que las visitas no se programen a mano: una cola FIFO por folio con el técnico asignado automáticamente, y en la tabla todas las solicitudes con folio y su técnico (`docs/decisiones.md`, «Corrección del profesor a las visitas técnicas, HU-09…»). Se agregó `tecnico.campo2`. Las 3 recibidas entran a la cola la primera vez que se abre `/visitas`. Lo esperado: `CC2026-01` → `tecnico.campo`, `CC2026-02` → `tecnico.campo2` y `CC2026-03` → `tecnico.campo`.
+- **Pendiente:** regenerar `docs/matriz-de-roles.xlsx`. `python scripts/generar_matriz_roles.py` necesita `fastapi` y `openpyxl` fuera de Docker; cambió la descripción del coordinador técnico.
 - El catálogo de municipios de la solicitud solo trae 79 de los 125 (faltaba Cuautitlán). Para probar, Cuautitlán se agregó a la Región I Toluca de forma provisional: `docs/decisiones.md`.
 
 ## Plantaciones Sustentables (PS): sin empezar

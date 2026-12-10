@@ -30,7 +30,6 @@ Qué deja (todo ficticio):
 import io
 import math
 import sys
-from datetime import timedelta
 
 from sqlalchemy import func, select
 
@@ -160,16 +159,15 @@ class Escenario:
         self.como("delegacion.toluca").post(f"/api/recepcion/solicitudes/{solicitud_id}/recibir", json={})
 
     # ---------- Sprint 3: visita, polígono y dictamen técnico ----------
-    def programar_visita(self, solicitud_id: int) -> int:
-        coordinador = self.como("coordinador.tecnico")
-        tecnico_id = coordinador.get("/api/visitas/programables")["tecnicos"][0]["id"]
-        return coordinador.post("/api/visitas", json={
-            "solicitud_id": solicitud_id, "tecnico_id": tecnico_id,
-            "fecha": (fecha_hoy() + timedelta(days=2)).isoformat()}).json()["id"]
+    def visita_asignada(self, solicitud_id: int) -> tuple[int, str]:
+        """La visita se asigna sola al recibir la solicitud (cola FIFO): devuelve su id y su técnico."""
+        visita = next(v for v in self.como("coordinador.tecnico").get("/api/visitas")
+                      if v["solicitud_id"] == solicitud_id and v["estado"] == "programada")
+        return visita["id"], visita["tecnico_correo"].split("@")[0]
 
     def visita_y_poligono(self, solicitud_id: int, hectareas: float, indice: int) -> None:
-        visita_id = self.programar_visita(solicitud_id)
-        tecnico = self.como("tecnico.campo")
+        visita_id, usuario_tecnico = self.visita_asignada(solicitud_id)
+        tecnico = self.como(usuario_tecnico)
         tecnico.put(f"/api/visitas/{visita_id}/diagnostico", json={"cobertura": "Media", "accesibilidad": "Buena"})
         tecnico.post(f"/api/visitas/{visita_id}/evidencias", files={"archivo": ("foto.png", io.BytesIO(FOTO), "image/png")})
         tecnico.post(f"/api/visitas/{visita_id}/cerrar")

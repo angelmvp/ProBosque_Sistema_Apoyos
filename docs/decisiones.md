@@ -181,3 +181,31 @@ Indicaciones del profesor durante la prueba manual de Capturando Carbono. Por la
 - **Visor con flechas:** en el «Visor del documento» de `/recepcion/{id}`, arriba a la derecha, unas flechas ← → recorren los documentos que subió la persona (en el orden del FO-PB-501-A) y muestran el nombre del requisito («3. Identificación oficial…»), no el del archivo. El nombre tiene su propio espacio, así que las flechas no se desplazan con nombres largos. El enlace «Ver en el visor» de cada documento sigue funcionando.
 - **Aviso y regreso tras recibir:** en la sección «Recepción» de `/recepcion/{id}`, al generar el folio (o registrar faltantes) el aviso aparece ahí abajo, junto al botón: «Recepción registrada: folio generado. Folio CC2026-01.». Una vez recibida, la sección sigue visible con el folio y el botón «Regresar a solicitudes», que lleva a la bandeja de la Delegación (`/recepcion`).
 - **Filtro por estado:** se pidió filtrar por recibida, aceptada o rechazada; la bandeja `/recepcion` ya filtra por estado (enviada, con faltantes, recibida, desechada), así que no se cambió.
+
+## Corrección del profesor a las visitas técnicas, HU-09: cola FIFO con técnico automático (2026-12-09)
+
+El profesor indicó durante la prueba manual: «para la parte de técnicos se puede hacer de manera automatizada; borrar la programación, dejarlo con cola». Por la jerarquía (profesor, luego mockups del equipo, luego nosotros) es una **decisión tomada**, aunque se aparte del mockup HU09.
+
+- **Sin programación manual.** Se quitó «Programar visita» (folio, fecha, técnico y «Programar y notificar»). La API ya no tiene `POST /api/visitas` ni `GET /api/visitas/programables`.
+- **Entrada a la cola:** cuando la Delegación genera el folio (HU-07), la solicitud entra sola a la cola de visitas. El expediente pasa a `en_visita` y la persona solicitante recibe un aviso de que su solicitud está en la cola, con el nombre del técnico que la atenderá. El aviso no lleva fecha.
+- **Orden FIFO:** la cola sigue el orden del folio, que es el de recepción. La columna «Lugar» numera solo las visitas pendientes.
+- **Técnico asignado:** se supone que los técnicos de campo no tienen región, porque todos trabajan para PROBOSQUE. Cualquiera atiende cualquier predio. Se asigna al que tiene menos visitas pendientes y, si empatan, al que lleva menos en total, así que se turnan.
+  - Se agregó un segundo técnico de prueba, `tecnico.campo2` (Teresa Técnica Campo).
+  - Si no hay técnicos activos, la solicitud se asigna la próxima vez que alguien consulte la cola. Así también entraron las solicitudes recibidas antes de este cambio.
+- **Fecha:** ya no se captura. Se guarda la fecha de ingreso a la cola en `visitas.fecha_programada`, así que no hizo falta migración.
+- **Visita no realizada:** se registra la causa y la solicitud regresa sola a la cola, en su lugar por folio, con una nueva asignación. Ya no espera a que el coordinador la reprograme.
+- **Pantalla `/visitas`:** «Cola de visitas de campo».
+  - Tiene dos filtros: estado (en cola, realizada, no realizada) y técnico asignado.
+  - Columnas: lugar, folio / predio, ingreso a la cola, técnico asignado, estado y «Abrir».
+  - El coordinador técnico ve todas las solicitudes con folio. Cada técnico ve solo las suyas. La Delegación ve las de su región.
+- **Cambia respecto al mockup:** HU09 tenía el formulario «Programar visita» y la columna «Fecha». El diagnóstico (HU09b) no cambia.
+- **Permisos:** el permiso `visitas.programar` del coordinador se conserva y ahora se describe como supervisión de la cola. La matriz de roles se regenera con `scripts/generar_matriz_roles.py`.
+
+### Supuesto del equipo: reasignar una visita cuando falta el técnico (2026-12-09)
+
+No lo pidieron el profesor ni el mockup: es un **supuesto nuestro, por confirmar**, para destrabar la cola cuando un técnico falta (enfermedad, permiso). No se lleva calendario de disponibilidad, porque las faltas son pocas.
+
+- En `/visitas`, cada fila «En cola» tiene el botón **Reasignar**, que solo ve el coordinador técnico (`visitas.programar`). Con un clic, la visita pasa al otro técnico activo menos cargado, sin perder su lugar en la cola.
+- Si no hay otro técnico disponible, no pasa nada: la visita sigue en cola con el mismo técnico y la pantalla lo avisa.
+- Queda en la bitácora (`visita_reasignada`) y la persona solicitante recibe un aviso con el nombre del nuevo técnico.
+- Ruta: `POST /api/visitas/{id}/reasignar`.

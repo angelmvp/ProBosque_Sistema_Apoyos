@@ -32,9 +32,9 @@ function Contenido() {
     <Link href="/visitas">← Visitas</Link>
     <p className="eyebrow">HU-09 · Diagnóstico del predio</p>
     <h1>Folio {visita.folio} · {visita.municipio}</h1>
-    <p className="nota">{visita.programa} · Visita {new Date(visita.fecha_programada + "T12:00:00").toLocaleDateString("es-MX")} · Técnico: {visita.tecnico} · <strong>{visita.estado.replace("_", " ")}</strong></p>
+    <p className="nota">{visita.programa} · En cola desde {new Date(visita.fecha_programada + "T12:00:00").toLocaleDateString("es-MX")} · Técnico: {visita.tecnico} · <strong>{({ programada: "En cola", realizada: "Realizada", no_realizada: "No realizada" })[visita.estado]}</strong></p>
     {mensaje && <p className="s2-mensaje" role="status">{mensaje}</p>}
-    {visita.estado === "no_realizada" && <p className="s2-mensaje error">No se realizó: {visita.causa_no_realizada}. El expediente quedó en espera; el Coordinador técnico puede reprogramarla.</p>}
+    {visita.estado === "no_realizada" && <p className="s2-mensaje error">No se realizó: {visita.causa_no_realizada}. La solicitud regresó sola a la cola de visitas con una nueva asignación.</p>}
     <form className="formulario" onSubmit={(e: FormEvent) => { e.preventDefault(); intentar(() => api.enviarJson<Visita>(`/api/visitas/${id}/diagnostico`, dx, "PUT"), "Diagnóstico guardado."); }}>
       <label>Condición de la cobertura forestal
         <select disabled={!abierta} value={dx.cobertura} onChange={(e) => setDx({ ...dx, cobertura: e.target.value })}>
@@ -59,7 +59,7 @@ function Contenido() {
       <div className="acciones"><button className="s2-boton primario" onClick={() => intentar(() => api.accion<Visita>(`/api/visitas/${id}/cerrar`), "Visita cerrada: el diagnóstico quedó en el expediente.")}>Cerrar visita</button></div>
       <section className="tarjeta"><h2>La visita no se realizó</h2>
         <label>Causa<textarea rows={2} value={causa} onChange={(e) => setCausa(e.target.value)} /></label>
-        <button className="s2-boton secundario" onClick={() => intentar(() => api.enviarJson<Visita>(`/api/visitas/${id}/no-realizada`, { causa }), "Causa registrada; el expediente queda en espera.")}>Registrar no realizada</button></section>
+        <button className="s2-boton secundario" onClick={() => intentar(() => api.enviarJson<Visita>(`/api/visitas/${id}/no-realizada`, { causa }), "Causa registrada; la solicitud regresó a la cola de visitas.")}>Registrar no realizada</button></section>
     </>}
     {visita.cerrada_en && <p className="nota">Cerrada el {new Date(visita.cerrada_en).toLocaleString("es-MX")}.</p>}
   </div>;

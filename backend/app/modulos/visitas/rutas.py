@@ -1,6 +1,4 @@
-"""HU-09: programar visitas de campo, diagnóstico del predio y cierre de visita."""
-from datetime import date
-
+"""HU-09: cola de visitas de campo (asignación automática), diagnóstico del predio y cierre de visita."""
 from fastapi import APIRouter, Depends, File, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
@@ -21,12 +19,6 @@ router = APIRouter(prefix="/api/visitas", tags=["Visitas técnicas"])
 VER, PROGRAMAR, DIAGNOSTICAR = "visitas.ver", "visitas.programar", "visitas.diagnosticar"
 
 
-class ProgramarEntrada(BaseModel):
-    solicitud_id: int
-    fecha: date
-    tecnico_id: int
-
-
 class DiagnosticoEntrada(BaseModel):
     cobertura: str = ""
     accesibilidad: str = ""
@@ -37,7 +29,7 @@ class NoRealizadaEntrada(BaseModel):
     causa: str = Field(default="", max_length=1000)
 
 
-def _salida(sesion: Session, visita: Visita) -> dict:
+def _salida(sesion: Session, visita: Visita, lugar: int | None = None) -> dict:
     solicitud = sesion.get(Solicitud, visita.solicitud_id)
     tecnico = sesion.get(Usuario, visita.tecnico_id)
     folio = solicitudes.folio_de(sesion, solicitud.id)
@@ -47,7 +39,8 @@ def _salida(sesion: Session, visita: Visita) -> dict:
         "programa": solicitud.programa.nombre, "delegacion": solicitud.region.nombre,
         "predio": (solicitud.datos_501 or {}).get("predio_nombre", ""),
         "fecha_programada": visita.fecha_programada, "estado": visita.estado,
-        "tecnico_id": tecnico.id, "tecnico": visitas._nombre(tecnico),
+        "lugar_en_cola": lugar,
+        "tecnico_id": tecnico.id, "tecnico": visitas._nombre(tecnico), "tecnico_correo": tecnico.correo,
         "causa_no_realizada": visita.causa_no_realizada, "diagnostico": visita.diagnostico,
         "evidencias": [{"id": a, "url": f"/api/visitas/{visita.id}/evidencias/{a}"}
                        for a in visita.evidencias],
@@ -56,30 +49,18 @@ def _salida(sesion: Session, visita: Visita) -> dict:
     }
 
 
-@router.get("", summary="Visitas visibles para mi rol")
+@router.get("", summary="Cola de visitas visible para mi rol, en orden de folio")
 def listar(usuario: Usuario = Depends(requiere_permiso(VER)), sesion: Session = Depends(obtener_sesion)):
-    return [_salida(sesion, v) for v in visitas.listar(sesion, usuario)]
+    # Las solicitudes con folio que se quedaron fuera de la cola (sin técnicos activos o recibidas
+    # antes de la asignación automática) se asignan aquí, en orden de folio.
+    visitas.asignar_pendientes(sesion, usuario)
+    lugares = visitas.posiciones_en_cola(sesion)
+    return [_salida(sesion, v, lugares.get(v.id)) for v in visitas.listar(sesion, usuario)]
 
 
-@router.get("/programables", summary="Solicitudes con folio listas para programar visita")
-def programables(_=Depends(requiere_permiso(PROGRAMAR)), sesion: Session = Depends(obtener_sesion)):
-    return {
-        "solicitudes": [{"solicitud_id": s.id, "folio": solicitudes.folio_de(sesion, s.id).valor,
-                         "municipio": s.municipio.nombre, "programa": s.programa.nombre,
-                         "predio": (s.datos_501 or {}).get("predio_nombre", "")}
-                        for s in visitas.programables(sesion)],
-        "tecnicos": [{"id": t.id, "nombre": visitas._nombre(t)} for t in visitas.tecnicos(sesion)],
-    }
-
-
-@router.post("", status_code=201, summary="Programa una visita y avisa a la persona solicitante")
-def programar(entrada: ProgramarEntrada, usuario: Usuario = Depends(requiere_permiso(PROGRAMAR)),
-              sesion: Session = Depends(obtener_sesion)):
-    solicitud = sesion.get(Solicitud, entrada.solicitud_id)
-    if solicitud is None:
-        raise NoEncontrado("La solicitud no existe.")
-    visita = visitas.programar(sesion, solicitud, entrada.fecha, entrada.tecnico_id, usuario)
-    return _salida(sesion, visita)
+@router.get("/tecnicos", summary="Personas técnicas de campo (para el filtro de la cola)")
+def lista_tecnicos(_=Depends(requiere_permiso(VER)), sesion: Session = Depends(obtener_sesion)):
+    return [{"id": t.id, "nombre": visitas._nombre(t)} for t in visitas.tecnicos(sesion)]
 
 
 @router.get("/{visita_id}")
@@ -132,6 +113,15 @@ def cerrar(visita_id: int, usuario: Usuario = Depends(requiere_permiso(DIAGNOSTI
     visitas.exigir_acceso(sesion, visita, usuario)
     visitas.cerrar(sesion, visita, usuario)
     return _salida(sesion, visita)
+
+
+@router.post("/{visita_id}/reasignar", summary="Pasa una visita en cola a otra persona técnica disponible")
+def reasignar(visita_id: int, usuario: Usuario = Depends(requiere_permiso(PROGRAMAR)),
+              sesion: Session = Depends(obtener_sesion)):
+    visita = visitas.visita_o_404(sesion, visita_id)
+    reasignada = visitas.reasignar(sesion, visita, usuario)
+    return {"reasignada": reasignada,
+            "visita": _salida(sesion, visita, visitas.posiciones_en_cola(sesion).get(visita.id))}
 
 
 @router.post("/{visita_id}/no-realizada", summary="Registra que la visita no se realizó")

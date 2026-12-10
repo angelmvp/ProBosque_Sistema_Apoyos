@@ -662,6 +662,9 @@ def recibir(sesion: Session, solicitud: Solicitud, usuario: Usuario, *,
     _vincular_documentos_expediente(sesion, solicitud, expediente)
     registrar(sesion, accion="solicitud_recibida", recurso=f"solicitud:{solicitud.id}",
               resultado="exitoso", detalle=folio.valor, usuario_id=usuario.id)
+    # HU-09 (corrección del profesor): con el folio, la solicitud entra sola a la cola de visitas.
+    from app.servicios.seguimiento import visitas  # import local: seguimiento importa a solicitudes
+    visitas.asignar(sesion, solicitud, usuario)
     return solicitud
 
 

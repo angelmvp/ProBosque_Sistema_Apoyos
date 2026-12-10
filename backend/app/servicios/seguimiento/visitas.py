@@ -1,7 +1,12 @@
-"""HU-09: programar visitas de campo y registrar el diagnóstico del predio."""
-from datetime import date, datetime
+"""HU-09: cola de visitas de campo (FIFO, asignación automática) y diagnóstico del predio.
 
-from sqlalchemy import select
+Corrección del profesor: la visita no se programa a mano. En cuanto la Delegación genera el folio,
+la solicitud entra a la cola en orden de folio y se asigna sola a la persona técnica de campo con
+menos visitas pendientes (en empate, a la que lleva menos en total: así se turnan).
+"""
+from datetime import datetime
+
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.nucleo.excepciones import AccesoDenegado, Conflicto, DatosInvalidos, NoEncontrado
@@ -11,7 +16,7 @@ from app.servicios.autenticacion.modelos import Usuario
 from app.servicios.bitacora.servicio import registrar
 from app.servicios.seguimiento import correo, expediente as exp
 from app.servicios.seguimiento.modelos import Visita
-from app.servicios.solicitudes.modelos import Solicitud
+from app.servicios.solicitudes.modelos import Folio, Solicitud
 from app.servicios.solicitudes.pdf import construir_pdf
 
 COBERTURAS = ("Densa", "Media", "Baja", "Degradada", "Sin cobertura")
@@ -42,10 +47,11 @@ def exigir_acceso(sesion: Session, visita: Visita, usuario: Usuario) -> Solicitu
 
 
 def listar(sesion: Session, usuario: Usuario) -> list[Visita]:
-    consulta = select(Visita).order_by(Visita.fecha_programada, Visita.id)
-    visitas = list(sesion.scalars(consulta))
+    """Visitas en orden de la cola: por folio (orden de recepción) y, dentro de cada folio, por visita."""
+    consulta = (select(Visita).join(Folio, Folio.solicitud_id == Visita.solicitud_id)
+                .order_by(Folio.id, Visita.id))
     resultado = []
-    for visita in visitas:
+    for visita in sesion.scalars(consulta):
         try:
             exigir_acceso(sesion, visita, usuario)
             resultado.append(visita)
@@ -54,16 +60,36 @@ def listar(sesion: Session, usuario: Usuario) -> list[Visita]:
     return resultado
 
 
+def posiciones_en_cola(sesion: Session) -> dict[int, int]:
+    """Lugar en la cola (1, 2, 3…) de cada visita pendiente, en orden de folio."""
+    pendientes = sesion.scalars(select(Visita.id).join(Folio, Folio.solicitud_id == Visita.solicitud_id)
+                                .where(Visita.estado == "programada").order_by(Folio.id, Visita.id))
+    return {visita_id: lugar for lugar, visita_id in enumerate(pendientes, start=1)}
+
+
 def tecnicos(sesion: Session) -> list[Usuario]:
-    return [u for u in sesion.scalars(select(Usuario).where(Usuario.activo.is_(True)))
+    return [u for u in sesion.scalars(select(Usuario).where(Usuario.activo.is_(True)).order_by(Usuario.id))
             if u.rol.clave == ROL_TECNICO]
 
 
-def programables(sesion: Session) -> list[Solicitud]:
-    """Solicitudes con folio sin visita vigente (programada) ni realizada."""
+def _carga(sesion: Session, tecnico: Usuario) -> tuple[int, int, int]:
+    pendientes = sesion.scalar(select(func.count()).select_from(Visita).where(
+        Visita.tecnico_id == tecnico.id, Visita.estado == "programada"))
+    total = sesion.scalar(select(func.count()).select_from(Visita).where(Visita.tecnico_id == tecnico.id))
+    return pendientes, total, tecnico.id
+
+
+def elegir_tecnico(sesion: Session) -> Usuario | None:
+    """Sin regiones: cualquier persona técnica atiende cualquier predio. Gana la menos cargada."""
+    disponibles = tecnicos(sesion)
+    return min(disponibles, key=lambda t: _carga(sesion, t)) if disponibles else None
+
+
+def sin_visita(sesion: Session) -> list[Solicitud]:
+    """Solicitudes con folio que esperan entrar a la cola (sin visita, o con la última no realizada)."""
     resultado = []
-    for solicitud in sesion.scalars(select(Solicitud).where(Solicitud.estado == "recibida")
-                                    .order_by(Solicitud.id)):
+    for solicitud in sesion.scalars(select(Solicitud).join(Folio, Folio.solicitud_id == Solicitud.id)
+                                    .where(Solicitud.estado == "recibida").order_by(Folio.id)):
         ultima = ultima_de(sesion, solicitud.id)
         if ultima is None or ultima.estado == "no_realizada":
             resultado.append(solicitud)
@@ -75,33 +101,62 @@ def ultima_de(sesion: Session, solicitud_id: int) -> Visita | None:
                          .order_by(Visita.id.desc()))
 
 
-def programar(sesion: Session, solicitud: Solicitud, fecha: date, tecnico_id: int,
-              usuario: Usuario) -> Visita:
+def asignar(sesion: Session, solicitud: Solicitud, usuario: Usuario) -> Visita | None:
+    """Mete la solicitud a la cola con la persona técnica menos cargada y avisa a la persona solicitante.
+
+    No hace nada si la solicitud no tiene folio, si ya tiene visita pendiente o realizada, o si no hay
+    personas técnicas activas (en ese caso se asigna después, al consultar la cola)."""
     if solicitud.estado != "recibida":
-        raise Conflicto("Solo se programan visitas de solicitudes con folio (recibidas).")
-    if fecha < fecha_hoy():
-        raise DatosInvalidos("La fecha de la visita no puede ser anterior a hoy.",
-                             [{"campo": "fecha", "mensaje": "Elige hoy o una fecha futura."}])
-    tecnico = sesion.get(Usuario, tecnico_id)
-    if tecnico is None or tecnico.rol.clave != ROL_TECNICO or not tecnico.activo:
-        raise DatosInvalidos("El técnico asignado no es válido.",
-                             [{"campo": "tecnico_id", "mensaje": "Elige una persona técnica de campo."}])
+        return None
     ultima = ultima_de(sesion, solicitud.id)
     if ultima is not None and ultima.estado != "no_realizada":
-        raise Conflicto("La solicitud ya tiene una visita programada o realizada.")
-    visita = Visita(solicitud_id=solicitud.id, fecha_programada=fecha, tecnico_id=tecnico.id,
+        return None
+    tecnico = elegir_tecnico(sesion)
+    if tecnico is None:
+        return None
+    visita = Visita(solicitud_id=solicitud.id, fecha_programada=fecha_hoy(), tecnico_id=tecnico.id,
                     programada_por_id=usuario.id)
     sesion.add(visita)
-    exp.de_solicitud(sesion, solicitud).estado = "en_visita"
+    expediente = exp.de_solicitud(sesion, solicitud)
+    expediente.estado = "en_visita"
     sesion.flush()
     correo.enviar(
         sesion, destinatario=solicitud.solicitante.correo, tipo="visita", solicitud_id=solicitud.id,
-        asunto=f"PROBOSQUE: visita técnica a tu predio ({solicitud.prefolio})",
-        cuerpo=(f"Se programó una visita técnica a tu predio el {fecha.strftime('%d/%m/%Y')}. "
-                f"La realizará {_nombre(tecnico)}. Por favor, facilita el acceso al predio."))
-    registrar(sesion, accion="visita_programada", recurso=f"solicitud:{solicitud.id}",
-              resultado="exitoso", detalle=fecha.isoformat(), usuario_id=usuario.id)
+        asunto=f"PROBOSQUE: visita técnica a tu predio ({expediente.folio})",
+        cuerpo=(f"Tu solicitud con folio {expediente.folio} entró a la cola de visitas técnicas. "
+                f"La atenderá {_nombre(tecnico)}, quien te contactará para acordar el acceso al predio."))
+    registrar(sesion, accion="visita_asignada", recurso=f"solicitud:{solicitud.id}",
+              resultado="exitoso", detalle=_nombre(tecnico), usuario_id=usuario.id)
     return visita
+
+
+def asignar_pendientes(sesion: Session, usuario: Usuario) -> list[Visita]:
+    """Asigna, en orden de folio, las solicitudes que se quedaron fuera de la cola (por ejemplo, las
+    recibidas cuando no había personas técnicas activas o antes de este cambio)."""
+    return [v for v in (asignar(sesion, s, usuario) for s in sin_visita(sesion)) if v is not None]
+
+
+def reasignar(sesion: Session, visita: Visita, usuario: Usuario) -> bool:
+    """Supuesto del equipo (para destrabar, p. ej. un técnico enfermo): la Coordinación técnica pulsa
+    «Reasignar» y la visita pendiente pasa a la otra persona técnica menos cargada, sin perder su lugar
+    en la cola. Si no hay otra disponible, la visita sigue en cola igual. Devuelve si se reasignó."""
+    _exigir_programada(visita)
+    otros = [t for t in tecnicos(sesion) if t.id != visita.tecnico_id]
+    if not otros:
+        return False
+    tecnico = min(otros, key=lambda t: _carga(sesion, t))
+    anterior = sesion.get(Usuario, visita.tecnico_id)
+    visita.tecnico_id = tecnico.id
+    solicitud = sesion.get(Solicitud, visita.solicitud_id)
+    folio = exp.de_solicitud(sesion, solicitud).folio
+    correo.enviar(
+        sesion, destinatario=solicitud.solicitante.correo, tipo="visita", solicitud_id=solicitud.id,
+        asunto=f"PROBOSQUE: cambio de técnico para la visita a tu predio ({folio})",
+        cuerpo=(f"La visita técnica de tu solicitud con folio {folio} ahora la atenderá {_nombre(tecnico)}, "
+                "quien te contactará para acordar el acceso al predio. Tu lugar en la cola no cambia."))
+    registrar(sesion, accion="visita_reasignada", recurso=f"visita:{visita.id}", resultado="exitoso",
+              detalle=f"{_nombre(anterior)} -> {_nombre(tecnico)}", usuario_id=usuario.id)
+    return True
 
 
 def _exigir_programada(visita: Visita) -> None:
@@ -177,7 +232,8 @@ def cerrar(sesion: Session, visita: Visita, usuario: Usuario) -> Visita:
 
 
 def no_realizada(sesion: Session, visita: Visita, usuario: Usuario, causa: str) -> Visita:
-    """La visita no se hizo: se registra la causa, el expediente queda en espera y se puede reprogramar."""
+    """La visita no se hizo: se registra la causa y la solicitud regresa sola a la cola, en su lugar
+    por folio, con la persona técnica menos cargada."""
     _exigir_programada(visita)
     causa = causa.strip()
     if not causa:
@@ -191,4 +247,6 @@ def no_realizada(sesion: Session, visita: Visita, usuario: Usuario, causa: str) 
     exp.de_solicitud(sesion, solicitud).estado = "en_espera"
     registrar(sesion, accion="visita_no_realizada", recurso=f"solicitud:{solicitud.id}",
               resultado="exitoso", detalle=causa, usuario_id=usuario.id)
+    sesion.flush()
+    asignar(sesion, solicitud, usuario)
     return visita

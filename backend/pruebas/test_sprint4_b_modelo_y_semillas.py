@@ -65,7 +65,7 @@ def test_migraciones_desde_base_vacia_coinciden_con_los_modelos():
 @pytest.mark.parametrize("usuario", [
     "unidad.juridica", "finanzas", "solicitante2", "solicitante3", "solicitante4", "solicitante5",
     "solicitante6", "solicitante", "delegacion.toluca", "direccion.general", "direccion.restauracion",
-    "coordinador.tecnico", "tecnico.campo", "tecnico.dictaminador"])
+    "coordinador.tecnico", "tecnico.campo", "tecnico.campo2", "tecnico.dictaminador"])
 def test_todos_los_usuarios_de_demostracion_inician_sesion(como, usuario):
     assert como(usuario).get("/api/auth/yo").status_code == 200
 

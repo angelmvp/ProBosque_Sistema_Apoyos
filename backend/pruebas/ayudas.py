@@ -134,17 +134,17 @@ def hasta_recibida(como, pdf, programa="capturando_carbono", usuario="solicitant
     return cliente, solicitud_id
 
 
+def visita_asignada(como, solicitud_id):
+    """Visita pendiente de la solicitud en la cola: (id, usuario del técnico asignado)."""
+    visita = next(v for v in como("coordinador.tecnico").get("/api/visitas").json()
+                  if v["solicitud_id"] == solicitud_id and v["estado"] == "programada")
+    return visita["id"], visita["tecnico_correo"].split("@")[0]
+
+
 def hasta_visita_y_poligono(como, solicitud_id, hectareas=5):
-    """Coordinador programa la visita; el técnico de campo la cierra y captura el polígono."""
-    from datetime import timedelta
-    from app.nucleo.tiempo import fecha_hoy
-    coordinador = como("coordinador.tecnico")
-    tecnico_id = coordinador.get("/api/visitas/programables").json()["tecnicos"][0]["id"]
-    r = coordinador.post("/api/visitas", json={"solicitud_id": solicitud_id, "tecnico_id": tecnico_id,
-                                               "fecha": (fecha_hoy() + timedelta(days=2)).isoformat()})
-    assert r.status_code == 201, r.text
-    visita_id = r.json()["id"]
-    tecnico = como("tecnico.campo")
+    """La visita se asignó sola al recibir (cola FIFO); su técnico la cierra y captura el polígono."""
+    visita_id, usuario_tecnico = visita_asignada(como, solicitud_id)
+    tecnico = como(usuario_tecnico)
     tecnico.put(f"/api/visitas/{visita_id}/diagnostico", json={"cobertura": "Media", "accesibilidad": "Buena"})
     tecnico.post(f"/api/visitas/{visita_id}/evidencias",
                  files={"archivo": ("foto.png", io.BytesIO(FOTO), "image/png")})
