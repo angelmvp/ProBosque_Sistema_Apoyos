@@ -10,7 +10,7 @@ from app.nucleo.seguridad import generar_hash
 from app.servicios.autenticacion.modelos import Permiso, Rol, Usuario
 from app.servicios.catalogo.modelos import Region
 
-CONTRASENA_PRUEBA = "Probosque2026!"
+CONTRASENA_PRUEBA = "admin123"
 
 # clave del rol -> (nombre, permisos)
 ROLES = {

@@ -43,7 +43,7 @@ HU-01 a HU-11 ya están implementadas y cubren el ciclo hasta el dictamen técni
 | Polígono | HU-10 | `poligonos`: área por fórmula de Gauss, tolerancia de ±10 % contra lo declarado, mínimo por programa, lector de CSV |
 | Dictamen técnico | HU-11 | `dictamenes_tecnicos`: borrador y emitido (inmutable), criterios automáticos y manuales, regla `recibe_otro_pago_ambiental` → `no_procede`, PDF en el expediente, estado de solicitud `dictaminada` |
 
-**Usuarios de demostración** (contraseña `Probosque2026!`, dominio `@probosque.test`): `solicitante`, `delegacion.toluca`, `direccion.general`, `direccion.restauracion`, `coordinador.tecnico`, `tecnico.campo`, `tecnico.dictaminador`.
+**Usuarios de demostración** (contraseña `admin123`, dominio `@probosque.test`): `solicitante`, `delegacion.toluca`, `direccion.general`, `direccion.restauracion`, `coordinador.tecnico`, `tecnico.campo`, `tecnico.dictaminador`.
 
 **Datos de demostración (`backend/app/semillas/demo.py`).** Publica tres convocatorias de ejemplo: Capturando Carbono (vigente), Plantaciones Sustentables (vigente) y una de `servicios_ambientales_hidrologicos` ya concluida. **No hay convocatoria de RHF.**
 

@@ -52,7 +52,7 @@ En pgAdmin el servidor "PROBOSQUE (local)" ya aparece; pide la contraseña `prob
 Para apagar: `Ctrl+C` y luego `docker compose down`. Para **borrar también los datos**: `docker compose down -v`.
 
 ### 3. Usuarios de prueba
-Contraseña de todos (solo desarrollo): `Probosque2026!`
+Contraseña de todos (solo desarrollo): `admin123`
 
 | Rol | Correo | Qué puede hacer |
 |---|---|---|

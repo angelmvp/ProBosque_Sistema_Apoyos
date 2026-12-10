@@ -383,7 +383,7 @@ def ejecutar() -> int:
               "Para repetirlo hay que reiniciar los datos (docker compose down -v; borra todo, confírmalo antes).")
         return 1
     Escenario().ejecutar()
-    print("Listo. Entra con los usuarios de prueba (contraseña Probosque2026!); ver docs/pruebas-manuales.md.")
+    print("Listo. Entra con los usuarios de prueba (contraseña admin123); ver docs/pruebas-manuales.md.")
     return 0
 
 

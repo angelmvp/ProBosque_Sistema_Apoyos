@@ -17,7 +17,7 @@ Alcance de la revisión: se comparó el usuario que muestra cada caja con los pe
 | 7 | HU-21 (verificación en campo) y HU-18 (validación de firma) | `delegacion.toluca` | Los permisos son del rol de delegación regional, pero el usuario real es **uno solo, de la región I (Toluca)**; otras regiones no tienen usuario de prueba | Aclarar que Toluca es el ejemplo de la región |
 | 8 | Pasos del solicitante (HU-19, 20, 28, 08) | `solicitante` | Existen `solicitante@` y `solicitante2@` a `solicitante6@`; el diagrama no dice con cuál se hace cada recorrido ni que son personas distintas (la sustitución de HU-35 necesita al menos dos) | Indicar el usuario por escenario |
 | 9 | HU-01 (acceso) | «Todos» | Hay 9 roles con 10 usuarios base más 5 solicitantes de demostración | Opcional: listarlos |
-| 10 | Encabezado de los diagramas | Contraseña `Probosque2026!` para todos | Correcto solo para desarrollo; no debe leerse como credencial de operación | Dejar la nota «solo desarrollo» |
+| 10 | Encabezado de los diagramas | Contraseña `admin123` para todos | Correcto solo para desarrollo; no debe leerse como credencial de operación | Dejar la nota «solo desarrollo» |
 
 ## Notas
 - Los puntos 1 a 5: el sistema deja a ambas direcciones y el diagrama muestra a una sola. La corrección se hace contra los xlsx del equipo (documentación base del proyecto: `Backlog_PROBOSQUE_v5.xlsx` y `PROBOSQUE_Modulos_Trazabilidad.xlsx`), que dicen qué rol debe hacer cada paso; si el xlsx difiere del sistema, se decide allí si cambia el diagrama o los permisos.

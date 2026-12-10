@@ -31,6 +31,6 @@ Guía para Claude Code en este repositorio. Complementa a `docs/contribuir.md`; 
 
 ## Cuidados
 - No toques `.env` ni credenciales; `.env`, `.venv/` y `backend/almacenamiento/` están en `.gitignore`.
-- Usuarios de prueba (solo desarrollo), contraseña `Probosque2026!`: ver README.
+- Usuarios de prueba (solo desarrollo), contraseña `admin123`: ver README.
 - Las pruebas usan la base `probosque_pruebas`, nunca la de desarrollo.
 - `docker compose down -v` borra los datos; confirma antes de usarlo.

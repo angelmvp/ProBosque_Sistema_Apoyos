@@ -1,7 +1,7 @@
 #  Prueba manual de las pantallas rehechas contra los mockups (HU-17 a HU-26)
 Cubre solo las pantallas del rollback: HU-17, 18, 20, 21, 22, 23, 24 y 26. Los mockups de referencia están en `mockupsIMG/Mockups_HTML/` (`HU17`, `HU17b`, `HU18`, `HU20`, `HU21`, `HU21b`, `HU22`, `HU23`, `HU24`, `HU26`). Lo que no coincida con el backend se anota en `docs/decisiones.md` y se migra después de esta prueba.
 
-Contraseña de todos los usuarios: `Probosque2026!` · Portal <http://localhost:3000> · Los datos ya están cargados (escenario de demostración).
+Contraseña de todos los usuarios: `admin123` · Portal <http://localhost:3000> · Los datos ya están cargados (escenario de demostración).
 
 ## Datos de partida
 

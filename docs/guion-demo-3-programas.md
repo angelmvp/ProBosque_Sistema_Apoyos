@@ -1,6 +1,6 @@
 # Guion de demostración · ciclo de vida completo de CC, PS y RHF
 
-Duración: 8 a 10 minutos. Contraseña de todos los usuarios: `Probosque2026!`. Todo es ficticio.
+Duración: 8 a 10 minutos. Contraseña de todos los usuarios: `admin123`. Todo es ficticio.
 
 ## Preparación
 1. `docker compose up --build -d` y, con la base **sin solicitudes**, `docker compose exec backend python -m app.semillas.flujo_demo`.
