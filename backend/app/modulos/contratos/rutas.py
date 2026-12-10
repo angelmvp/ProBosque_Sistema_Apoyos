@@ -75,6 +75,16 @@ def mio_archivo(solicitud_id: int, descargar: bool = False, usuario: Usuario = D
     return _pdf(sesion, contrato.archivo_id, descargar, "El contrato no tiene PDF.")
 
 
+@router.get("/mio/{solicitud_id}/archivo-firmado", summary="El contrato firmado que subió la persona beneficiaria")
+def mio_archivo_firmado(solicitud_id: int, descargar: bool = False, usuario: Usuario = Depends(requiere_permiso(PROPIAS)),
+                        sesion: Session = Depends(obtener_sesion)):
+    solicitudes.exigir_propietario(sesion, solicitud_id, usuario)
+    contrato = servicio.de_solicitud(sesion, solicitud_id)
+    if contrato is None or contrato.estado in ("borrador", "en_revision", "observado"):
+        raise NoEncontrado("Todavía no hay un contrato liberado para esta solicitud.")
+    return _pdf(sesion, contrato.archivo_firmado_id, descargar, "Todavía no subes el contrato firmado.")
+
+
 @router.get("/mio/{solicitud_id}/datos-bancarios", summary="Mis datos bancarios (CLABE enmascarada)")
 def mis_datos_bancarios(solicitud_id: int, usuario: Usuario = Depends(requiere_permiso(PROPIAS)),
                         sesion: Session = Depends(obtener_sesion)):

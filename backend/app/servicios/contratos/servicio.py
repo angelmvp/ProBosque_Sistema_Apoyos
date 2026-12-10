@@ -421,7 +421,7 @@ def a_dict(sesion: Session, contrato: Contrato) -> dict:
         "motivo_rechazo_firma": contrato.motivo_rechazo_firma,
         "tiene_archivo": bool(contrato.archivo_id), "tiene_firmado": bool(contrato.archivo_firmado_id),
         # Cambia con cada PDF nuevo: la pantalla lo pone en la ruta para que el visor no muestre el anterior.
-        "archivo_id": contrato.archivo_id,
+        "archivo_id": contrato.archivo_id, "archivo_firmado_id": contrato.archivo_firmado_id,
     }
 
 

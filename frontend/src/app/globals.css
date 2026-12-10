@@ -467,6 +467,10 @@ th, td { padding: .6rem; border-bottom: 1px solid var(--borde); text-align: left
 .contenido:has(.s2-dictamen-ancha) { max-width: 1600px; }
 /* HU-15: la tabla del comité lleva Decisión y Consultar; necesita el mismo ancho que el dictamen. */
 .contenido:has(.s2-comite-ancha) { max-width: 1600px; }
+/* HU-18 (pedido del equipo): «Mi contrato» lleva la acción pendiente a la izquierda y el visor a la derecha. */
+.contenido:has(.s2-contrato-ancha) { max-width: 1400px; }
+.s2-contrato-ancha .s2-rejilla.dos { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+@media (max-width: 1000px) { .s2-contrato-ancha .s2-rejilla.dos { grid-template-columns: 1fr; } }
 .s2-dictamen-ancha .s2-dictamen-panel { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); }
 .s2-dictamen-ancha .s2-dictamen-comparacion { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
 .sprint2-page .s2-dictamen-tabla th, .sprint2-page .s2-dictamen-tabla td { padding: 10px 12px; font-size: 14px; line-height: 1.4; }

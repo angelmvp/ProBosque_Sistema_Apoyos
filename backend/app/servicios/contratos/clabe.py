@@ -8,6 +8,7 @@ from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.nucleo.configuracion import obtener_configuracion
 from app.nucleo.excepciones import Conflicto, DatosInvalidos
 from app.nucleo.tiempo import ZONA
 from app.servicios.archivos.almacenamiento import guardar_documento_solicitud
@@ -21,6 +22,21 @@ from app.servicios.solicitudes import servicio as solicitudes
 from app.servicios.solicitudes.resumen import obtener_solicitud
 
 PESOS = (3, 7, 1)
+
+# Catálogo de bancos (pedido del equipo): clave de 3 dígitos con que empieza la CLABE (catálogo SPEI de
+# Banxico / ABM) y nombre. Son los bancos de uso común en México; PROBOSQUE no ha publicado cuáles acepta.
+BANCOS = {
+    "002": "Banamex", "012": "BBVA México", "014": "Santander", "021": "HSBC", "030": "BanBajío",
+    "036": "Inbursa", "042": "Mifel", "044": "Scotiabank", "058": "Banregio", "059": "Invex", "060": "Bansí",
+    "062": "Afirme", "072": "Banorte", "127": "Banco Azteca", "128": "Autofin", "130": "Compartamos",
+    "132": "Multiva", "136": "Intercam Banco", "137": "BanCoppel", "140": "Consubanco", "152": "Bancrea",
+    "166": "Banco del Bienestar", "019": "Banjército",
+}
+
+
+def catalogo_bancos() -> list[dict]:
+    return sorted(({"clave": clave, "nombre": nombre} for clave, nombre in BANCOS.items()),
+                  key=lambda banco: banco["nombre"].casefold())
 ESTADOS_SIN_EDICION = ("pagada", "concluida", "baja")
 
 
@@ -70,11 +86,18 @@ def guardar(sesion: Session, solicitud_id: int, usuario: Usuario, titular: str, 
     if not titular:
         errores.append({"campo": "titular", "mensaje": "Captura el titular de la cuenta."})
     if not banco:
-        errores.append({"campo": "banco", "mensaje": "Captura el banco."})
+        errores.append({"campo": "banco", "mensaje": "Elige el banco."})
+    elif banco not in BANCOS.values():
+        errores.append({"campo": "banco", "mensaje": "Elige un banco del catálogo."})
     if len(clabe) != 18 or not clabe.isdigit():
         errores.append({"campo": "clabe", "mensaje": "La CLABE debe tener 18 dígitos."})  # HU-19-CA-2
+    elif not obtener_configuracion().validar_clabe:
+        pass  # VALIDAR_CLABE=false: solo se exigen los 18 dígitos (pedido del equipo para las pruebas)
     elif not clabe_valida(clabe):
         errores.append({"campo": "clabe", "mensaje": "El dígito verificador de la CLABE no es válido."})
+    elif banco in BANCOS.values() and BANCOS.get(clabe[:3]) != banco:
+        errores.append({"campo": "clabe", "mensaje": f"La CLABE no es de {banco}: sus 3 primeros dígitos "
+                                                     "corresponden a otro banco."})
     if errores:
         raise DatosInvalidos("Los datos bancarios no son válidos.", errores)
     archivo = guardar_documento_solicitud(sesion, *caratula) if caratula else None
@@ -101,4 +124,4 @@ def propia(sesion: Session, solicitud_id: int, usuario: Usuario) -> dict:
     firmado = contrato is not None and contrato.estado == "firmado"
     bloqueada = solicitud.estado in ESTADOS_SIN_EDICION or pagada_por_deposito(sesion, solicitud_id)
     return {"contrato_firmado": firmado, "editable": firmado and not bloqueada,
-            "cuenta": a_dict(de_solicitud(sesion, solicitud_id))}
+            "cuenta": a_dict(de_solicitud(sesion, solicitud_id)), "bancos": catalogo_bancos()}

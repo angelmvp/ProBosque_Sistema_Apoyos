@@ -8,7 +8,7 @@ import { ProtegidaPorSesion } from "@/compartido/ProtegidaPorSesion";
 import { useSesion } from "@/modulos/acceso/ContextoSesion";
 
 type Contrato = { id: number; folio: string; programa: string; nombre: string; estado: string; monto_total: string;
-  fecha_limite_firma: string | null; estado_solicitud: string };
+  fecha_limite_firma: string | null; estado_solicitud: string; motivo_rechazo_firma: string };
 type SinContrato = { solicitud_id: number; folio: string; programa: string; nombre: string };
 const ETIQUETA: Record<string, string> = { borrador: "Borrador", en_revision: "En revisión jurídica", observado: "Observado",
   liberado: "Liberado para firma", firma_cargada: "Firma cargada", firmado: "Firmado", vencido: "Vencido (baja)" };
@@ -48,7 +48,9 @@ function Contenido() {
         <div className="s2-tabla-contenedor"><table className="s2-tabla">
           <thead><tr><th>Folio</th><th>Programa</th><th>Persona</th><th>Monto</th><th>Estado</th><th>Límite de firma</th><th></th></tr></thead>
           <tbody>{datos.contratos.map((c) => <tr key={c.id}><td>{c.folio}</td><td>{c.programa}</td><td>{c.nombre}</td><td>{dinero(c.monto_total)}</td>
-            <td><span className="s2-etiqueta s2-neutro">{ETIQUETA[c.estado] ?? c.estado}</span></td><td>{fechaCorta(c.fecha_limite_firma)}</td>
+            <td>{c.estado === "liberado" && c.motivo_rechazo_firma
+              ? <span className="s2-etiqueta s2-error" title={`Motivo: ${c.motivo_rechazo_firma}`}>Firma rechazada · la persona beneficiaria debe corregirla</span>
+              : <span className="s2-etiqueta s2-neutro">{ETIQUETA[c.estado] ?? c.estado}</span>}</td><td>{fechaCorta(c.fecha_limite_firma)}</td>
             <td><Link className="s2-enlace" href={`/contratos/${c.id}`}>Abrir</Link></td></tr>)}</tbody></table></div>}
     </section>
   </div>;

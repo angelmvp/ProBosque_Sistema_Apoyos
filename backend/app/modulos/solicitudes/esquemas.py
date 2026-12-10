@@ -35,6 +35,9 @@ class SolicitudSalida(BaseModel):
     correo_solicitante: str = ""
     acuse_disponible: bool = False
     acuse_envio_disponible: bool = False
+    # Estado del contrato una vez liberado para firma (HU-18); None mientras no se le muestre a la persona.
+    estado_contrato: str | None = None
+    firma_rechazada: bool = False
     observacion_recepcion: str = ""
     anio_convocatoria: int | None = None
     anios_refrendo: list[int] = Field(default_factory=list)

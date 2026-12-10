@@ -17,6 +17,7 @@ from app.servicios.archivos.almacenamiento import ruta_de_archivo
 from app.servicios.archivos.modelos import Archivo
 from app.servicios.solicitudes.modelos import Acuse, Recepcion
 from app.servicios.catalogo import servicio as catalogo
+from app.servicios.contratos.modelos import Contrato
 from app.servicios.consulta import servicio as consulta
 from app.servicios.seguimiento import requerimientos
 from app.servicios.solicitudes import servicio
@@ -38,6 +39,11 @@ def _salida(sesion: Session, solicitud) -> SolicitudSalida:
                                                          Acuse.tipo == "envio"))
     convocatoria = servicio.convocatoria_de(sesion, solicitud)
     anio = servicio.anio_convocatoria(sesion, solicitud)
+    contrato = sesion.scalar(select(Contrato).where(Contrato.solicitud_id == solicitud.id))
+    estado_contrato = contrato.estado if contrato else None
+    if estado_contrato in ("borrador", "en_revision", "observado"):
+        estado_contrato = None  # la persona solo ve el contrato liberado para firma
+    firma_rechazada = estado_contrato == "liberado" and bool(contrato.motivo_rechazo_firma)
     return SolicitudSalida(id=solicitud.id, prefolio=solicitud.prefolio,
                            programa=solicitud.programa.nombre,
                            programa_clave=solicitud.programa.clave,
@@ -56,6 +62,7 @@ def _salida(sesion: Session, solicitud) -> SolicitudSalida:
                            nombre_solicitante=nombre, correo_solicitante=persona.correo,
                            acuse_disponible=acuse_disponible is not None and servicio.acuse_recepcion_activo(),
                            acuse_envio_disponible=acuse_envio is not None,
+                           estado_contrato=estado_contrato, firma_rechazada=firma_rechazada,
                            observacion_recepcion=recepcion.observacion if recepcion else "",
                            anio_convocatoria=anio, anios_refrendo=anios_previos(anio),
                            convocatoria=({

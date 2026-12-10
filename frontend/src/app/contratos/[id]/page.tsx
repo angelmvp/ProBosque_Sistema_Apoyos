@@ -12,7 +12,7 @@ import { useSesion } from "@/modulos/acceso/ContextoSesion";
 type Contrato = { id: number; folio: string; programa: string; nombre: string; estado: string; estado_solicitud: string;
   superficie_ha: string; monto_total: string; actividades: string; observaciones_juridico: string; fecha_limite_firma: string | null;
   dias_habiles_restantes: number | null; fecha_fin: string | null; firmado_en: string | null; motivo_rechazo_firma: string;
-  tiene_archivo: boolean; tiene_firmado: boolean; archivo_id: number | null };
+  tiene_archivo: boolean; tiene_firmado: boolean; archivo_id: number | null; archivo_firmado_id: number | null };
 
 const ESTADO: Record<string, string> = { borrador: "Borrador", en_revision: "En revisión jurídica", observado: "Observado",
   liberado: "Pendiente de firma", firma_cargada: "Firma cargada, pendiente de validar", firmado: "Firmado", vencido: "Vencido (baja)" };
@@ -52,14 +52,15 @@ function Contenido() {
     <Link href="/contratos">← Contratos</Link>
     <p className="eyebrow">{firma ? "HU-18" : "HU-17"} · Folio {c.folio}</p>
     <h1>{titulo}</h1>
-    {firma ? <p className="nota">Estado: <strong>{ESTADO[c.estado]}</strong></p> : <p className="nota">{c.programa} · Estado: <strong>{ESTADO[c.estado] ?? c.estado}</strong></p>}
+    {firma ? <p className="nota">Estado: <strong>{ESTADO[c.estado]}</strong></p> : <p className="nota">{c.programa} · Estado: <strong>{c.estado === "liberado" && c.motivo_rechazo_firma
+      ? "Firma rechazada, la persona beneficiaria debe corregirla y subirla de nuevo" : ESTADO[c.estado] ?? c.estado}</strong></p>}
     {mensaje && <p className="s2-mensaje" role="status">{mensaje}</p>}
     {c.observaciones_juridico && <div className="s2-mensaje error">Observaciones de Jurídica: {c.observaciones_juridico}</div>}
     {c.motivo_rechazo_firma && <div className="s2-mensaje error">Firma rechazada: {c.motivo_rechazo_firma}</div>}
 
     {firma ? <div className="s2-rejilla dos">
       <section className="tarjeta"><h2>Documento firmado</h2>
-        {c.tiene_firmado ? <VisorPdf ruta={`/api/contratos/${id}/archivo-firmado`} titulo="Contrato firmado" nombreDescarga={`contrato-firmado-${c.folio}.pdf`} alto="45vh" />
+        {c.tiene_firmado ? <VisorPdf ruta={`/api/contratos/${id}/archivo-firmado?v=${c.archivo_firmado_id ?? 0}`} titulo="Contrato firmado" nombreDescarga={`contrato-firmado-${c.folio}.pdf`} alto="45vh" />
           : <p className="s2-vacio">Todavía no se carga el contrato firmado.</p>}</section>
       <section className="tarjeta">
         <h2>Firmantes</h2>

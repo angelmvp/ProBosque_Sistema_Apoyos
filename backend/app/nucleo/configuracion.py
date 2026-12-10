@@ -33,6 +33,9 @@ class Configuracion(BaseSettings):
     # HU-10: validar que el polígono quede dentro de la zona declarada en la solicitud (municipio o
     # localidad, según OpenStreetMap). Apagado por omisión (pedido del equipo); con true se exige.
     validar_zona_predio: bool = False
+    # HU-19 (pedido del equipo, 2026-12-10): revisar el dígito verificador de la CLABE y que sus 3 primeros
+    # dígitos sean del banco elegido. Apagado para poder probar con CLABE de ejemplo; los 18 dígitos siempre se exigen.
+    validar_clabe: bool = False
     # HU-10.5 (corrección del profesor, 2026-12-09): la Delegación Regional valida el polígono levantado
     # antes del dictamen técnico. Activa por omisión; con false el polígono pasa directo al dictaminador.
     validacion_poligono_activa: bool = True

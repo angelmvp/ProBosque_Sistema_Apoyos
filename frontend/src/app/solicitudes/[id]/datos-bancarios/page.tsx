@@ -6,7 +6,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { api, ErrorApi } from "@/compartido/api";
 import { ProtegidaPorSesion } from "@/compartido/ProtegidaPorSesion";
 
-type Estado = { contrato_firmado: boolean; editable: boolean;
+type Estado = { contrato_firmado: boolean; editable: boolean; bancos: { clave: string; nombre: string }[];
   cuenta: { titular: string; banco: string; clabe: string; tiene_caratula: boolean } | null };
 
 // Mockup HU-19: titular, banco, CLABE (18 dígitos), estado de cuenta o carátula y «Guardar datos bancarios».
@@ -45,11 +45,14 @@ function Contenido() {
         {cuenta.tiene_caratula && " · Carátula adjunta"}</p>
       {!estado.editable && <p className="nota">Ya no se pueden modificar: existe un pago por depósito o tu apoyo ya no admite cambios.</p>}</section>}
     {estado.contrato_firmado && estado.editable && <form className="tarjeta formulario" onSubmit={guardar} noValidate>
-      <label className="s2-campo">Titular de la cuenta<input name="titular" type="text" defaultValue={cuenta?.titular ?? ""} aria-invalid={!!errores.titular} />
+      <label className="s2-campo">Titular de la cuenta<input name="titular" type="text" placeholder="Ej. Juan Pérez García" defaultValue={cuenta?.titular ?? ""} aria-invalid={!!errores.titular} />
         {errores.titular && <span className="s2-error-campo">{errores.titular}</span>}</label>
-      <label className="s2-campo">Banco<input name="banco" type="text" defaultValue={cuenta?.banco ?? ""} aria-invalid={!!errores.banco} />
+      <label className="s2-campo">Banco<select name="banco" defaultValue={cuenta?.banco ?? ""} aria-invalid={!!errores.banco}>
+          <option value="" disabled>Elige el banco</option>
+          {estado.bancos.map((b) => <option key={b.clave} value={b.nombre}>{b.nombre}</option>)}
+        </select>
         {errores.banco && <span className="s2-error-campo">{errores.banco}</span>}</label>
-      <label className="s2-campo">CLABE interbancaria (18 dígitos)<input name="clabe" type="text" inputMode="numeric" maxLength={18} autoComplete="off" aria-invalid={!!errores.clabe} />
+      <label className="s2-campo">CLABE interbancaria (18 dígitos)<input name="clabe" type="text" placeholder="Ej. 0121800012345678XX" inputMode="numeric" maxLength={18} autoComplete="off" aria-invalid={!!errores.clabe} />
         {errores.clabe && <span className="s2-error-campo">{errores.clabe}</span>}</label>
       <label className="s2-campo">Estado de cuenta o carátula bancaria<input name="caratula" type="file" accept="application/pdf,image/png,image/jpeg" /></label>
       <div className="acciones"><button className="s2-boton primario" type="submit">Guardar datos bancarios</button></div>

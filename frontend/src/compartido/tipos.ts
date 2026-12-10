@@ -46,7 +46,7 @@ export interface Solicitud {
   recibida_en: string | null; folio: string | null; faltantes: RequisitoSolicitud[];
   datos_501: Record<string, unknown>; datos_502: Record<string, unknown>;
   aviso_privacidad: boolean; nombre_solicitante: string; correo_solicitante: string;
-  acuse_disponible: boolean; acuse_envio_disponible: boolean; observacion_recepcion: string;
+  acuse_disponible: boolean; acuse_envio_disponible: boolean; estado_contrato?: string | null; firma_rechazada?: boolean; observacion_recepcion: string;
   anio_convocatoria: number | null; anios_refrendo: number[];
   convocatoria: ConvocatoriaSolicitud | null;
 }
