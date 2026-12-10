@@ -224,7 +224,7 @@ def cerrar(sesion: Session, visita: Visita, usuario: Usuario) -> Visita:
     visita.cerrada_por_id = usuario.id
     expediente = exp.de_solicitud(sesion, solicitud)
     # Si el polígono ya se capturó (se permite antes de cerrar la visita), el expediente no retrocede.
-    if expediente.estado not in ("poligono_registrado", "no_elegible"):
+    if expediente.estado not in ("poligono_registrado", "poligono_validado", "poligono_devuelto", "no_elegible"):
         expediente.estado = "diagnosticado"
     tecnico = sesion.get(Usuario, visita.tecnico_id)
     contenido = construir_pdf([

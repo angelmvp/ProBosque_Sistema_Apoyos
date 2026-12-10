@@ -11,13 +11,15 @@ import { useSesion } from "@/modulos/acceso/ContextoSesion";
 type Estado = "programada" | "realizada" | "no_realizada";
 // «Realizada · falta polígono» no es un estado de la visita: es una visita realizada cuyo polígono (HU-10)
 // todavía no se captura. Se muestra y se filtra aparte para que el técnico vea qué le falta.
-type EstadoCola = Estado | "falta_poligono";
+type EstadoCola = Estado | "falta_poligono" | "poligono_devuelto";
 type Visita = { id: number; solicitud_id: number; folio: string | null; municipio: string; predio: string; fecha_programada: string;
-  tecnico_id: number; tecnico: string; estado: Estado; lugar_en_cola: number | null; poligono_registrado: boolean };
+  tecnico_id: number; tecnico: string; estado: Estado; lugar_en_cola: number | null; poligono_registrado: boolean; poligono_devuelto: boolean };
 type Tecnico = { id: number; nombre: string };
-const CLASES: Record<EstadoCola, string> = { programada: "s2-aviso", falta_poligono: "s2-aviso", realizada: "s2-exito", no_realizada: "s2-error" };
-const ETIQUETAS: Record<EstadoCola, string> = { programada: "En cola", falta_poligono: "Realizada · falta polígono", realizada: "Realizada", no_realizada: "No realizada" };
-const estadoCola = (v: Visita): EstadoCola => (v.estado === "realizada" && !v.poligono_registrado ? "falta_poligono" : v.estado);
+const CLASES: Record<EstadoCola, string> = { programada: "s2-aviso", falta_poligono: "s2-aviso", poligono_devuelto: "s2-error", realizada: "s2-exito", no_realizada: "s2-error" };
+const ETIQUETAS: Record<EstadoCola, string> = { programada: "En cola", falta_poligono: "Realizada · falta polígono", poligono_devuelto: "Polígono devuelto", realizada: "Realizada", no_realizada: "No realizada" };
+// HU-10.5: si la Delegación devolvió el polígono, el técnico lo ve en su cola para corregirlo.
+const estadoCola = (v: Visita): EstadoCola => (v.estado === "realizada" && !v.poligono_registrado ? "falta_poligono"
+  : v.estado === "realizada" && v.poligono_devuelto ? "poligono_devuelto" : v.estado);
 
 function Contenido() {
   const { tiene } = useSesion();
@@ -70,6 +72,8 @@ function Contenido() {
           <td><Link className="s2-enlace" href={`/visitas/${v.id}`}>Abrir</Link>
             {tiene("poligonos.capturar") && estadoCola(v) === "falta_poligono" &&
               <> · <Link className="s2-enlace" href={`/poligonos/${v.solicitud_id}`}>Levantar polígono</Link></>}
+            {tiene("poligonos.capturar") && estadoCola(v) === "poligono_devuelto" &&
+              <> · <Link className="s2-enlace" href={`/poligonos/${v.solicitud_id}`}>Corregir polígono</Link></>}
             {tiene("visitas.programar") && v.estado === "programada" &&
               <> · <button type="button" className="s2-enlace" onClick={() => void reasignar(v)}>Reasignar</button></>}</td>
         </tr>)}</tbody></table></div>}

@@ -9,7 +9,7 @@ from sqlalchemy import select
 from app.nucleo import base_datos
 from app.servicios.catalogo.modelos import Programa
 from app.servicios.solicitudes.modelos import Solicitud
-from pruebas.ayudas import borrador, enviar, revisar_todo
+from pruebas.ayudas import borrador, enviar, revisar_todo, validar_poligono
 
 FOTO = b"\x89PNG\r\n\x1a\n" + b"0" * 64
 LAT, LON = 19.29, -99.65
@@ -336,9 +336,80 @@ def test_hu10_requiere_folio_y_permiso(como, pdf_valido):
     assert como("coordinador.tecnico").get("/api/poligonos/pendientes").status_code == 403
 
 
+# ===================== HU-10.5 (corrección del profesor) =====================
+
+VALIDAR = {"decision": "validar", "zona_correcta": True, "trazo_correcto": True}
+
+
+def test_hu10_5_ca1_la_delegacion_valida_el_poligono_antes_del_dictamen(como, pdf_valido):
+    """HU-10.5-CA-1: el polígono levantado espera la validación de la Delegación (zona y trazo); sin ella
+    el dictamen técnico no se emite y, al validarlo, pasa al dictaminador."""
+    cliente, solicitud_id = _expediente_completo(como, pdf_valido, validar=False)
+    dictaminador = como("tecnico.dictaminador")
+    ctx = dictaminador.get(f"/api/dictamenes/solicitudes/{solicitud_id}").json()["contexto"]
+    assert not ctx["expediente_completo"] and any("Delegación" in p for p in ctx["pendientes"])
+    assert dictaminador.post(f"/api/dictamenes/solicitudes/{solicitud_id}/emitir", json=BUENOS).status_code == 409
+    delegacion = como("delegacion.toluca")
+    fila = next(f for f in delegacion.get("/api/poligonos/pendientes").json() if f["solicitud_id"] == solicitud_id)
+    assert fila["poligono"]["validacion"] == "pendiente"
+    url = f"/api/poligonos/solicitudes/{solicitud_id}/validacion"
+    # los dos puntos son obligatorios para validar
+    r = delegacion.post(url, json={**VALIDAR, "trazo_correcto": False})
+    assert r.status_code == 422 and r.json()["campos"][0]["campo"] == "trazo_correcto"
+    r = delegacion.post(url, json=VALIDAR)
+    assert r.status_code == 200, r.text
+    validacion = r.json()["validacion"]
+    assert validacion["estado"] == "validado" and validacion["validado_por"] and validacion["validado_en"]
+    assert como("direccion.general").get("/api/expedientes").json()[0]["estado"] == "poligono_validado"
+    assert dictaminador.get(f"/api/dictamenes/solicitudes/{solicitud_id}").json()["contexto"]["expediente_completo"]
+    assert dictaminador.post(f"/api/dictamenes/solicitudes/{solicitud_id}/emitir", json=BUENOS).status_code == 200
+    # ya dictaminada, no se vuelve a validar
+    assert delegacion.post(url, json=VALIDAR).status_code == 409
+
+
+def test_hu10_5_ca2_la_delegacion_devuelve_el_poligono_al_tecnico(como, pdf_valido):
+    """HU-10.5-CA-2: la Delegación devuelve el polígono con observaciones; el técnico lo corrige y vuelve
+    a esperar la validación."""
+    cliente, solicitud_id = _expediente_completo(como, pdf_valido, validar=False)
+    delegacion = como("delegacion.toluca")
+    url = f"/api/poligonos/solicitudes/{solicitud_id}/validacion"
+    assert delegacion.post(url, json={"decision": "devolver"}).status_code == 422  # sin observaciones
+    r = delegacion.post(url, json={"decision": "devolver", "zona_correcta": True,
+                                   "observaciones": "El trazo incluye el camino vecinal del lado norte."})
+    assert r.status_code == 200 and r.json()["validacion"]["estado"] == "devuelto"
+    assert como("direccion.general").get("/api/expedientes").json()[0]["estado"] == "poligono_devuelto"
+    ctx = como("tecnico.dictaminador").get(f"/api/dictamenes/solicitudes/{solicitud_id}").json()["contexto"]
+    assert any("devolvió" in p for p in ctx["pendientes"])
+    tecnico = como(_visita_de(como, solicitud_id)["tecnico_correo"].split("@")[0])
+    datos = tecnico.get(f"/api/poligonos/solicitudes/{solicitud_id}").json()["poligono"]
+    assert "camino vecinal" in datos["validacion"]["observaciones"]
+    r = tecnico.put(f"/api/poligonos/solicitudes/{solicitud_id}", json={"vertices": cuadro(5)})
+    assert r.status_code == 200 and r.json()["validacion"]["estado"] == "pendiente"
+    assert como("direccion.general").get("/api/expedientes").json()[0]["estado"] == "poligono_registrado"
+
+
+def test_hu10_5_ca3_desactivada_el_poligono_pasa_directo_al_dictamen(como, pdf_valido, monkeypatch):
+    """HU-10.5-CA-3: con VALIDACION_POLIGONO_ACTIVA=false no se pide la validación de la Delegación."""
+    from app.nucleo.configuracion import obtener_configuracion
+    monkeypatch.setattr(obtener_configuracion(), "validacion_poligono_activa", False)
+    cliente, solicitud_id = _expediente_completo(como, pdf_valido, validar=False)
+    dictaminador = como("tecnico.dictaminador")
+    assert dictaminador.get(f"/api/dictamenes/solicitudes/{solicitud_id}").json()["contexto"]["expediente_completo"]
+    assert como("delegacion.toluca").post(f"/api/poligonos/solicitudes/{solicitud_id}/validacion",
+                                          json=VALIDAR).status_code == 409
+    assert dictaminador.post(f"/api/dictamenes/solicitudes/{solicitud_id}/emitir", json=BUENOS).status_code == 200
+
+
+def test_hu10_5_solo_la_delegacion_valida(como, pdf_valido):
+    cliente, solicitud_id = _expediente_completo(como, pdf_valido, validar=False)
+    url = f"/api/poligonos/solicitudes/{solicitud_id}/validacion"
+    for usuario in ("tecnico.campo", "tecnico.dictaminador", "coordinador.tecnico"):
+        assert como(usuario).post(url, json=VALIDAR).status_code == 403
+
+
 # ===================== HU-11 =====================
 
-def _expediente_completo(como, pdf, hectareas=5):
+def _expediente_completo(como, pdf, hectareas=5, validar=True):
     cliente, solicitud_id = _recibida(como, pdf)
     visita = _visita_de(como, solicitud_id)
     visita_id = visita["id"]
@@ -349,6 +420,8 @@ def _expediente_completo(como, pdf, hectareas=5):
     assert tecnico.post(f"/api/visitas/{visita_id}/cerrar").status_code == 200
     assert tecnico.put(f"/api/poligonos/solicitudes/{solicitud_id}",
                        json={"vertices": cuadro(hectareas)}).status_code == 200
+    if validar:
+        validar_poligono(como, solicitud_id)
     return cliente, solicitud_id
 
 

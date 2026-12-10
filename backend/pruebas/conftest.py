@@ -28,6 +28,8 @@ os.environ["URL_BASE_DATOS"] = URL_PRUEBAS
 os.environ["CARGAR_DATOS_DEMO"] = "false"
 # Las pruebas del acuse de recepción (HU-07) siguen vigentes: aquí se activa el interruptor.
 os.environ["ACUSE_RECEPCION_ACTIVO"] = "true"
+# HU-10.5: la validación del polígono por la Delegación se prueba activa, como queda por omisión.
+os.environ["VALIDACION_POLIGONO_ACTIVA"] = "true"
 os.environ.setdefault("CLAVE_SECRETA", "clave-solo-para-pruebas")
 
 from app.main import crear_app  # noqa: E402  (después de fijar el entorno)

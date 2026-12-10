@@ -165,7 +165,7 @@ class Escenario:
                       if v["solicitud_id"] == solicitud_id and v["estado"] == "programada")
         return visita["id"], visita["tecnico_correo"].split("@")[0]
 
-    def visita_y_poligono(self, solicitud_id: int, hectareas: float, indice: int) -> None:
+    def visita_y_poligono(self, solicitud_id: int, hectareas: float, indice: int, validar: bool = True) -> None:
         visita_id, usuario_tecnico = self.visita_asignada(solicitud_id)
         tecnico = self.como(usuario_tecnico)
         tecnico.put(f"/api/visitas/{visita_id}/diagnostico", json={"cobertura": "Media", "accesibilidad": "Buena"})
@@ -177,6 +177,15 @@ class Escenario:
         tecnico.put(f"/api/poligonos/solicitudes/{solicitud_id}", json={"vertices": [
             {"lat": lat, "lon": lon}, {"lat": lat, "lon": lon + dlon},
             {"lat": lat + dlat, "lon": lon + dlon}, {"lat": lat + dlat, "lon": lon}]})
+        if validar:
+            self.validar_poligono(solicitud_id)
+
+    def validar_poligono(self, solicitud_id: int) -> None:
+        """HU-10.5: la Delegación valida el polígono (si la validación está activa)."""
+        delegacion = self.como("delegacion.toluca")
+        if delegacion.get(f"/api/poligonos/solicitudes/{solicitud_id}")["validacion_activa"]:
+            delegacion.post(f"/api/poligonos/solicitudes/{solicitud_id}/validacion", json={
+                "decision": "validar", "zona_correcta": True, "trazo_correcto": True})
 
     def dictamen_tecnico(self, solicitud_id: int, viabilidad: dict, procede=True) -> None:
         criterios = {"zona_elegible": True, "vegetacion_acorde": True, **viabilidad}

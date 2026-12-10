@@ -60,6 +60,10 @@ def contexto(sesion: Session, solicitud: Solicitud) -> dict:
         pendientes.append("Falta cerrar la visita técnica con su diagnóstico.")
     if poligono is None:
         pendientes.append("Falta registrar el polígono del predio.")
+    elif poligonos.falta_validacion(poligono):  # HU-10.5
+        pendientes.append(
+            "La Delegación devolvió el polígono al técnico de campo para corregirlo."
+            if poligono.validacion == "devuelto" else "Falta que la Delegación valide el polígono.")
     automaticos = {
         "superficie_coincide": bool(poligono and poligonos.coincide_con_declarada(poligono)),
         "evidencia_fotografica": bool(realizada and visita.evidencias),

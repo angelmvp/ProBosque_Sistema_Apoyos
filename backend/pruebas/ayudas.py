@@ -151,6 +151,16 @@ def hasta_visita_y_poligono(como, solicitud_id, hectareas=5):
     assert tecnico.post(f"/api/visitas/{visita_id}/cerrar").status_code == 200
     r = tecnico.put(f"/api/poligonos/solicitudes/{solicitud_id}", json={"vertices": cuadro(hectareas)})
     assert r.status_code == 200, r.text
+    validar_poligono(como, solicitud_id)
+
+
+VALIDACION_OK = {"decision": "validar", "zona_correcta": True, "trazo_correcto": True}
+
+
+def validar_poligono(como, solicitud_id):
+    """HU-10.5: la Delegación valida el polígono para que pase al dictamen técnico."""
+    r = como("delegacion.toluca").post(f"/api/poligonos/solicitudes/{solicitud_id}/validacion", json=VALIDACION_OK)
+    assert r.status_code == 200, r.text
 
 
 DICTAMEN_TECNICO = {"criterios": {"zona_elegible": True, "vegetacion_acorde": True},

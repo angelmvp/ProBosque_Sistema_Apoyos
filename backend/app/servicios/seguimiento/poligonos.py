@@ -1,16 +1,20 @@
-"""HU-10: polígono georreferenciado del predio y validación de condiciones."""
+"""HU-10: polígono georreferenciado del predio y validación de condiciones.
+HU-10.5 (corrección del profesor): la Delegación Regional valida el polígono antes del dictamen técnico."""
 import math
 import re
+from datetime import datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.nucleo.configuracion import obtener_configuracion
 from app.nucleo.excepciones import Conflicto, DatosInvalidos
+from app.nucleo.tiempo import ZONA
 from app.servicios.bitacora.servicio import registrar
 from app.servicios.autenticacion.modelos import Usuario
 from app.servicios.seguimiento import expediente as exp
 from app.servicios.seguimiento import zona as zonas
-from app.servicios.seguimiento.modelos import Poligono
+from app.servicios.seguimiento.modelos import DictamenTecnico, Poligono
 from app.servicios.solicitudes.modelos import Solicitud
 
 RADIO_TIERRA_M = 6371008.8
@@ -129,6 +133,12 @@ def registrar_poligono(sesion: Session, solicitud: Solicitud, usuario: Usuario,
     poligono.elegible = elegible
     poligono.motivo = motivo
     poligono.capturado_por_id = usuario.id
+    # HU-10.5: un polígono nuevo o corregido vuelve a esperar la validación de la Delegación. Las
+    # observaciones de una devolución se conservan para que el técnico vea qué se le pidió.
+    poligono.validacion = "pendiente"
+    poligono.zona_correcta = poligono.trazo_correcto = False
+    poligono.validado_por_id = None
+    poligono.validado_en = None
     expediente.estado = "poligono_registrado" if elegible else "no_elegible"
     sesion.flush()
     registrar(sesion, accion="poligono_registrado" if elegible else "poligono_no_elegible",
@@ -156,6 +166,69 @@ def coincide_con_declarada(poligono: Poligono) -> bool:
         poligono.diferencia_porcentaje <= TOLERANCIA_DECLARADA * 100
 
 
+# ---------- HU-10.5: validación de la Delegación Regional ----------
+VALIDACIONES = ("pendiente", "validado", "devuelto")
+PUNTOS_VALIDACION = {
+    "zona_correcta": "El polígono cae en la región de la delegación y en el municipio declarado",
+    "trazo_correcto": "El trazo corresponde al predio real (no se sale a caminos, zona urbana ni cuerpos de agua)",
+}
+
+
+def validacion_activa() -> bool:
+    """Interruptor VALIDACION_POLIGONO_ACTIVA: activo por omisión (corrección del profesor). Apagado, el
+    polígono elegible pasa directo al dictamen técnico, como antes."""
+    return obtener_configuracion().validacion_poligono_activa
+
+
+def falta_validacion(poligono: Poligono | None) -> bool:
+    """El dictamen técnico espera a la Delegación: hay polígono elegible y no está validado."""
+    return validacion_activa() and poligono is not None and poligono.elegible and poligono.validacion != "validado"
+
+
+def validar_poligono(sesion: Session, solicitud: Solicitud, usuario: Usuario, decision: str,
+                     zona_correcta: bool, trazo_correcto: bool, observaciones: str) -> Poligono:
+    """La Delegación valida el polígono (pasa al dictamen técnico) o lo devuelve al técnico de campo."""
+    if not validacion_activa():
+        raise Conflicto("La validación del polígono por la Delegación está desactivada.")
+    if decision not in {"validar", "devolver"}:
+        raise DatosInvalidos("La decisión debe ser «validar» o «devolver».")
+    if solicitud.estado != "recibida":
+        raise Conflicto("Solo se valida el polígono de solicitudes con folio que no se han dictaminado.")
+    poligono = obtener(sesion, solicitud.id)
+    if poligono is None:
+        raise Conflicto("La solicitud todavía no tiene polígono levantado.")
+    if not poligono.elegible:
+        raise Conflicto("El polígono no es elegible; el técnico de campo debe corregirlo.")
+    dictamen = sesion.scalar(select(DictamenTecnico).where(DictamenTecnico.solicitud_id == solicitud.id))
+    if dictamen is not None and dictamen.estado == "emitido":
+        raise Conflicto("El dictamen técnico ya se emitió; el polígono ya no se valida.")
+    observaciones = (observaciones or "").strip()
+    if decision == "validar":
+        fallan = [{"campo": clave, "mensaje": f"Confirma: {texto}."}
+                  for clave, texto, ok in (("zona_correcta", PUNTOS_VALIDACION["zona_correcta"], zona_correcta),
+                                           ("trazo_correcto", PUNTOS_VALIDACION["trazo_correcto"], trazo_correcto))
+                  if not ok]
+        if fallan:
+            raise DatosInvalidos("Para validar, confirma los dos puntos; si alguno no se cumple, devuélvelo "
+                                 "al técnico de campo.", fallan)
+    elif not observaciones:
+        raise DatosInvalidos("Escribe qué debe corregir el técnico de campo.",
+                             [{"campo": "observaciones", "mensaje": "Las observaciones son obligatorias al devolver."}])
+    poligono.validacion = "validado" if decision == "validar" else "devuelto"
+    poligono.zona_correcta = bool(zona_correcta)
+    poligono.trazo_correcto = bool(trazo_correcto)
+    poligono.observaciones_validacion = observaciones
+    poligono.validado_por_id = usuario.id
+    poligono.validado_en = datetime.now(ZONA)
+    exp.de_solicitud(sesion, solicitud).estado = (
+        "poligono_validado" if decision == "validar" else "poligono_devuelto")
+    sesion.flush()
+    registrar(sesion, accion="poligono_validado" if decision == "validar" else "poligono_devuelto",
+              recurso=f"solicitud:{solicitud.id}", resultado="exitoso",
+              detalle=observaciones[:200], usuario_id=usuario.id)
+    return poligono
+
+
 def a_dict(poligono: Poligono) -> dict:
     return {"solicitud_id": poligono.solicitud_id, "vertices": poligono.vertices,
             "superficie_calculada_ha": poligono.superficie_calculada_ha,
@@ -163,4 +236,8 @@ def a_dict(poligono: Poligono) -> dict:
             "diferencia_porcentaje": poligono.diferencia_porcentaje,
             "coincide_con_declarada": coincide_con_declarada(poligono),
             "elegible": poligono.elegible, "motivo": poligono.motivo,
-            "capturado_en": poligono.capturado_en}
+            "capturado_en": poligono.capturado_en,
+            "validacion": {"estado": poligono.validacion, "zona_correcta": poligono.zona_correcta,
+                           "trazo_correcto": poligono.trazo_correcto,
+                           "observaciones": poligono.observaciones_validacion,
+                           "validado_por_id": poligono.validado_por_id, "validado_en": poligono.validado_en}}

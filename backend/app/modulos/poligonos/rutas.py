@@ -1,6 +1,6 @@
-"""HU-10: polígono georreferenciado del predio (captura manual de coordenadas)."""
+"""HU-10: polígono georreferenciado del predio. HU-10.5: validación de la Delegación Regional."""
 from fastapi import APIRouter, Depends, File, UploadFile
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -14,7 +14,7 @@ from app.servicios.solicitudes import servicio as solicitudes
 from app.servicios.solicitudes.modelos import Solicitud
 
 router = APIRouter(prefix="/api/poligonos", tags=["Polígonos"])
-CAPTURAR, VER = "poligonos.capturar", "poligonos.ver"
+CAPTURAR, VER, VALIDAR = "poligonos.capturar", "poligonos.ver", "poligonos.validar"
 
 
 class Vertice(BaseModel):
@@ -24,6 +24,27 @@ class Vertice(BaseModel):
 
 class PoligonoEntrada(BaseModel):
     vertices: list[Vertice]
+
+
+class ValidacionEntrada(BaseModel):
+    decision: str  # validar | devolver
+    zona_correcta: bool = False
+    trazo_correcto: bool = False
+    observaciones: str = Field(default="", max_length=3000)
+
+
+def _nombre(sesion: Session, usuario_id: int | None) -> str:
+    usuario = sesion.get(Usuario, usuario_id) if usuario_id else None
+    if usuario is None:
+        return ""
+    return " ".join(filter(None, [usuario.nombre, usuario.apellido_paterno, usuario.apellido_materno]))
+
+
+def _poligono_dict(sesion: Session, poligono) -> dict:
+    datos = poligonos.a_dict(poligono)
+    datos["capturado_por"] = _nombre(sesion, poligono.capturado_por_id)
+    datos["validacion"]["validado_por"] = _nombre(sesion, poligono.validado_por_id)
+    return datos
 
 
 def _solicitud(sesion: Session, solicitud_id: int, usuario: Usuario) -> Solicitud:
@@ -47,7 +68,9 @@ def pendientes(usuario: Usuario = Depends(requiere_permiso(VER)), sesion: Sessio
                       "superficie_declarada_ha": poligonos._declarada_ha(solicitud),
                       "poligono": None if poligono is None else {
                           "superficie_calculada_ha": poligono.superficie_calculada_ha,
-                          "elegible": poligono.elegible}})
+                          "elegible": poligono.elegible,
+                          # HU-10.5: None si la validación de la Delegación está desactivada.
+                          "validacion": poligono.validacion if poligonos.validacion_activa() else None}})
     return filas
 
 
@@ -66,6 +89,7 @@ def obtener(solicitud_id: int, usuario: Usuario = Depends(requiere_permiso(VER))
             sesion: Session = Depends(obtener_sesion)):
     solicitud = _solicitud(sesion, solicitud_id, usuario)
     poligono = poligonos.obtener(sesion, solicitud.id)
+    dictamen = dictamenes.obtener(sesion, solicitud.id)
     return {"solicitud_id": solicitud.id, "folio": solicitudes.folio_de(sesion, solicitud.id).valor
             if solicitudes.folio_de(sesion, solicitud.id) else None,
             "programa": solicitud.programa.nombre,
@@ -74,9 +98,13 @@ def obtener(solicitud_id: int, usuario: Usuario = Depends(requiere_permiso(VER))
             "localidad": (solicitud.datos_501 or {}).get("poblacion_localidad", ""),
             "predio": (solicitud.datos_501 or {}).get("predio_nombre", ""),
             "validar_zona": zonas.validar_zona_activa(),
+            "validacion_activa": poligonos.validacion_activa(),
+            "puntos_validacion": poligonos.PUNTOS_VALIDACION,
+            "estado_solicitud": solicitud.estado,
+            "dictamen_emitido": bool(dictamen and dictamen.estado == "emitido"),
             "superficie_declarada_ha": poligonos._declarada_ha(solicitud),
             "minimo_programa_ha": poligonos.MINIMOS_HA.get(solicitud.programa.clave),
-            "poligono": poligonos.a_dict(poligono) if poligono else None}
+            "poligono": _poligono_dict(sesion, poligono) if poligono else None}
 
 
 @router.get("/solicitudes/{solicitud_id}/zona", summary="Municipio y zona cercana de la solicitud, para el mapa")
@@ -95,4 +123,15 @@ def guardar(solicitud_id: int, entrada: PoligonoEntrada,
     solicitud = _solicitud(sesion, solicitud_id, usuario)
     poligono = poligonos.registrar_poligono(sesion, solicitud, usuario,
                                             [v.model_dump() for v in entrada.vertices])
-    return poligonos.a_dict(poligono)
+    return _poligono_dict(sesion, poligono)
+
+
+@router.post("/solicitudes/{solicitud_id}/validacion",
+             summary="HU-10.5: la Delegación valida el polígono o lo devuelve al técnico de campo")
+def validar(solicitud_id: int, entrada: ValidacionEntrada,
+            usuario: Usuario = Depends(requiere_permiso(VALIDAR)),
+            sesion: Session = Depends(obtener_sesion)):
+    solicitud = _solicitud(sesion, solicitud_id, usuario)
+    poligono = poligonos.validar_poligono(sesion, solicitud, usuario, entrada.decision, entrada.zona_correcta,
+                                          entrada.trazo_correcto, entrada.observaciones)
+    return _poligono_dict(sesion, poligono)

@@ -17,7 +17,7 @@ ROLES = {
     "solicitante": ("Persona solicitante", ["convocatorias.consultar", "solicitudes.gestionar_propias"]),
     "delegacion_regional": ("Delegación Regional Forestal",
                             ["expedientes.ver_delegacion", "solicitudes.recibir", "visitas.ver",
-                             "visitas.diagnosticar", "poligonos.ver", "contratos.ver", "contratos.validar_firma",
+                             "visitas.diagnosticar", "poligonos.ver", "poligonos.validar", "contratos.ver", "contratos.validar_firma",
                              "cumplimiento.verificar"]),
     "direccion_general": ("Dirección General de PROBOSQUE",
                           ["publicaciones.gestionar", "expedientes.ver_todos", "juridico.ver",

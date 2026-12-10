@@ -6,15 +6,14 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/compartido/api";
 import { ProtegidaPorSesion } from "@/compartido/ProtegidaPorSesion";
+import { useSesion } from "@/modulos/acceso/ContextoSesion";
 
 import type { Vertice, Zonas } from "./MapaPredio";
+import ValidacionDelegacion, { type Datos, type Poligono } from "./ValidacionDelegacion";
 
 // Leaflet necesita el navegador: el mapa no se genera en el servidor.
 const MapaPredio = dynamic(() => import("./MapaPredio"), { ssr: false,
   loading: () => <div className="s2-mapa-predio vacio">Cargando mapa…</div> });
-type Poligono = { vertices: { lat: number; lon: number }[]; superficie_calculada_ha: number; superficie_declarada_ha: number | null;
-  diferencia_porcentaje: number | null; coincide_con_declarada: boolean; elegible: boolean; motivo: string };
-type Datos = { folio: string; programa: string; municipio: string; localidad: string; predio: string; validar_zona: boolean; superficie_declarada_ha: number | null; minimo_programa_ha: number | null; poligono: Poligono | null };
 
 const RADIO_TIERRA_M = 6371008.8;
 
@@ -36,6 +35,9 @@ function superficieHa(puntos: { x: number; y: number }[]) {
 
 function Contenido() {
   const { id } = useParams<{ id: string }>();
+  const { tiene } = useSesion();
+  // HU-10.5: la Delegación (ve polígonos y los valida, no los captura) entra a la validación.
+  const modoDelegacion = tiene("poligonos.validar") && !tiene("poligonos.capturar");
   const [datos, setDatos] = useState<Datos | null>(null);
   const [vertices, setVertices] = useState<Vertice[]>([{ lat: "", lon: "" }, { lat: "", lon: "" }, { lat: "", lon: "" }]);
   const [mensaje, setMensaje] = useState("");
@@ -82,20 +84,25 @@ function Contenido() {
     } catch (e) { avisar((e as Error).message, true); }
   }
   if (!datos) return <div className="sprint2-page"><p>{mensaje || "Cargando…"}</p></div>;
+  if (modoDelegacion) return <ValidacionDelegacion id={id} datos={datos} zonas={zonas}
+    onGuardado={(poligono) => setDatos((previo) => previo && { ...previo, poligono })} />;
   const p = datos.poligono;
+  const esperaDelegacion = datos.validacion_activa;
   // Fin del trabajo del técnico de campo (HU-09 y HU-10): sigue el dictamen técnico (HU-11), que hace otra persona.
   if (terminado && p) return <div className="sprint2-page s2-confirmacion">
     <p className="eyebrow">HU-10 · Rol: Técnico de campo · Folio {datos.folio}</p>
     <article className="s2-tarjeta-acuse">
       <span className="s2-etiqueta s2-exito">Polígono levantado</span>
-      <h1>En espera del dictamen técnico</h1>
-      <p>La visita y el polígono del predio quedaron en el expediente. <strong>Tu trabajo como técnico de campo en esta solicitud terminó.</strong> Sigue el dictamen técnico (HU-11), a cargo del técnico dictaminador.</p>
+      <h1>{esperaDelegacion ? "En espera de la validación de la Delegación" : "En espera del dictamen técnico"}</h1>
+      <p>La visita y el polígono del predio quedaron en el expediente. <strong>Tu trabajo como técnico de campo en esta solicitud terminó.</strong>{" "}
+        {esperaDelegacion ? "Sigue la validación del polígono por la Delegación Regional (HU-10.5) y después el dictamen técnico (HU-11). Si la Delegación lo devuelve, lo verás en tu lista de polígonos."
+          : "Sigue el dictamen técnico (HU-11), a cargo del técnico dictaminador."}</p>
       <dl className="s2-datos-acuse">
         <div><dt>Folio</dt><dd>{datos.folio}</dd></div>
         <div><dt>Predio</dt><dd>{datos.predio || "—"} · {datos.municipio}</dd></div>
         <div><dt>Superficie calculada</dt><dd>{p.superficie_calculada_ha.toFixed(4)} ha</dd></div>
         <div><dt>Superficie declarada</dt><dd>{p.superficie_declarada_ha ?? "—"} ha{p.diferencia_porcentaje != null && ` (diferencia de ${p.diferencia_porcentaje}%)`}</dd></div>
-        <div><dt>Estado del expediente</dt><dd>Polígono registrado · en espera del dictamen técnico</dd></div>
+        <div><dt>Estado del expediente</dt><dd>Polígono registrado · {esperaDelegacion ? "en espera de la validación de la Delegación" : "en espera del dictamen técnico"}</dd></div>
       </dl>
       <div className="acciones">
         <Link className="s2-boton primario" href="/inicio">Regresar al inicio</Link>
@@ -112,6 +119,9 @@ function Contenido() {
     <p className="nota">{datos.programa} · {datos.predio && `${datos.predio} · `}{datos.localidad && `${datos.localidad}, `}{datos.municipio}.
       {datos.minimo_programa_ha != null && ` Superficie mínima del programa: ${datos.minimo_programa_ha} ha.`}</p>
     {mensaje && <p className={`s2-mensaje${error ? " error" : ""}`} role="status">{mensaje}</p>}
+    {datos.validacion_activa && p?.validacion.estado === "devuelto" && <p className="s2-mensaje error" role="alert">
+      <strong>La Delegación devolvió el polígono{p.validacion.validado_por && ` (${p.validacion.validado_por})`}:</strong> {p.validacion.observaciones} Corrígelo y guárdalo de nuevo.</p>}
+    {datos.validacion_activa && p?.validacion.estado === "validado" && <p className="s2-nota">La Delegación ya validó este polígono; si lo corriges, tendrá que validarlo otra vez.</p>}
 
     <div className="s2-poligono-columnas">
       <section className="tarjeta"><h2>Mapa del predio</h2>

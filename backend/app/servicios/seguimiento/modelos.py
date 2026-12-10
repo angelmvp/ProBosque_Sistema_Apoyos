@@ -1,9 +1,9 @@
 """Seguimiento posterior a la recepción: faltantes y plazo (HU-08), visitas (HU-09),
-polígonos (HU-10) y dictamen técnico (HU-11)."""
+polígonos (HU-10), su validación por la Delegación (HU-10.5) y dictamen técnico (HU-11)."""
 from datetime import date, datetime
 
 from sqlalchemy import (
-    Boolean, Date, DateTime, Float, ForeignKey, Integer, JSON, String, Text, func,
+    Boolean, Date, DateTime, Float, ForeignKey, Integer, JSON, String, Text, false, func,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -77,6 +77,13 @@ class Poligono(Base):
     capturado_por_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"))
     capturado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(),
                                                     onupdate=func.now())
+    # HU-10.5: validación de la Delegación Regional (pendiente | validado | devuelto).
+    validacion: Mapped[str] = mapped_column(String(20), default="pendiente", server_default="pendiente")
+    zona_correcta: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    trazo_correcto: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    observaciones_validacion: Mapped[str] = mapped_column(Text, default="", server_default="")
+    validado_por_id: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id"), nullable=True)
+    validado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class DictamenTecnico(Base):

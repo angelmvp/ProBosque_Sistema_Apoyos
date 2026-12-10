@@ -254,6 +254,21 @@ El profesor indicó que capturar latitudes y longitudes a mano es tedioso para e
 - **Requiere internet** en el navegador para ver el mapa. Sin conexión, la captura escrita o por archivo sigue funcionando.
 - Después de bajar este cambio, el contenedor del frontend necesita reinstalar dependencias: `docker compose up --build -d -V` (o `docker compose exec frontend npm install`).
 
+### HU-10.5: la Delegación valida el polígono antes del dictamen técnico (corrección del profesor, 2026-12-09)
+
+El profesor indicó que, después de que el técnico de campo levanta el polígono, la Delegación Regional Forestal (en la prueba, `delegacion.toluca`) lo revisa y lo **valida**. Solo entonces pasa al técnico dictaminador. Es **decisión tomada**. No hay HU en el backlog ni mockup: se le llama **HU-10.5** (módulo M04 Polígonos).
+
+- **Qué valida la Delegación** (acordado con el equipo; distinto del dictamen técnico, que ya revisa zona elegible, vegetación, otro pago ambiental, viabilidad, superficie y evidencia):
+  1. El polígono cae en la región de la delegación y en el municipio declarado.
+  2. El trazo corresponde al predio real: no se sale a caminos, zona urbana ni cuerpos de agua.
+- **Acciones:** «Validar polígono» exige los dos puntos y deja el expediente en `poligono_validado`. «Devolver al técnico de campo» exige observaciones y deja el expediente en `poligono_devuelto`. El técnico ve las observaciones en `/poligonos/{solicitud}`. Al guardar el polígono corregido vuelve a `poligono_registrado`, pendiente de validar. Corregir un polígono ya validado también lo regresa a pendiente. Con el dictamen técnico emitido ya no se valida.
+- **Cola de visitas:** si la Delegación devuelve el polígono, en `/visitas` esa visita sale como **«Polígono devuelto»** (etiqueta roja; opción aparte en el filtro), con el enlace «Corregir polígono» para quien captura polígonos. Al guardar la corrección vuelve a «Realizada». Lo pidió el equipo. No se agregó constancia en PDF ni la validación en el dictamen técnico: no se pidieron.
+- **Efecto en el dictamen (HU-11):** mientras no esté validado, el expediente sale «Incompleto» en `/dictamenes`, con el pendiente «Falta que la Delegación valide el polígono» (o «…devolvió el polígono…»), y no se puede emitir.
+- **Interruptor** `VALIDACION_POLIGONO_ACTIVA` (`docker-compose.yml` y `.env.ejemplo`; patrón del acuse de recepción). Por omisión `true`. Con `false` el polígono pasa directo al dictamen como antes, y la pantalla de la Delegación solo muestra el polígono.
+- **Datos:** migración `0014`, con columnas nuevas en `poligonos`: `validacion` (pendiente, validado o devuelto), `zona_correcta`, `trazo_correcto`, `observaciones_validacion`, `validado_por_id` y `validado_en`. Los polígonos con dictamen técnico ya emitido se marcaron `validado`, con la nota «Dictaminado antes de la validación de la Delegación (HU-10.5)», para no mover las solicitudes que ya van en la priorización. Permiso nuevo `poligonos.validar`, solo para la Delegación Regional. API: `POST /api/poligonos/solicitudes/{id}/validacion`.
+- **Pantalla (diferencia por confirmar con el equipo, no hay mockup):** la Delegación entra por «Polígonos» (`/poligonos`), con la columna «Validación de la Delegación» y el enlace «Validar». La pantalla de validación reutiliza el acomodo del mockup HU10: a la izquierda el mapa del predio en solo lectura, con municipio y zona cercana; a la derecha la tarjeta «Validación de la Delegación», con quién lo levantó, superficies, los 2 puntos como casillas, observaciones y los dos botones. Si el equipo hace el mockup, se ajusta.
+- **Pruebas:** `HU-10.5-CA-1` (valida y pasa al dictamen), `HU-10.5-CA-2` (devuelve y el técnico corrige) y `HU-10.5-CA-3` (desactivada) en `pruebas/test_hu08_a_hu11.py`. Las ayudas de las pruebas y el escenario de demostración (`flujo_demo.py`) ahora validan el polígono antes del dictamen.
+
 ### Archivos JPG sin validación de firma (2026-12-09)
 
 En la prueba manual, la evidencia fotográfica de la visita (HU-09) rechazaba archivos `.jpg` con «El archivo no tiene una firma JPG válida»: eran imágenes con extensión `.jpg` cuyo contenido interno no empieza con la firma JPEG (fotos de celular o descargadas, que suelen venir en otro formato). El equipo pidió **quitar esa validación** (decisión tomada).

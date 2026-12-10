@@ -33,6 +33,7 @@ def _salida(sesion: Session, visita: Visita, lugar: int | None = None) -> dict:
     solicitud = sesion.get(Solicitud, visita.solicitud_id)
     tecnico = sesion.get(Usuario, visita.tecnico_id)
     folio = solicitudes.folio_de(sesion, solicitud.id)
+    poligono = poligonos.obtener(sesion, solicitud.id)
     return {
         "id": visita.id, "solicitud_id": solicitud.id, "folio": folio.valor if folio else None,
         "prefolio": solicitud.prefolio, "municipio": solicitud.municipio.nombre,
@@ -40,7 +41,9 @@ def _salida(sesion: Session, visita: Visita, lugar: int | None = None) -> dict:
         "predio": (solicitud.datos_501 or {}).get("predio_nombre", ""),
         "fecha_programada": visita.fecha_programada, "estado": visita.estado,
         # Visita realizada pero sin polígono (HU-10): la cola la muestra como «Realizada · falta polígono».
-        "poligono_registrado": poligonos.obtener(sesion, solicitud.id) is not None,
+        "poligono_registrado": poligono is not None,
+        # HU-10.5: la Delegación devolvió el polígono; la cola lo muestra como «Polígono devuelto».
+        "poligono_devuelto": bool(poligono and poligonos.validacion_activa() and poligono.validacion == "devuelto"),
         "lugar_en_cola": lugar,
         "tecnico_id": tecnico.id, "tecnico": visitas._nombre(tecnico), "tecnico_correo": tecnico.correo,
         "causa_no_realizada": visita.causa_no_realizada, "diagnostico": visita.diagnostico,
