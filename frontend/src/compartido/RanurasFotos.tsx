@@ -19,11 +19,11 @@ function Vista({ foto }: { foto: FotoRanura }) {
 }
 
 /** Evidencia fotográfica en ranuras «Foto 1», «Foto 2», «Foto 3» con «+ Agregar», como el mockup HU20 (pedido del equipo:
- *  se usa también en la visita técnica, HU-09). Cada foto se ve en miniatura y se quita con ×.
- *  `alAgregar` recibe a lo más las fotos que caben; `alQuitar` se omite para dejarla de solo lectura. */
-export function RanurasFotos({ fotos, maximo, alAgregar, alQuitar, enlazar = false }: {
+ *  se usa también en la visita técnica, HU-09, y en los incumplimientos, HU-25). Cada foto se ve en miniatura y se quita con ×.
+ *  `aceptar` permite otros tipos (HU-25 acepta PDF; la ranura muestra su nombre). `alAgregar` recibe a lo más las fotos que caben; `alQuitar` se omite para dejarla de solo lectura. */
+export function RanurasFotos({ fotos, maximo, alAgregar, alQuitar, enlazar = false, aceptar = "image/jpeg,image/png", rotulo = "Foto" }: {
   fotos: FotoRanura[]; maximo: number; alAgregar?: (archivos: File[], sobrantes: number) => void;
-  alQuitar?: (indice: number) => void; enlazar?: boolean;
+  alQuitar?: (indice: number) => void; enlazar?: boolean; aceptar?: string; rotulo?: string;
 }) {
   const entrada = useRef<HTMLInputElement>(null);
   function elegir(evento: ChangeEvent<HTMLInputElement>) {
@@ -35,17 +35,17 @@ export function RanurasFotos({ fotos, maximo, alAgregar, alQuitar, enlazar = fal
   return <div className="s2-fotos-informe">
     {Array.from({ length: maximo }, (_, i) => {
       const foto = fotos[i];
-      if (!foto) return alAgregar ? <div key={`vacia-${i}`} className="s2-foto-ranura">Foto {i + 1}</div> : null;
+      if (!foto) return alAgregar ? <div key={`vacia-${i}`} className="s2-foto-ranura">{rotulo} {i + 1}</div> : null;
       const vista = <Vista foto={foto} />;
       return <div key={foto.clave} className="s2-foto-ranura" title={foto.nombre}>
         {enlazar && foto.src ? <a href={foto.src} target="_blank" rel="noreferrer">{vista}</a> : vista}
-        {alQuitar && <button type="button" className="s2-foto-quitar" aria-label={`Quitar foto ${i + 1}`} onClick={() => alQuitar(i)}>×</button>}
+        {alQuitar && <button type="button" className="s2-foto-quitar" aria-label={`Quitar ${rotulo.toLowerCase()} ${i + 1}`} onClick={() => alQuitar(i)}>×</button>}
       </div>;
     })}
     {alAgregar && <>
       <button type="button" className="s2-foto-ranura s2-foto-agregar" disabled={fotos.length >= maximo}
         onClick={() => entrada.current?.click()}>+ Agregar</button>
-      <input ref={entrada} type="file" accept="image/jpeg,image/png" multiple hidden onChange={elegir} />
+      <input ref={entrada} type="file" accept={aceptar} multiple hidden onChange={elegir} />
     </>}
   </div>;
 }

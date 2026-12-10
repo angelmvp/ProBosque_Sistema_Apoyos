@@ -195,6 +195,17 @@ def test_hu25_ca2_la_evidencia_es_obligatoria(como, pdf_valido):
     assert _estado(como, solicitud_id) == "posible_incumplimiento"
 
 
+def test_hu25_ca2_evidencia_de_uno_a_tres_archivos(como, pdf_valido):
+    """HU-25-CA-2 (corrección del equipo). La evidencia va en 3 ranuras: con 4 archivos se rechaza (422)."""
+    solicitud_id, _ = _posible_incumplimiento(como, pdf_valido, PS)
+    cuatro = [("evidencias", (f"e{i}.png", io.BytesIO(FOTO), "image/png")) for i in range(4)]
+    r = como("unidad.juridica").post(f"/api/incidencias/solicitudes/{solicitud_id}", data={
+        "causa": "otra", "fecha_deteccion": fecha_hoy().isoformat(), "descripcion": "No cumplió lo pactado.",
+        "accion": "baja"}, files=cuatro)
+    assert r.status_code == 422 and any(c["campo"] == "evidencias" for c in r.json()["campos"])
+    assert _estado(como, solicitud_id) == "posible_incumplimiento"
+
+
 def test_hu25_ca3_la_baja_cancela_lo_no_pagado_y_agrega_a_la_persona_a_incumplidos(como, pdf_valido):
     """HU-25-CA-3. Una baja cancela las ministraciones no pagadas y alimenta el catálogo de incumplidos."""
     from sqlalchemy import select

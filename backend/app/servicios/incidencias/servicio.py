@@ -27,6 +27,8 @@ from app.servicios.seguimiento import correo, expediente as exp
 from app.servicios.solicitudes.modelos import Solicitud
 from app.servicios.solicitudes.resumen import dinero, folio_de, nombre_de, notificar_rol, obtener_solicitud
 
+# Evidencia de la incidencia: de 1 a 3 archivos (fotos o PDF), en las ranuras de HU-20 (pedido del equipo).
+MAX_EVIDENCIAS = 3
 CAUSAS = {"no_firmo_en_plazo": "No firmó en plazo", "cumplimiento_menor_al_minimo": "Cumplimiento menor al mínimo",
           "documentacion_falsa": "Documentación falsa", "otra": "Otra"}
 ACCIONES = {"suspension": "Suspensión del pago", "baja": "Baja"}
@@ -97,6 +99,8 @@ def registrar_incidencia(sesion: Session, solicitud_id: int, usuario: Usuario, d
         errores.append({"campo": "descripcion", "mensaje": "Describe el incumplimiento."})
     if not evidencias:  # HU-25-CA-2
         errores.append({"campo": "evidencias", "mensaje": "La evidencia es obligatoria: adjunta al menos un archivo."})
+    elif len(evidencias) > MAX_EVIDENCIAS:
+        errores.append({"campo": "evidencias", "mensaje": f"Adjunta como máximo {MAX_EVIDENCIAS} archivos."})
     if errores:
         raise DatosInvalidos("La incidencia no es válida.", errores)
     ids = [guardar_archivo(sesion, nombre or "evidencia", contenido).id for nombre, contenido in evidencias]

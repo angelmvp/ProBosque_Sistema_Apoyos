@@ -6,6 +6,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { api, ErrorApi } from "@/compartido/api";
 import { fechaCorta } from "@/compartido/formato";
 import { ProtegidaPorSesion } from "@/compartido/ProtegidaPorSesion";
+import { RanurasFotos } from "@/compartido/RanurasFotos";
 import { useSesion } from "@/modulos/acceso/ContextoSesion";
 
 type Incidencia = { id: number; causa_texto: string; fecha_deteccion: string; descripcion: string; accion: string; accion_texto: string;
@@ -13,6 +14,8 @@ type Incidencia = { id: number; causa_texto: string; fecha_deteccion: string; de
 type Caso = { solicitud_id: number; folio: string; programa: string; nombre: string; estado: string; puede_registrar: boolean;
   verificacion: { cumple: boolean; porcentaje: string; minimo: string } | null;
   causas: { clave: string; texto: string }[]; acciones: { clave: string; texto: string }[]; incidencias: Incidencia[] };
+
+const MAX_EVIDENCIAS = 3; // ranuras de HU-20 (pedido del equipo): de 1 a 3 archivos, fotos o PDF
 
 // Mockup HU-25: causa, fecha en que se detectó y descripción; a la derecha «Acción derivada» con Cancelar y Registrar.
 function Contenido() {
@@ -22,16 +25,16 @@ function Contenido() {
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [mensaje, setMensaje] = useState("");
   const [motivos, setMotivos] = useState<Record<number, string>>({});
+  const [evidencias, setEvidencias] = useState<File[]>([]);
   const cargar = () => api.obtener<Caso>(`/api/incidencias/solicitudes/${id}`).then(setC).catch((e) => setMensaje(e.message));
   useEffect(() => { void cargar(); }, [id]);
   async function registrar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
     const formulario = evento.currentTarget;
     const datos = new FormData(formulario);
-    datos.delete("evidencias");
-    Array.from((formulario.elements.namedItem("evidencias") as HTMLInputElement).files ?? []).forEach((a) => datos.append("evidencias", a));
+    evidencias.forEach((a) => datos.append("evidencias", a));
     setErrores({}); setMensaje("");
-    try { setC(await api.enviarFormulario<Caso>(`/api/incidencias/solicitudes/${id}`, datos)); formulario.reset(); setMensaje("Incidencia registrada."); }
+    try { setC(await api.enviarFormulario<Caso>(`/api/incidencias/solicitudes/${id}`, datos)); formulario.reset(); setEvidencias([]); setMensaje("Incidencia registrada."); }
     catch (e) {
       if (e instanceof ErrorApi && e.campos.length) setErrores(Object.fromEntries(e.campos.map((x) => [x.campo, x.mensaje])));
       setMensaje((e as Error).message);
@@ -60,8 +63,13 @@ function Contenido() {
           {errores.fecha_deteccion && <span className="s2-error-campo">{errores.fecha_deteccion}</span>}</label>
         <label className="s2-campo">Descripción<textarea name="descripcion" rows={5} aria-invalid={!!errores.descripcion} />
           {errores.descripcion && <span className="s2-error-campo">{errores.descripcion}</span>}</label>
-        <label className="s2-campo">Evidencia (obligatoria; fotos o PDF)<input name="evidencias" type="file" multiple accept="application/pdf,image/png,image/jpeg" />
-          {errores.evidencias && <span className="s2-error-campo">{errores.evidencias}</span>}</label>
+        <div className="s2-campo">Evidencia (obligatoria; de 1 a {MAX_EVIDENCIAS} fotos o PDF)
+          <RanurasFotos maximo={MAX_EVIDENCIAS} rotulo="Evidencia" aceptar="application/pdf,image/png,image/jpeg"
+            fotos={evidencias.map((f, i) => ({ clave: `${i}-${f.name}-${f.lastModified}`, nombre: f.name, archivo: f }))}
+            alAgregar={(nuevas, sobrantes) => { setEvidencias([...evidencias, ...nuevas]);
+              if (sobrantes) setMensaje(`Solo caben ${MAX_EVIDENCIAS} archivos; los demás no se tomaron.`); }}
+            alQuitar={(i) => setEvidencias(evidencias.filter((_, j) => j !== i))} />
+          {errores.evidencias && <span className="s2-error-campo">{errores.evidencias}</span>}</div>
       </section>
       <section className="tarjeta"><h2>Acción derivada</h2>
         <label className="s2-campo">Acción<select name="accion" defaultValue="suspension" aria-invalid={!!errores.accion}>
