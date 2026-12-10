@@ -362,6 +362,23 @@ def test_hu20_ca2_fuera_de_plazo_queda_extemporaneo(como, pdf_valido):
     sesion.close()
 
 
+def test_hu20_la_delegacion_ve_el_pdf_y_las_evidencias_del_informe(como, pdf_valido):
+    """HU-20-CA-1. Al verificar, la Delegación consulta el informe en PDF y sus evidencias; nada más del sistema."""
+    _, solicitud_id, _ = hasta_contratada(como, pdf_valido, CC, 5)
+    base = f"/api/cumplimiento/solicitudes/{solicitud_id}/informe"
+    assert como("delegacion.toluca").get(base).json()["informe"] is None
+    como("solicitante").post(f"/api/solicitudes/{solicitud_id}/informe-final",
+                             files=[("informe", ("i.pdf", pdf_valido, "application/pdf")),
+                                    ("evidencias", ("e.png", FOTO, "image/png"))])
+    informe = como("delegacion.toluca").get(base).json()["informe"]
+    assert len(informe["evidencias"]) == 1
+    assert como("delegacion.toluca").get(f"{base}/archivos/{informe['archivo_id']}").content[:4] == b"%PDF"
+    evidencia = informe["evidencias"][0]["id"]
+    assert como("delegacion.toluca").get(f"{base}/archivos/{evidencia}").status_code == 200
+    assert como("delegacion.toluca").get(f"{base}/archivos/{informe['archivo_id'] + 9999}").status_code == 404
+    assert como("solicitante").get(base).status_code == 403
+
+
 # ---------- HU-21 ----------
 def test_hu21_ca1_cumple_emite_minuta_y_habilita_el_pago(como, pdf_valido):
     """HU-21-CA-1. Si la persona beneficiaria cumple, se emite la minuta y se solicita el pago."""

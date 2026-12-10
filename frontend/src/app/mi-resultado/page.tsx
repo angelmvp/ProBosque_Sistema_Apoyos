@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { api, ErrorApi } from "@/compartido/api";
 import { dinero, fechaCorta } from "@/compartido/formato";
 import { ProtegidaPorSesion } from "@/compartido/ProtegidaPorSesion";
+import { InformeActividades } from "./InformeActividades";
 
 type Resultado = {
   folio: string; solicitud_id: number; programa: string; estado: string; estado_texto: string; siguiente_paso: string;
@@ -61,6 +62,7 @@ function Contenido() {
         {r.contrato?.estado === "firmado" && <p><Link href={`/solicitudes/${r.solicitud_id}/datos-bancarios`}>Datos bancarios (CLABE)</Link></p>}
       </>}
     </section>}
+    {r?.resultados_publicados && r.contrato?.estado === "firmado" && <InformeActividades key={r.solicitud_id} solicitudId={r.solicitud_id} folio={r.folio} />}
   </div>;
 }
 export default function PaginaMiResultado() {

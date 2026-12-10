@@ -56,6 +56,25 @@ def consultar(solicitud_id: int, usuario: Usuario = Depends(requiere_permiso(VER
     return {"verificacion": servicio.verificacion_dict(verificacion) if verificacion else None}
 
 
+@router.get("/cumplimiento/solicitudes/{solicitud_id}/informe",
+            summary="Informe de actividades (HU-20) que revisa la Delegación al verificar")
+def informe_para_verificar(solicitud_id: int, usuario: Usuario = Depends(requiere_permiso(VERIFICAR)),
+                           sesion: Session = Depends(obtener_sesion)):
+    exigir_region(usuario, obtener_solicitud(sesion, solicitud_id))
+    return {"informe": servicio.informe_para_verificar(sesion, solicitud_id)}
+
+
+@router.get("/cumplimiento/solicitudes/{solicitud_id}/informe/archivos/{archivo_id}",
+            summary="PDF del informe o una evidencia, para la Delegación")
+def archivo_del_informe(solicitud_id: int, archivo_id: int, descargar: bool = False,
+                        usuario: Usuario = Depends(requiere_permiso(VERIFICAR)), sesion: Session = Depends(obtener_sesion)):
+    exigir_region(usuario, obtener_solicitud(sesion, solicitud_id))
+    registro = servicio.archivo_del_informe(sesion, solicitud_id, archivo_id)
+    disposicion = "attachment" if descargar else "inline"
+    return FileResponse(ruta_de_archivo(registro), media_type=registro.tipo_mime,
+                        headers={"Content-Disposition": f'{disposicion}; filename="{registro.nombre_original}"'})
+
+
 @router.get("/cumplimiento/solicitudes/{solicitud_id}/minuta", summary="Minuta PDF de la verificación")
 def minuta(solicitud_id: int, descargar: bool = False, usuario: Usuario = Depends(requiere_permiso(VERIFICAR)),
            sesion: Session = Depends(obtener_sesion)):

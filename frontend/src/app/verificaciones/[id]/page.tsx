@@ -4,10 +4,13 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/compartido/api";
+import { fechaCorta } from "@/compartido/formato";
 import { ProtegidaPorSesion } from "@/compartido/ProtegidaPorSesion";
 import { VisorPdf } from "@/compartido/VisorPdf";
 
 type Verificacion = { porcentaje_cumplimiento: string; minimo_requerido: string; cumple: boolean; observaciones: string; tiene_minuta: boolean };
+type Informe = { entregado_en: string; extemporaneo: boolean; periodo_hasta: string | null; actividades: string; archivo_id: number;
+  evidencias: { id: number; nombre: string; tipo_mime: string }[] };
 const COMPROBACIONES = ["Actividades coinciden con lo comprometido en el convenio", "Superficie verificada coincide con la reportada",
   "Evidencia fotográfica corresponde al predio"];
 
@@ -19,6 +22,8 @@ function Contenido() {
   const [porcentaje, setPorcentaje] = useState("");
   const [observaciones, setObservaciones] = useState("");
   const [mensaje, setMensaje] = useState("");
+  const [informe, setInforme] = useState<Informe | null>(null);
+  useEffect(() => { api.obtener<{ informe: Informe | null }>(`/api/cumplimiento/solicitudes/${id}/informe`).then((r) => setInforme(r.informe)).catch(() => setInforme(null)); }, [id]);
   useEffect(() => { api.obtener<{ verificacion: Verificacion | null }>(`/api/cumplimiento/solicitudes/${id}`).then((r) => setV(r.verificacion)).catch((e) => setMensaje(e.message)); }, [id]);
   async function verificar() {
     const hechas = COMPROBACIONES.filter((_, i) => marcas[i]).map((t) => `✔ ${t}`).join("\n");
@@ -32,6 +37,19 @@ function Contenido() {
     <p className="eyebrow">HU-21 · Rol: Delegación Regional Forestal · Solicitud {id}</p>
     <h1>{v ? "Minuta de verificación y solicitud de pago" : "Verificación de cumplimiento"}</h1>
     {mensaje && <p className="s2-mensaje" role="status">{mensaje}</p>}
+    {informe && <section className="tarjeta"><h2>Informe del beneficiario</h2>
+      <p>Periodo: {informe.periodo_hasta ? `hasta ${fechaCorta(informe.periodo_hasta)}` : "—"} · Entregado el {fechaCorta(informe.entregado_en)}
+        {informe.extemporaneo && " (extemporáneo)"} · Evidencias recibidas: {informe.evidencias.length}</p>
+      {informe.actividades && <p className="nota">Actividades comprometidas: {informe.actividades}</p>}
+      <VisorPdf ruta={`/api/cumplimiento/solicitudes/${id}/informe/archivos/${informe.archivo_id}`} titulo="Informe de actividades"
+        nombreDescarga={`informe-${id}.pdf`} alto="45vh" />
+      <h3>Evidencias</h3>
+      <div className="acciones">{informe.evidencias.map((e) => {
+        const ruta = `/api/cumplimiento/solicitudes/${id}/informe/archivos/${e.id}`;
+        return <a key={e.id} href={ruta} target="_blank" rel="noreferrer" title={e.nombre}>
+          {e.tipo_mime.startsWith("image/") ? <img src={ruta} alt={e.nombre} style={{ width: 160, height: 120, objectFit: "cover", borderRadius: 6 }} /> : e.nombre}</a>;
+      })}</div>
+    </section>}
     {!v ? <div className="s2-rejilla dos">
       <section className="tarjeta"><h2>Verificación en campo</h2>
         {COMPROBACIONES.map((t, i) => <label key={t} className="s2-check"><input type="checkbox" checked={marcas[i]}

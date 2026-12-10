@@ -52,7 +52,6 @@ function Contenido() {
         {c.tiene_firmado ? <VisorPdf ruta={`/api/contratos/${id}/archivo-firmado`} titulo="Contrato firmado" nombreDescarga={`contrato-firmado-${c.folio}.pdf`} alto="45vh" />
           : <p className="s2-vacio">Todavía no se carga el contrato firmado.</p>}</section>
       <section className="tarjeta">
-        <label className="s2-campo">Fecha de firma<input readOnly value={c.firmado_en ? fechaCorta(c.firmado_en) : ""} /></label>
         <h2>Firmantes</h2>
         <p>Beneficiario: {c.nombre}</p>
         <p>Representante de PROBOSQUE</p>

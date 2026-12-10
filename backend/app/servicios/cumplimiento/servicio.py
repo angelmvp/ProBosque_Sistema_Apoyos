@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.nucleo.excepciones import Conflicto, DatosInvalidos, NoEncontrado
 from app.nucleo.tiempo import ZONA, fecha_hoy
 from app.servicios.archivos.almacenamiento import guardar_archivo, guardar_pdf
+from app.servicios.archivos.modelos import Archivo
 from app.servicios.autenticacion.modelos import Usuario
 from app.servicios.bitacora.servicio import registrar
 from app.servicios.cierre.guardia import exigir_abierta
@@ -75,6 +76,32 @@ def informe_dict(sesion: Session, solicitud_id: int) -> dict:
         raise NoEncontrado("Todavía no se entregó el informe final.")
     return {"solicitud_id": solicitud_id, "entregado_en": informe.entregado_en,
             "extemporaneo": informe.extemporaneo, "evidencias": len(informe.evidencias)}
+
+
+def informe_para_verificar(sesion: Session, solicitud_id: int) -> dict | None:
+    """HU-20/HU-21: lo que la Delegación revisa del informe de actividades (PDF y evidencias) antes de verificar."""
+    informe = informe_de(sesion, solicitud_id)
+    if informe is None:
+        return None
+    contrato = sesion.scalar(select(Contrato).where(Contrato.solicitud_id == solicitud_id))
+    evidencias = [sesion.get(Archivo, archivo_id) for archivo_id in informe.evidencias]
+    return {"entregado_en": informe.entregado_en, "extemporaneo": informe.extemporaneo,
+            "periodo_hasta": contrato.fecha_fin if contrato else None,
+            "actividades": contrato.actividades if contrato else "",
+            "archivo_id": informe.archivo_id,
+            "evidencias": [{"id": a.id, "nombre": a.nombre_original, "tipo_mime": a.tipo_mime}
+                           for a in evidencias if a is not None]}
+
+
+def archivo_del_informe(sesion: Session, solicitud_id: int, archivo_id: int) -> Archivo:
+    """Solo sirve el PDF del informe o una de sus evidencias, nunca otro archivo."""
+    informe = informe_de(sesion, solicitud_id)
+    if informe is None or (archivo_id != informe.archivo_id and archivo_id not in informe.evidencias):
+        raise NoEncontrado("El archivo no pertenece al informe de esta solicitud.")
+    archivo = sesion.get(Archivo, archivo_id)
+    if archivo is None:
+        raise NoEncontrado("El archivo no existe.")
+    return archivo
 
 
 def verificar(sesion: Session, solicitud_id: int, usuario: Usuario, porcentaje, observaciones: str = "") -> VerificacionCumplimiento:
