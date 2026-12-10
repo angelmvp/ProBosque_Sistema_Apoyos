@@ -523,3 +523,25 @@ export function speciesGenera(catalog, municipality, limit = 6) {
   const total = [...trees.values()].reduce((a, b) => a + b, 0);
   return [...trees].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([name, n]) => ({ name, trees: n, pct: total ? 100 * n / total : 0 }));
 }
+
+// Mapa de cambios por origen probable: cada grupo de transiciones (mismas reglas que «Origen de los cambios»)
+// con su color. Pérdida en tonos cálidos y ganancia en tonos fríos; el color sigue al grupo, no a su tamaño.
+const CHANGE_ORIGIN_COLORS = {
+  'perdida:agricola': '#f2a600', 'perdida:pastizal': '#ee7fac', 'perdida:plantacion': '#8c564b', 'perdida:urbano': '#d62728',
+  'perdida:agua': '#6a4ce2', 'perdida:sin_vegetacion': '#f47230', 'perdida:degradacion': '#b5651d', 'perdida:no_observado': '#9ca3af',
+  'ganancia:recuperacion_agropecuaria': '#0b6e3c', 'ganancia:regeneracion': '#00b894', 'ganancia:plantacion_a_bosque': '#257de0',
+  'ganancia:revegetacion': '#1f3f8f', 'ganancia:no_observado': '#cbd5e1' };
+export const CHANGE_ORIGIN_GROUPS = ['perdida', 'ganancia'].flatMap(kind => ORIGIN_RULES[kind].map(rule => ({
+  kind, key: rule.key, id: `${kind}:${rule.key}`, label: rule.label, detail: rule.detail, codes: [...rule.codes].sort((a, b) => a - b),
+  color: CHANGE_ORIGIN_COLORS[`${kind}:${rule.key}`] || (kind === 'perdida' ? '#f0602b' : '#0b6e3c') })));
+// Grupos con superficie en el periodo, con sus hectáreas y su parte de la pérdida o ganancia total.
+export function changeOriginLayers(origins) {
+  if (!origins || origins.status === 'sin_cambios' && !origins.losses?.length && !origins.gains?.length) return [];
+  const rows = [...(origins.losses || []), ...(origins.gains || [])];
+  return CHANGE_ORIGIN_GROUPS.map(g => {
+    const row = rows.find(r => r.kind === g.kind && r.key === g.key);
+    return row ? { ...g, label: row.label || g.label, ha: Math.abs(row.ha), pct: row.pct } : null;
+  }).filter(g => g && g.ha > 0);
+}
+// Capa de MapBiomas de un grupo: la clase del otro año (pérdida: año final; ganancia: año inicial).
+export const originLayerName = group => `clases-${group.codes.join('.')}`;

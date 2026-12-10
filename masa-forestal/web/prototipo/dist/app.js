@@ -1,4 +1,4 @@
-import { normalize, periodLabel, availablePeriods, validateFilters, buildHistory, buildComparison, buildComposition, buildOrigins, buildAnalysis, ANALYSIS_GROUP_COLORS, ANALYSIS_GROUP_ORDER, buildFireSummary, fireRadius, landUseCategories, speciesGenera, INCIDENT_LABELS, parsePathRings, landUseBands, tilesForBounds, isReference, restrictReferences, STATE, STATE_ID, MAP_SCALES, mapColor } from './domain.js';
+import { normalize, periodLabel, availablePeriods, validateFilters, buildHistory, buildComparison, buildComposition, buildOrigins, buildAnalysis, ANALYSIS_GROUP_COLORS, ANALYSIS_GROUP_ORDER, buildFireSummary, fireRadius, CHANGE_ORIGIN_GROUPS, changeOriginLayers, originLayerName, landUseCategories, speciesGenera, INCIDENT_LABELS, parsePathRings, landUseBands, tilesForBounds, isReference, restrictReferences, STATE, STATE_ID, MAP_SCALES, mapColor } from './domain.js';
 import { createApiClient, ServiceError } from './api-client.js';
 import { forestLine, changeBars, shareBars, hBars, MARKER_NAMES } from './charts.js';
 
@@ -686,6 +686,7 @@ function changeLayerNodes(info, id) {
     return [clip, group, outline];
   }
   const tileList = tilesForBounds(compareTileBounds(info.municipality)), seam = state.compareView[2] / 420; // ≈ 1 px de traslape: sin costuras entre teselas
+  info.tileList = tileList; // para saber qué hay bajo el cursor
   const images = template => tileList.map(t => {
     const [x0, y0] = state.project([t.west, t.north]), [x1, y1] = state.project([t.east, t.south]);
     return tileImage({ href: template.replace('{z}', t.z).replace('{x}', t.x).replace('{y}', t.y), x: x0, y: y0, width: x1 - x0 + seam, height: y1 - y0 + seam, preserveAspectRatio: 'none' }, () => info.onError?.());
@@ -705,26 +706,113 @@ function changeLayerNodes(info, id) {
   };
   const grow = state.compareView[2] / 420 * .6;
   const defs = svgNode('defs', {});
-  defs.append(tint('white', '#ffffff'), tint('black', '#000000'), tint('stable', CHANGE_COLORS.stable), tint('loss', CHANGE_COLORS.loss, grow), tint('gain', CHANGE_COLORS.gain, grow),
-    mask('in-from', info.tilesFrom, true), mask('not-from', info.tilesFrom, false), mask('not-to', info.tilesTo, false));
+  defs.append(tint('white', '#ffffff'), tint('black', '#000000'), tint('stable', CHANGE_COLORS.stable), mask('in-from', info.tilesFrom, true));
   const layer = (color, template, maskName) => { const outer = svgNode('g', { filter: `url(#${id}-${color})` }); const inner = svgNode('g', { mask: `url(#${id}-${maskName})` }); inner.append(...images(template)); outer.append(inner); return outer; };
-  group.append(layer('stable', info.tilesTo, 'in-from'), layer('loss', info.tilesFrom, 'not-to'), layer('gain', info.tilesTo, 'not-from'));
+  group.append(layer('stable', info.tilesTo, 'in-from'));
+  const groups = (info.groups || []).filter(g => g.tiles);
+  if (groups.length) {
+    // Pérdida por origen: bosque del año inicial que en el año final es de la clase del grupo (cultivo, pastizal, urbano…).
+    // Ganancia por origen: bosque del año final que en el año inicial era de la clase del grupo.
+    groups.forEach((g, i) => {
+      if (HIDDEN.has(`chg:${g.id}`)) return;
+      defs.append(tint(`o${i}`, g.color, grow), mask(`m${i}`, g.tiles, true));
+      group.append(layer(`o${i}`, g.kind === 'perdida' ? info.tilesFrom : info.tilesTo, `m${i}`));
+    });
+  } else {
+    // Sin origen disponible: pérdida y ganancia en un solo color cada una.
+    defs.append(tint('loss', CHANGE_COLORS.loss, grow), tint('gain', CHANGE_COLORS.gain, grow), mask('not-from', info.tilesFrom, false), mask('not-to', info.tilesTo, false));
+    group.append(layer('loss', info.tilesFrom, 'not-to'), layer('gain', info.tilesTo, 'not-from'));
+  }
   return [defs, clip, group, outline];
+}
+// Qué hay bajo el cursor en el mapa de cambios: se leen los píxeles de las mismas teselas (Earth Engine permite leerlos).
+const tilePixels = new Map();
+function tileAlpha(url) {
+  if (!tilePixels.has(url)) tilePixels.set(url, new Promise(resolve => {
+    const img = new Image(); img.crossOrigin = 'anonymous';
+    img.onload = () => { try { const c = document.createElement('canvas'); c.width = c.height = 256; const ctx = c.getContext('2d', { willReadFrequently: true }); ctx.drawImage(img, 0, 0, 256, 256); resolve(ctx.getImageData(0, 0, 256, 256).data); } catch { resolve(null); } };
+    img.onerror = () => { tilePixels.delete(url); resolve(null); };
+    img.src = url;
+  }));
+  if (tilePixels.size > 600) tilePixels.delete(tilePixels.keys().next().value);
+  return tilePixels.get(url);
+}
+async function changeAt(info, lon, lat) {
+  const t = info.tileList?.find(t => lon >= t.west && lon < t.east && lat <= t.north && lat > t.south); if (!t) return null;
+  // Misma colocación que en el mapa: la tesela se estira de forma lineal entre sus bordes.
+  const i = Math.min(255, Math.floor((lon - t.west) / (t.east - t.west) * 256)), j = Math.min(255, Math.floor((t.north - lat) / (t.north - t.south) * 256));
+  const url = template => template.replace('{z}', t.z).replace('{x}', t.x).replace('{y}', t.y);
+  const [from, to] = await Promise.all([tileAlpha(url(info.tilesFrom)), tileAlpha(url(info.tilesTo))]);
+  if (!from || !to) return null;
+  const at = (data, di = 0, dj = 0) => { const x = i + di, y = j + dj; return x >= 0 && y >= 0 && x < 256 && y < 256 && data[(y * 256 + x) * 4 + 3] > 128; };
+  // Los parches pequeños se dibujan algo más grandes: se busca el cambio más cercano (2 píxeles alrededor).
+  const near = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1], [2, 0], [-2, 0], [0, 2], [0, -2]];
+  for (const [di, dj] of near) {
+    const f = at(from, di, dj), g = at(to, di, dj);
+    if (f === g) continue;
+    const kind = f ? 'perdida' : 'ganancia';
+    for (const group of (info.groups || []).filter(gr => gr.kind === kind && gr.tiles && !HIDDEN.has(`chg:${gr.id}`))) {
+      const data = await tileAlpha(url(group.tiles));
+      if (data && at(data, di, dj)) return { kind, group };
+    }
+    return { kind, group: null };
+  }
+  return at(from) && at(to) ? { kind: 'estable' } : { kind: 'sin_bosque' };
+}
+function enableChangeTooltip(svg, info, result) {
+  const figure = $('compare-map-change'); let tip = figure.querySelector('.change-tip');
+  if (!tip) { tip = element('div', 'change-tip'); tip.hidden = true; tip.setAttribute('role', 'status'); }
+  let request = 0, frame = 0;
+  const show = async e => {
+    if (info.tileStatus !== 'listo' || !state.unproject) return;
+    const id = ++request, r = svg.getBoundingClientRect(), [x, y, w, h] = state.compareView;
+    const [lon, lat] = state.unproject([x + (e.clientX - r.left) / r.width * w, y + (e.clientY - r.top) / r.height * h]);
+    const found = await changeAt(info, lon, lat);
+    if (id !== request) return;
+    if (!found || found.kind === 'sin_bosque') { tip.hidden = true; return; }
+    const g = found.group, period = `${result.from} → ${result.to}`;
+    tip.replaceChildren(
+      element('strong', '', found.kind === 'estable' ? 'Bosque sin cambio' : `${found.kind === 'perdida' ? 'Pérdida' : 'Ganancia'} de bosque${g ? ` · ${g.label}` : ''}`),
+      element('span', '', found.kind === 'estable' ? `Bosque en ${result.from} y en ${result.to}.`
+        : g ? `${found.kind === 'perdida' ? '−' : '+'}${fmt(g.ha)} ha por este origen en ${period}${g.pct != null ? ` (${fmt(g.pct)} % de la ${found.kind === 'perdida' ? 'pérdida' : 'ganancia'})` : ''}.`
+        : `${found.kind === 'perdida' ? 'El bosque desapareció' : 'Apareció bosque'} entre ${period}; origen no determinado.`));
+    if (g) { const sw = element('i', 'change-swatch'); sw.style.background = g.color; tip.firstChild.prepend(sw); }
+    const fr = figure.getBoundingClientRect();
+    tip.style.left = `${Math.min(e.clientX - fr.left + 14, fr.width - 260)}px`; tip.style.top = `${e.clientY - fr.top + 14}px`; tip.hidden = false;
+  };
+  svg.addEventListener('pointermove', e => { if (e.pointerType === 'touch' || e.buttons) return; cancelAnimationFrame(frame); frame = requestAnimationFrame(() => show(e)); });
+  svg.addEventListener('click', e => { if (e.pointerType === 'touch' || e.detail) show(e); });
+  svg.addEventListener('pointerleave', () => { request++; tip.hidden = true; });
+  return tip;
 }
 function renderChangeMap(result, token, signal, onUpdate) {
   const total = result.rows?.find(r => r.total);
-  const info = { municipality: result.municipality, tilesFrom: null, tilesTo: null, tileStatus: local ? 'cargando' : 'sin_servidor', netHa: total?.ha ?? null, netPct: total?.pct ?? null };
+  const info = { municipality: result.municipality, tilesFrom: null, tilesTo: null, groups: [], tileStatus: local ? 'cargando' : 'sin_servidor', netHa: total?.ha ?? null, netPct: total?.pct ?? null };
   const name = result.municipality === STATE_ID ? 'el Estado de México' : result.name;
   const { svg, overlay, fires } = compareCanvas(`Cambios de masa forestal en ${name} entre ${result.from} y ${result.to}`);
   const draw = () => { if (token === state.compareMapsRequest) overlay.replaceChildren(...changeLayerNodes(info, 'change-map')); };
   info.onError = () => { info.failedTiles = (info.failedTiles || 0) + 1; onUpdate(); }; // solo esa tesela queda vacía
   const caption = element('figcaption');
   caption.append(element('strong', '', `${result.from} → ${result.to}`), element('span', 'secondary', `${result.name}: ${total ? `cambio neto ${signed(total.ha)} ha (${signed(total.pct)} %)` : 'sin resultado disponible'}`));
-  $('compare-map-change').replaceChildren(caption, svg, compareControls());
-  const load = () => { if (local) Promise.all([result.from, result.to].map(year => api.landUseTiles(result.municipality, year, signal, 'bosque'))).then(([a, b]) => {
-    if (token !== state.compareMapsRequest) return;
-    info.tilesFrom = a.tiles; info.tilesTo = b.tiles; info.tileStatus = 'listo'; draw(); onUpdate();
-  }).catch(error => { if (error.name === 'AbortError' || token !== state.compareMapsRequest) return; info.tileStatus = 'error'; info.tileMessage = error.message; draw(); onUpdate(); }); };
+  const tip = enableChangeTooltip(svg, info, result);
+  $('compare-map-change').replaceChildren(caption, svg, compareControls(), tip);
+  const load = () => {
+    if (!local) return;
+    const range = { municipality: result.municipality, from: result.from, to: result.to };
+    // Mapas de bosque de ambos años y, en paralelo, el origen probable (transiciones) para dividir la pérdida y la ganancia.
+    const forest = Promise.all([result.from, result.to].map(year => api.landUseTiles(result.municipality, year, signal, 'bosque')));
+    const origins = api.origins(range, signal).then(payload => changeOriginLayers(buildOrigins(range, state.municipalities, state.snapshot, payload))).catch(error => { if (error.name === 'AbortError') throw error; return []; });
+    forest.then(async ([a, b]) => {
+      if (token !== state.compareMapsRequest) return;
+      info.tilesFrom = a.tiles; info.tilesTo = b.tiles; info.tileStatus = 'listo'; draw(); onUpdate();
+      const groups = await origins;
+      // Cada grupo usa la clase del otro año: pérdida → año final; ganancia → año inicial.
+      const loaded = await Promise.all(groups.map(g => api.landUseTiles(result.municipality, g.kind === 'perdida' ? result.to : result.from, signal, originLayerName(g))
+        .then(d => ({ ...g, tiles: d.tiles }), error => { if (error.name === 'AbortError') throw error; return { ...g, tiles: null }; })));
+      if (token !== state.compareMapsRequest) return;
+      info.groups = loaded; info.originsReady = true; draw(); onUpdate();
+    }).catch(error => { if (error.name === 'AbortError' || token !== state.compareMapsRequest) return; info.tileStatus = 'error'; info.tileMessage = error.message; draw(); onUpdate(); });
+  };
   return { info, draw, load, fires, svg, period: result.to };
 }
 // Mapa de especies en la comparación: no depende del año (inventario 2011–2014); se puede mover y acercar igual que los demás.
@@ -778,16 +866,27 @@ function renderComparisonLegend(result, landUses, maps) {
   const origins = state.lastOrigins && state.lastOrigins.municipality === result.municipality && state.lastOrigins.from === String(result.from) && state.lastOrigins.to === String(result.to) ? state.lastOrigins : null;
   legend.append(only(element('strong', '', `Cambios de masa forestal · ${result.from} → ${result.to}`), 'cambios'));
   const total = result.rows?.find(r => r.total);
-  for (const [color, label, value] of [
-    [CHANGE_COLORS.loss, 'Pérdida de bosque', origins ? `${fmt(origins.totals.loss)} ha` : ''],
-    [CHANGE_COLORS.gain, 'Ganancia de bosque', origins ? `${fmt(origins.totals.gain)} ha` : ''],
-    [CHANGE_COLORS.stable, 'Bosque sin cambio', ''],
-    [CHANGE_COLORS.none, 'Sin bosque en ambas fechas', '']]) {
+  const changeInfo = maps.change?.info;
+  const groups = (changeInfo?.groups || []).filter(g => g.tiles);
+  const swatchRow = (color, label, value, key) => {
     const row = element('span'); const swatch = element('i', 'change-swatch'); swatch.style.background = color;
     const text = element('p', 'legend-text', label); if (value) text.append(element('b', 'diff', ` · ${value}`));
-    row.append(swatch, text); legend.append(only(row, 'cambios'));
+    row.append(swatch, text);
+    return only(key ? legendToggle(row, key, () => { maps.change?.draw(); renderComparisonLegend(result, landUses, maps); }) : row, 'cambios');
+  };
+  if (groups.length) {
+    // Un color por origen probable; al pasar el cursor por el mapa se ve el origen de cada zona.
+    for (const kind of ['perdida', 'ganancia']) {
+      const list = groups.filter(g => g.kind === kind); if (!list.length) continue;
+      const sum = list.reduce((n, g) => n + g.ha, 0);
+      legend.append(only(element('p', 'legend-group', `${kind === 'perdida' ? 'Pérdida' : 'Ganancia'} de bosque · ${fmt(sum)} ha`), 'cambios'));
+      for (const g of list) legend.append(swatchRow(g.color, g.label, `${kind === 'perdida' ? '−' : '+'}${fmt(g.ha)} ha${g.pct != null ? ` (${fmt(g.pct)} %)` : ''}`, `chg:${g.id}`));
+    }
+  } else {
+    for (const [color, label, value] of [[CHANGE_COLORS.loss, 'Pérdida de bosque', origins ? `${fmt(origins.totals.loss)} ha` : ''], [CHANGE_COLORS.gain, 'Ganancia de bosque', origins ? `${fmt(origins.totals.gain)} ha` : '']]) legend.append(swatchRow(color, label, value));
   }
-  if (total) legend.append(only(element('p', 'legend-text change-net', `Cambio neto: ${signed(total.ha)} ha (${signed(total.pct)} %)${origins ? '' : ' · las hectáreas de pérdida y ganancia aparecen al cargar el origen de los cambios'}`), 'cambios'));
+  legend.append(swatchRow(CHANGE_COLORS.stable, 'Bosque sin cambio', ''), swatchRow(CHANGE_COLORS.none, 'Sin bosque en ambas fechas', ''));
+  if (total) legend.append(only(element('p', 'legend-text change-net', `Cambio neto: ${signed(total.ha)} ha (${signed(total.pct)} %)${groups.length || origins ? '' : ' · las hectáreas de pérdida y ganancia aparecen al cargar el origen de los cambios'}`), 'cambios'));
   if (note?.fires.length) {
     const row = element('span', 'fire-key'); const dot = element('i', `fire-swatch${note.large ? ' strong' : ''}`);
     // En el mapa de cambios el incendio es un anillo oscuro, para no confundirlo con la pérdida (naranja).
@@ -800,7 +899,7 @@ function renderComparisonLegend(result, landUses, maps) {
   const holes = tiles.some(i => i.failedTiles) ? ' Algunas zonas del mapa no cargaron; mueve o acerca el mapa para reintentarlas.' : '';
   const notes = [located ? `Ubicación de cada uso: mapa anual MapBiomas (30 m) recortado al límite INEGI; clases agrupadas en categorías. Pulsa una categoría para ocultarla o mostrarla.${gaps.length ? ` No se pudo cargar (${gaps.join('; ')}); vuelve a comparar para reintentar.` : ''}${holes}` : pending ? 'Cargando el mapa de MapBiomas…' : local ? `${tiles.find(i => i.tileMessage)?.tileMessage || 'No se pudo cargar el mapa de MapBiomas.'} Se muestran franjas proporcionales al área de cada uso (no indican su ubicación).` : 'Sin servidor local: franjas proporcionales al área de cada uso (no indican su ubicación).'];
   const change = maps.change?.info;
-  const changeNote = !change ? '' : change.tileStatus === 'listo' ? `Mapa de cambios: bosque (clases forestales MapBiomas, 30 m) de ${result.from} contra ${result.to}; los parches pequeños se resaltan para que se vean. Acerca el mapa para ver el detalle.${change.failedTiles ? ' Algunas zonas no cargaron; mueve o acerca el mapa para reintentarlas.' : ''}`
+  const changeNote = !change ? '' : change.tileStatus === 'listo' ? `Mapa de cambios: bosque (clases forestales MapBiomas, 30 m) de ${result.from} contra ${result.to}; ${change.groups?.some(g => g.tiles) ? 'cada color es un origen probable (misma regla que «Origen de los cambios»: la clase que ocupa el bosque perdido o la que había donde apareció bosque). Pasa el cursor por el mapa para ver el tipo de cambio y sus hectáreas; pulsa un origen para ocultarlo. ' : change.originsReady ? 'no se pudo dividir por origen; pérdida y ganancia en un solo color. ' : 'cargando el origen de cada cambio… '}Los parches pequeños se resaltan para que se vean; acerca el mapa para ver el detalle.${change.failedTiles ? ' Algunas zonas no cargaron; mueve o acerca el mapa para reintentarlas.' : ''}`
     : change.tileStatus === 'cargando' ? 'Cargando los mapas de bosque de MapBiomas…' : `${local ? (change.tileMessage || 'No se pudieron cargar los mapas de bosque de MapBiomas').replace(/\.$/, '') : 'Sin servidor local'}: el color del municipio indica solo el cambio neto (${total ? `${signed(total.pct)} %` : 'sin dato'}), no dónde ocurrió.`;
   const fireNote = (maps.fireStatus === 'cargando' ? 'Consultando incendios de CONAFOR…' : maps.fireStatus === 'error' ? `Incendios no disponibles: ${maps.fireMessage}` : maps.fireStatus === 'sin_servidor' ? 'Los incendios requieren el servidor local.' : 'Incendios: CONAFOR, polígonos de incendios forestales (punto central de cada polígono).');
   const small = element('small', 'legend-note');

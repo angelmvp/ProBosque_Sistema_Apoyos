@@ -81,6 +81,9 @@
   .legend-toggle{cursor:pointer;border-radius:4px}.legend-toggle:hover,.legend-toggle:focus-visible{background:#eef3eb;outline:none}.legend-toggle.off{opacity:.45;text-decoration:line-through}
   .map-loading-label{fill:#3f5b47;font-weight:600;paint-order:stroke;stroke:#ffffffcc;pointer-events:none}
   .map-loading-fill{animation:maf-pulse 1.4s ease-in-out infinite}@keyframes maf-pulse{50%{opacity:.55}}@media(prefers-reduced-motion:reduce){.map-loading-fill{animation:none}}
+  .change-tip{position:absolute;z-index:5;max-width:250px;background:#fff;border:1px solid #b7c9b9;border-radius:7px;padding:8px 10px;font-size:.8125rem;line-height:1.4;box-shadow:0 4px 14px #15332122;pointer-events:none}
+  .change-tip strong{display:flex;align-items:center;gap:6px;margin-bottom:2px}.change-tip span{color:var(--muted)}
+  .compare-legend .legend-group{width:100%;margin:6px 0 0;font-weight:600;font-size:.8125rem}
   .species-genus{color:var(--muted);font-style:italic}
   .compare-change .fire-marker{fill:#fff;fill-opacity:.35;stroke:#111827}.compare-change .fire-marker:hover,.compare-change .fire-marker:focus-visible{fill:#fde68a;fill-opacity:.8}
   .fire-swatch.ring{background:#ffffff80;border-color:#111827;display:none}.compare-maps.view-cambios .fire-swatch.ring,.compare-maps.view-especies .fire-swatch.ring{display:inline-block}.compare-maps.view-cambios .fire-swatch:not(.ring),.compare-maps.view-especies .fire-swatch:not(.ring){display:none}

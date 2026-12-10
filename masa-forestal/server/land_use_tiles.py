@@ -48,12 +48,25 @@ LAYERS = {'cobertura': LEAVES, 'bosque': FOREST}  # bosque: solo las clases fore
 CATEGORIES = {'forestal': {88, 89, 3, 5, 9}, 'natural': {66, 45, 11}, 'agricola': {19, 36, 21}, 'ganadero': {15},
               'urbano': {24}, 'agua': {33, 34}, 'otros': {25, 27}}
 LAYERS.update({f'cat-{key}': codes for key, codes in CATEGORIES.items()})
+CLASS_LAYER = re.compile(r'^clases-(\d{1,3}(?:\.\d{1,3}){0,16})$')
+
+
+def layer_codes(layer):
+    """Clases de una capa: nombre fijo (cobertura, bosque, cat-…) o grupo libre «clases-19.21.36» (mapa de origen de los cambios)."""
+    if layer in LAYERS:
+        return LAYERS[layer]
+    match = CLASS_LAYER.fullmatch(str(layer))
+    if match:
+        codes = [int(c) for c in match.group(1).split('.')]
+        if codes == sorted(set(codes)) and set(codes) <= LEAVES:
+            return set(codes)
+    return None
 
 
 def build_query(territory_id, year, layer='cobertura', keys=None):
     keys = keys or MapBiomasKeys.static().get()
     params = [('tenantId', 'mapbiomas'), ('subthemeKey', keys['coverage']), ('legendKey', keys['legend']), ('year', str(year))]
-    params += [('pixelValue', str(code)) for code in sorted(LAYERS[layer])]
+    params += [('pixelValue', str(code)) for code in sorted(layer_codes(layer))]
     params += [('propertyCode', ''), ('view3D', 'false'), ('territoryId', territory_id)]
     return API + '?' + urlencode(params)
 
@@ -116,8 +129,8 @@ class LandUseTiles:
             raise TileError(422, 'municipio_invalido', 'Selecciona uno de los 125 municipios o todo el estado.')
         if not str(year).isdigit() or int(year) not in YEARS:
             raise TileError(422, 'anio_invalido', f'El mapa de uso de suelo está disponible para {min(YEARS)}–{max(YEARS)}.')
-        if layer not in LAYERS:
-            raise TileError(422, 'capa_invalida', 'La capa debe ser cobertura o bosque.')
+        if layer_codes(layer) is None:
+            raise TileError(422, 'capa_invalida', 'Capa no reconocida: usa cobertura, bosque, cat-… o clases-… con clases MapBiomas en orden.')
         key = (municipality, int(year), layer)
         with self.lock:
             cached = self.cache.get(key)

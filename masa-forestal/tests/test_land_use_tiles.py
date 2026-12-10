@@ -94,6 +94,17 @@ class LandUseTilesTest(unittest.TestCase):
         for th in threads: th.join()
         self.assertEqual(len(calls), 1)
 
+    def test_capas_de_grupos_de_clases(self):
+        from server.land_use_tiles import layer_codes
+        self.assertEqual(layer_codes('clases-19.21.36'), {19, 21, 36})
+        for bad in ['clases-36.19', 'clases-19.19', 'clases-2', 'clases-', 'clases-19;x']:
+            self.assertIsNone(layer_codes(bad))
+        calls = []
+        LandUseTiles(MANIFEST, fetch=lambda url: calls.append(url) or {'url': GOOD}).template('15110', '2024', 'clases-25.27')
+        self.assertEqual(parse_qs(urlsplit(calls[-1]).query)['pixelValue'], ['25', '27'])
+        with self.assertRaises(TileError):
+            LandUseTiles(MANIFEST, fetch=lambda url: {'url': GOOD}).template('15110', '2024', 'clases-1')
+
     def test_sin_conexion(self):
         def offline(url):
             raise URLError('sin red')

@@ -49,3 +49,15 @@ test('HU-MAF-02: el aviso separa el cambio de la masa forestal de los incendios 
   assert.match(s.fireText, /CONAFOR/);
   assert.equal(`${s.changeText}${s.fireText}`, s.text);
 });
+
+test('HU-MAF-02: mapa de cambios dividido por origen probable, con color y hectáreas por grupo', async () => {
+  const { CHANGE_ORIGIN_GROUPS, changeOriginLayers, originLayerName } = await import('../dist/domain.js');
+  assert.equal(new Set(CHANGE_ORIGIN_GROUPS.map(g => g.color)).size, CHANGE_ORIGIN_GROUPS.length);
+  assert.ok(CHANGE_ORIGIN_GROUPS.every(g => g.codes.every((c, i, a) => !i || a[i - 1] < c)));
+  const origins = { losses: [{ kind: 'perdida', key: 'agricola', label: 'Expansión agrícola', ha: 120, pct: 60 }, { kind: 'perdida', key: 'urbano', label: 'Urbanización e infraestructura', ha: 80, pct: 40 }],
+    gains: [{ kind: 'ganancia', key: 'regeneracion', label: 'Sucesión o regeneración natural', ha: 50, pct: 100 }] };
+  const layers = changeOriginLayers(origins);
+  assert.deepEqual(layers.map(l => [l.id, l.ha]), [['perdida:agricola', 120], ['perdida:urbano', 80], ['ganancia:regeneracion', 50]]);
+  assert.equal(originLayerName(layers[0]), 'clases-19.21.36');
+  assert.deepEqual(changeOriginLayers(null), []);
+});
