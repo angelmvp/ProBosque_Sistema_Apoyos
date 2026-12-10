@@ -142,6 +142,7 @@ La documentación interactiva (`/docs`) permite probar cada ruta. Para dejar dat
 **HU-04 · Asistente de solicitud** · `solicitante` · `/solicitudes`, `/solicitudes/nueva`, `/solicitudes/{id}/paso/{1..5}`
 - Elige un programa con convocatoria vigente y municipio **Toluca**. Se crea un borrador con prefolio `PRE-CC2026-01`. Pasos 1 (Solicitud Única) y 2 (Registro de Información): usa **Autollenar**.
 - Prueba validaciones: deja la suma de conceptos distinta a la superficie total, o una CURP inválida → errores por campo. Solo un borrador por usuario (el segundo intento da 409 con enlace al borrador). Datos: autollenado (sección 2).
+- Correcciones del 2026-12-09 (ver `docs/decisiones.md`): paso 1, «Código postal del predio» → la localidad se elige de la lista (un CP de otro municipio da error). Paso 2: al escribir la CURP (o la clave de elector con tipo INE) se llenan la fecha y la entidad de nacimiento, y el sexo ya no se captura; estado civil, grado de estudios, nacionalidad (México por defecto) y entidad de nacimiento son listas; el CP del domicilio llena la entidad y el municipio y la colonia se elige de la lista. Prueba un CP inexistente (`00000`) → error.
 
 **HU-05 · Documentos de identidad** · `solicitante` · paso 3
 - Autollenar adjunta PDF de ejemplo. Prueba sustituir un documento, subir un `.docx` o un archivo de más de 10 MB → debe rechazarlos con explicación.

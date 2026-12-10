@@ -100,6 +100,16 @@ def municipios(usuario: Usuario = Depends(requiere_permiso(PERMISO)),
             for municipio in catalogo.listar_municipios(sesion)]
 
 
+@router.get("/catalogos/codigos-postales/{codigo_postal}",
+            summary="Entidad, municipio y asentamientos de un código postal (catálogo SEPOMEX)")
+def codigo_postal(codigo_postal: str, usuario: Usuario = Depends(requiere_permiso(PERMISO)),
+                  sesion: Session = Depends(obtener_sesion)):
+    encontrado = catalogo.buscar_codigo_postal(sesion, codigo_postal)
+    if encontrado is None:
+        raise NoEncontrado("El código postal no está en el catálogo de SEPOMEX.")
+    return encontrado
+
+
 @router.get("/catalogos/conceptos")
 def conceptos(programa: str, anio: int | None = None, usuario: Usuario = Depends(requiere_permiso(PERMISO)),
               sesion: Session = Depends(obtener_sesion)):
@@ -290,5 +300,5 @@ def autollenar(solicitud_id: int, paso: int, tipo_persona: str = "propietario",
     if paso == 1:
         return {"datos_501": autollenado.datos_501(sesion, solicitud, tipo_persona)}
     if paso == 2:
-        return {"datos_502": autollenado.datos_502(solicitud), "aviso_privacidad": True}
+        return {"datos_502": autollenado.datos_502(solicitud, sesion), "aviso_privacidad": True}
     return {"adjuntados": autollenado.adjuntar_documentos(sesion, solicitud, usuario, paso)}

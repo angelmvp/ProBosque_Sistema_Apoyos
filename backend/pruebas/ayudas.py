@@ -65,7 +65,7 @@ def datos_502(municipio="Toluca", curp="AAAA000000HDFBBB01"):
         "primer_apellido": "Prueba", "segundo_apellido": "Ejemplo", "nombres": "Sofía",
         "fecha_nacimiento": "1980-01-02", "sexo": "M", "estado_civil": "Soltera",
         "grado_estudios": "Licenciatura", "tipo_identificacion": "INE",
-        "folio_identificacion": "123456789", "nacionalidad": "Mexicana",
+        "folio_identificacion": "PRGRJN84031515H400", "nacionalidad": "Mexicana",
         "entidad_nacimiento": "Estado de México", "curp": curp,
         "telefono_celular": "5512345678", "correo_electronico": "solicitante@probosque.test",
         "calle": "Calle de prueba", "numero_exterior": "10", "colonia": "Centro",

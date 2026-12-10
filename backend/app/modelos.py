@@ -5,7 +5,7 @@ from app.servicios.apoyos.modelos import CalculoApoyo, Ministracion  # noqa: F40
 from app.servicios.archivos.modelos import Archivo  # noqa: F401
 from app.servicios.autenticacion.modelos import Permiso, Rol, Usuario, roles_permisos  # noqa: F401
 from app.servicios.bitacora.modelos import Bitacora  # noqa: F401
-from app.servicios.catalogo.modelos import Municipio, Programa, Region  # noqa: F401
+from app.servicios.catalogo.modelos import CodigoPostal, Municipio, Programa, Region  # noqa: F401
 from app.servicios.expedientes.modelos import Expediente, ExpedienteDocumento  # noqa: F401
 from app.servicios.cierre.modelos import CierreConvocatoria  # noqa: F401
 from app.servicios.contratos.modelos import Contrato, CuentaBancaria  # noqa: F401

@@ -132,7 +132,7 @@ class Escenario:
             "datos_502": {
                 "primer_apellido": apellido1, "segundo_apellido": apellido2, "nombres": nombres,
                 "fecha_nacimiento": "1980-01-02", "sexo": "M", "estado_civil": "Soltera",
-                "grado_estudios": "Licenciatura", "tipo_identificacion": "INE", "folio_identificacion": "123456789",
+                "grado_estudios": "Licenciatura", "tipo_identificacion": "INE", "folio_identificacion": "PRGRJN84031515H400",
                 "nacionalidad": "Mexicana", "entidad_nacimiento": "Estado de México", "curp": curp,
                 "telefono_celular": "5512345678", "correo_electronico": c.correo, "calle": "Calle de demostración",
                 "numero_exterior": "10", "colonia": "Centro", "localidad": "Toluca", "municipio": "Toluca",

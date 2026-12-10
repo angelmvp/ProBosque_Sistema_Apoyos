@@ -6,6 +6,10 @@ import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormE
 import { api, ErrorApi } from "@/compartido/api";
 import type { RequisitoSolicitud, Solicitud } from "@/compartido/tipos";
 import { ProtegidaPorSesion } from "@/compartido/ProtegidaPorSesion";
+import {
+  desdeClaveElector, desdeCurp, ENTIDADES, ESTADOS_CIVILES, EXTRANJERO, GRADOS_ESTUDIO, PAISES,
+  TIPOS_IDENTIFICACION, type CodigoPostal,
+} from "@/compartido/catalogos";
 
 type Persona = { nombre: string; primer_apellido: string; segundo_apellido: string };
 type FilaRefrendo = { anio: string; folio: string };
@@ -14,11 +18,12 @@ type Datos501 = {
   refrendo: Refrendo;
   tipo_persona: string; tipo_persona_otro: string; denominacion: string;
   personas: { solicitante: Persona; secretario: Persona; tesorero: Persona; segunda_beneficiaria: Persona };
-  grupos: string[]; predio_nombre: string; poblacion_localidad: string;
+  grupos: string[]; predio_nombre: string; predio_codigo_postal: string; poblacion_localidad: string;
   pmf_vigente: string; cuenta_certificado: string; tipo_certificado: string;
   superficie_total: string; superficies: Record<string, string>;
   otro_programa_beneficiado: string; otro_programa_detalle: string;
   mantenimiento_navidena_anio: string; declaratoria_no_litigio: boolean;
+  representante_legal: string;
 };
 type Datos502 = Record<string, string>;
 type CampoError = { campo: string; mensaje: string };
@@ -101,6 +106,7 @@ function crearDatos501(valor: unknown): Datos501 {
     },
     grupos,
     predio_nombre: texto(datos.predio_nombre),
+    predio_codigo_postal: texto(datos.predio_codigo_postal),
     poblacion_localidad: texto(datos.poblacion_localidad),
     pmf_vigente: texto(datos.pmf_vigente),
     cuenta_certificado: texto(datos.cuenta_certificado),
@@ -111,7 +117,23 @@ function crearDatos501(valor: unknown): Datos501 {
     otro_programa_detalle: texto(datos.otro_programa_detalle),
     mantenimiento_navidena_anio: texto(datos.mantenimiento_navidena_anio),
     declaratoria_no_litigio: datos.declaratoria_no_litigio === true,
+    representante_legal: texto(datos.representante_legal),
   };
+}
+
+const EJEMPLOS: Record<string, string> = {
+  nombre: "Ej. Juan Carlos", nombres: "Ej. Juan Carlos", primer_apellido: "Ej. Pérez",
+  segundo_apellido: "Ej. García", telefono_fijo: "Ej. 7222345678 (10 dígitos)",
+  telefono_celular: "Ej. 7221234567 (10 dígitos)",
+};
+
+const lista = (valores: string[]) => valores.map((valor) => [valor, valor] as [string, string]);
+
+/** Fecha de nacimiento, sexo y entidad de nacimiento a partir de la identificación elegida. */
+function conDeducidos(datos: Datos502): Datos502 {
+  const deducidos = (datos.tipo_identificacion === "INE" ? desdeClaveElector(datos.folio_identificacion) : null)
+    ?? desdeCurp(datos.curp);
+  return deducidos ? { ...datos, ...deducidos } : datos;
 }
 
 function crearDatos502(valor: unknown): Datos502 {
@@ -143,7 +165,9 @@ function Contenido() {
   const [subiendo, setSubiendo] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [autollenado, setAutollenado] = useState(false);
-  const [municipiosCatalogo, setMunicipiosCatalogo] = useState<string[]>([]);
+  const [cpDomicilio, setCpDomicilio] = useState<CodigoPostal | null>(null);
+  const [cpPredio, setCpPredio] = useState<CodigoPostal | null>(null);
+  const [errorCp, setErrorCp] = useState<Record<string, string>>({});
 
   const cargar = useCallback(async () => {
     const [detalle, listaRequisitos] = await Promise.all([
@@ -162,6 +186,7 @@ function Contenido() {
       nombres: form502.nombres || persona.nombre,
       municipio: form502.municipio || detalle.municipio,
       entidad: form502.entidad || "Estado de México",
+      nacionalidad: form502.nacionalidad || "México",
     });
     setAviso(detalle.aviso_privacidad);
     setRequisitos(listaRequisitos);
@@ -174,9 +199,36 @@ function Contenido() {
   useEffect(() => {
     api.obtener<{ autollenado: boolean }>("/api/solicitudes/configuracion")
       .then((respuesta) => setAutollenado(respuesta.autollenado)).catch(() => setAutollenado(false));
-    api.obtener<{ nombre: string }[]>("/api/solicitudes/catalogos/municipios")
-      .then((lista) => setMunicipiosCatalogo(lista.map((item) => item.nombre))).catch(() => undefined);
   }, []);
+
+  const buscarCp = useCallback(async (cp: string, destino: "predio" | "domicilio") => {
+    const guardar = destino === "predio" ? setCpPredio : setCpDomicilio;
+    if (!/^\d{5}$/.test(cp)) {
+      guardar(null);
+      setErrorCp((actual) => ({ ...actual, [destino]: "" }));
+      return;
+    }
+    try {
+      const encontrado = await api.obtener<CodigoPostal>(`/api/solicitudes/catalogos/codigos-postales/${cp}`);
+      guardar(encontrado);
+      setErrorCp((actual) => ({ ...actual, [destino]: "" }));
+    } catch {
+      guardar(null);
+      setErrorCp((actual) => ({ ...actual, [destino]: "El código postal no está en el catálogo de SEPOMEX." }));
+    }
+  }, []);
+
+  useEffect(() => { void buscarCp(datos501.predio_codigo_postal, "predio"); },
+    [datos501.predio_codigo_postal, buscarCp]);
+  useEffect(() => { void buscarCp(datos502.codigo_postal, "domicilio"); },
+    [datos502.codigo_postal, buscarCp]);
+
+  // Al encontrar el CP del domicilio, la entidad y el municipio se toman del catálogo.
+  useEffect(() => {
+    if (!cpDomicilio || !editable) return;
+    setDatos502((actual) => actual.entidad === cpDomicilio.estado && actual.municipio === cpDomicilio.municipio
+      ? actual : { ...actual, entidad: cpDomicilio.estado, municipio: cpDomicilio.municipio });
+  }, [cpDomicilio]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!solicitud || paso !== 1) return;
@@ -215,7 +267,7 @@ function Contenido() {
       } else if (paso === 2) {
         const respuesta = await api.accion<{ datos_502: unknown; aviso_privacidad: boolean }>(
           `/api/solicitudes/${id}/autollenar/2`);
-        setDatos502(crearDatos502(respuesta.datos_502));
+        setDatos502(conDeducidos(crearDatos502(respuesta.datos_502)));
         setAviso(respuesta.aviso_privacidad);
       } else {
         await api.accion(`/api/solicitudes/${id}/autollenar/${paso}`);
@@ -417,6 +469,7 @@ function Contenido() {
                       segundo_apellido: "Segundo apellido",
                     }[campo]}
                       valor={datos501.personas[clave][campo]} deshabilitado={!editable}
+                      ejemplo={EJEMPLOS[campo]}
                       campo={`datos_501.personas.${clave}.${campo}`}
                       error={erroresPorCampo.get(`datos_501.personas.${clave}.${campo}`)}
                       onChange={(valor) => actualizarPersona(clave, campo, valor)} />
@@ -453,7 +506,18 @@ function Contenido() {
                 deshabilitado={!editable}
                 onChange={(valor) => setDatos501((actual) => ({ ...actual, predio_nombre: valor }))} />
               <Campo etiqueta="Municipio" valor={solicitud.municipio} soloLectura />
-              <Campo etiqueta="Población o localidad" valor={datos501.poblacion_localidad}
+              <Campo etiqueta="Código postal del predio" valor={datos501.predio_codigo_postal}
+                ejemplo="Ej. 50000 · sirve para buscar la localidad"
+                campo="datos_501.predio_codigo_postal"
+                error={erroresPorCampo.get("datos_501.predio_codigo_postal") || errorCp.predio
+                  || (cpPredio && cpPredio.municipio !== solicitud.municipio
+                    ? `El código postal es de ${cpPredio.municipio}, no de ${solicitud.municipio}.` : undefined)}
+                deshabilitado={!editable}
+                onChange={(valor) => setDatos501((actual) => ({
+                  ...actual, predio_codigo_postal: valor.replace(/\D/g, "").slice(0, 5),
+                }))} />
+              <SelectorAsentamiento etiqueta="Población o localidad" valor={datos501.poblacion_localidad}
+                opciones={cpPredio && cpPredio.municipio === solicitud.municipio ? cpPredio.asentamientos : []}
                 campo="datos_501.poblacion_localidad" error={erroresPorCampo.get("datos_501.poblacion_localidad")}
                 deshabilitado={!editable}
                 onChange={(valor) => setDatos501((actual) => ({ ...actual, poblacion_localidad: valor }))} />
@@ -550,72 +614,116 @@ function Contenido() {
             <div className="s2-rejilla tres">
               {([
                 ["primer_apellido", "Primer apellido"], ["segundo_apellido", "Segundo apellido"],
-                ["nombres", "Nombre(s)"], ["fecha_nacimiento", "Fecha de nacimiento"],
-                ["estado_civil", "Estado civil"], ["grado_estudios", "Grado de estudios"],
-                ["tipo_identificacion", "Tipo de identificación oficial"],
-                ["folio_identificacion", "Clave o folio del documento oficial"],
-                ["nacionalidad", "Nacionalidad"], ["entidad_nacimiento", "Entidad de nacimiento"],
-                ["curp", "Clave Única de Registro de Población (CURP)"],
-                ["telefono_fijo", "Teléfono fijo (opcional)"],
-                ["telefono_celular", "Teléfono celular"], ["correo_electronico", "Correo electrónico"],
-                ["cuenta_red_social", "Cuenta de red social (opcional)"],
+                ["nombres", "Nombre(s)"],
               ] as const).map(([campo, etiqueta]) => (
-                <Campo key={campo} etiqueta={etiqueta} valor={datos502[campo]}
-                  tipo={campo === "fecha_nacimiento" ? "date" : campo === "correo_electronico" ? "email" : "text"}
+                <Campo key={campo} etiqueta={etiqueta} valor={datos502[campo]} ejemplo={EJEMPLOS[campo]}
                   campo={`${prefijo}${campo}`} error={erroresPorCampo.get(`${prefijo}${campo}`)}
                   deshabilitado={!editable}
                   onChange={(valor) => setDatos502((actual) => ({ ...actual, [campo]: valor }))} />
               ))}
-              <fieldset className="s2-campo-grupo" data-campo={`${prefijo}sexo`}>
-                <legend>Sexo <Obligatorio /></legend>
-                <div className="s2-opciones">
-                  {[["H", "H = Hombre"], ["M", "M = Mujer"]].map(([valor, etiqueta]) => (
-                    <label className="s2-opcion" key={valor}>
-                      <input type="radio" name="sexo" value={valor} checked={datos502.sexo === valor}
-                        disabled={!editable}
-                        onChange={() => setDatos502((actual) => ({ ...actual, sexo: valor }))} />
-                      {etiqueta}
-                    </label>
-                  ))}
-                </div>
-                <ErrorCampo mensaje={erroresPorCampo.get(`${prefijo}sexo`)} />
-              </fieldset>
+              <Campo etiqueta="Fecha de nacimiento" tipo="date" valor={datos502.fecha_nacimiento}
+                campo={`${prefijo}fecha_nacimiento`} error={erroresPorCampo.get(`${prefijo}fecha_nacimiento`)}
+                deshabilitado={!editable}
+                onChange={(valor) => setDatos502((actual) => ({ ...actual, fecha_nacimiento: valor }))} />
+              <Selector etiqueta="Estado civil" valor={datos502.estado_civil} opciones={lista(ESTADOS_CIVILES)}
+                campo={`${prefijo}estado_civil`} error={erroresPorCampo.get(`${prefijo}estado_civil`)}
+                deshabilitado={!editable}
+                onChange={(valor) => setDatos502((actual) => ({ ...actual, estado_civil: valor }))} />
+              <Selector etiqueta="Grado de estudios" valor={datos502.grado_estudios} opciones={lista(GRADOS_ESTUDIO)}
+                campo={`${prefijo}grado_estudios`} error={erroresPorCampo.get(`${prefijo}grado_estudios`)}
+                deshabilitado={!editable}
+                onChange={(valor) => setDatos502((actual) => ({ ...actual, grado_estudios: valor }))} />
+              <Selector etiqueta="Tipo de identificación oficial" valor={datos502.tipo_identificacion}
+                opciones={TIPOS_IDENTIFICACION}
+                campo={`${prefijo}tipo_identificacion`} error={erroresPorCampo.get(`${prefijo}tipo_identificacion`)}
+                deshabilitado={!editable}
+                onChange={(valor) => setDatos502((actual) => conDeducidos({
+                  ...actual, tipo_identificacion: valor,
+                  folio_identificacion: valor === "CURP" ? actual.curp : "",
+                }))} />
+              <Campo etiqueta={datos502.tipo_identificacion === "INE"
+                  ? "Clave de elector (18 caracteres)" : "Clave o folio del documento oficial"}
+                valor={datos502.tipo_identificacion === "CURP" ? datos502.curp : datos502.folio_identificacion}
+                ejemplo={datos502.tipo_identificacion === "INE" ? "Ej. PRGRJN84031515H400"
+                  : datos502.tipo_identificacion === "CURP" ? "Se toma de la CURP" : "Elige primero el tipo"}
+                soloLectura={datos502.tipo_identificacion === "CURP"}
+                campo={`${prefijo}folio_identificacion`} error={erroresPorCampo.get(`${prefijo}folio_identificacion`)}
+                deshabilitado={!editable || !datos502.tipo_identificacion}
+                onChange={(valor) => setDatos502((actual) => conDeducidos({
+                  ...actual, folio_identificacion: valor.toUpperCase().replace(/\s/g, "").slice(0, 18),
+                }))} />
+              <Selector etiqueta="Nacionalidad" valor={datos502.nacionalidad} opciones={lista(PAISES)}
+                campo={`${prefijo}nacionalidad`} error={erroresPorCampo.get(`${prefijo}nacionalidad`)}
+                deshabilitado={!editable}
+                onChange={(valor) => setDatos502((actual) => ({ ...actual, nacionalidad: valor }))} />
+              <Selector etiqueta="Entidad de nacimiento" valor={datos502.entidad_nacimiento}
+                opciones={lista([...ENTIDADES, EXTRANJERO])}
+                campo={`${prefijo}entidad_nacimiento`} error={erroresPorCampo.get(`${prefijo}entidad_nacimiento`)}
+                deshabilitado={!editable}
+                onChange={(valor) => setDatos502((actual) => ({ ...actual, entidad_nacimiento: valor }))} />
+              <Campo etiqueta="Clave Única de Registro de Población (CURP)" valor={datos502.curp}
+                ejemplo="Ej. PEGJ840315HMCRRN08"
+                campo={`${prefijo}curp`} error={erroresPorCampo.get(`${prefijo}curp`)}
+                deshabilitado={!editable}
+                onChange={(valor) => setDatos502((actual) => {
+                  const curp = valor.toUpperCase().replace(/\s/g, "").slice(0, 18);
+                  return conDeducidos({
+                    ...actual, curp,
+                    folio_identificacion: actual.tipo_identificacion === "CURP" ? curp : actual.folio_identificacion,
+                  });
+                })} />
+              {([
+                ["telefono_fijo", "Teléfono fijo (opcional)", "text"],
+                ["telefono_celular", "Teléfono celular", "text"],
+                ["correo_electronico", "Correo electrónico", "email"],
+                ["cuenta_red_social", "Cuenta de red social (opcional)", "text"],
+              ] as const).map(([campo, etiqueta, tipo]) => (
+                <Campo key={campo} etiqueta={etiqueta} valor={datos502[campo]} tipo={tipo}
+                  ejemplo={EJEMPLOS[campo]}
+                  campo={`${prefijo}${campo}`} error={erroresPorCampo.get(`${prefijo}${campo}`)}
+                  deshabilitado={!editable}
+                  onChange={(valor) => setDatos502((actual) => ({ ...actual, [campo]: valor }))} />
+              ))}
             </div>
+            <p className="s2-nota">La fecha de nacimiento, el sexo y la entidad de nacimiento se toman de la CURP o de la clave de elector{datos502.sexo ? ` (sexo: ${datos502.sexo === "H" ? "Hombre" : "Mujer"})` : ""}. Revisa que coincidan con tu identificación.</p>
             <p className="s2-nota">El formato indica que es obligatorio llenar todos los campos, corroborando la información con la identificación oficial o el comprobante de domicilio.</p>
           </Seccion>
           <Seccion titulo="Domicilio">
             <div className="s2-rejilla cuatro">
+              <Campo etiqueta="Código postal" valor={datos502.codigo_postal} ejemplo="Ej. 50000"
+                campo={`${prefijo}codigo_postal`}
+                error={erroresPorCampo.get(`${prefijo}codigo_postal`) || errorCp.domicilio || undefined}
+                deshabilitado={!editable}
+                onChange={(valor) => setDatos502((actual) => ({
+                  ...actual, codigo_postal: valor.replace(/\D/g, "").slice(0, 5),
+                }))} />
+              <Campo etiqueta="Entidad" valor={datos502.entidad} soloLectura
+                campo={`${prefijo}entidad`} error={erroresPorCampo.get(`${prefijo}entidad`)} />
+              <Campo etiqueta="Municipio" valor={datos502.municipio} soloLectura
+                campo={`${prefijo}municipio`} error={erroresPorCampo.get(`${prefijo}municipio`)} />
+              <SelectorAsentamiento etiqueta="Colonia" valor={datos502.colonia}
+                opciones={cpDomicilio?.asentamientos ?? []}
+                campo={`${prefijo}colonia`} error={erroresPorCampo.get(`${prefijo}colonia`)}
+                deshabilitado={!editable}
+                onChange={(valor) => setDatos502((actual) => ({ ...actual, colonia: valor }))} />
+              <SelectorAsentamiento etiqueta="Localidad" valor={datos502.localidad}
+                opciones={cpDomicilio?.asentamientos ?? []}
+                campo={`${prefijo}localidad`} error={erroresPorCampo.get(`${prefijo}localidad`)}
+                deshabilitado={!editable}
+                onChange={(valor) => setDatos502((actual) => ({ ...actual, localidad: valor }))} />
               {([
                 ["calle", "Calle"], ["numero_exterior", "Número exterior"],
-                ["numero_interior", "Número interior (opcional)"], ["colonia", "Colonia"],
+                ["numero_interior", "Número interior (opcional)"],
                 ["entre_calle", "Entre calle (opcional)"], ["y_calle", "Y calle (opcional)"],
-                ["otra_referencia", "Otra referencia (opcional)"], ["localidad", "Localidad"],
+                ["otra_referencia", "Otra referencia (opcional)"],
               ] as const).map(([campo, etiqueta]) => (
                 <Campo key={campo} etiqueta={etiqueta} valor={datos502[campo]}
                   campo={`${prefijo}${campo}`} error={erroresPorCampo.get(`${prefijo}${campo}`)}
                   deshabilitado={!editable}
                   onChange={(valor) => setDatos502((actual) => ({ ...actual, [campo]: valor }))} />
               ))}
-              <Selector etiqueta="Entidad" valor={datos502.entidad} deshabilitado={!editable}
-                opciones={ENTIDADES.map((nombre) => [nombre, nombre] as [string, string])}
-                onChange={(valor) => setDatos502((actual) => ({
-                  ...actual, entidad: valor,
-                  municipio: valor === "Estado de México" ? solicitud.municipio : "",
-                }))} />
-              {datos502.entidad === "Estado de México"
-                ? <Selector etiqueta="Municipio" valor={datos502.municipio} deshabilitado={!editable}
-                    campo={`${prefijo}municipio`} error={erroresPorCampo.get(`${prefijo}municipio`)}
-                    opciones={municipiosCatalogo.map((nombre) => [nombre, nombre] as [string, string])}
-                    onChange={(valor) => setDatos502((actual) => ({ ...actual, municipio: valor }))} />
-                : <Campo etiqueta="Municipio (texto libre)" valor={datos502.municipio}
-                    campo={`${prefijo}municipio`} error={erroresPorCampo.get(`${prefijo}municipio`)}
-                    deshabilitado={!editable}
-                    onChange={(valor) => setDatos502((actual) => ({ ...actual, municipio: valor }))} />}
-              <Campo etiqueta="Código postal" valor={datos502.codigo_postal}
-                campo={`${prefijo}codigo_postal`} error={erroresPorCampo.get(`${prefijo}codigo_postal`)}
-                deshabilitado={!editable}
-                onChange={(valor) => setDatos502((actual) => ({ ...actual, codigo_postal: valor }))} />
             </div>
+            <p className="s2-nota">Escribe el código postal: la entidad y el municipio se llenan solos y la colonia se elige de la lista (catálogo de SEPOMEX). Si no aparece, elige «Otra» y escríbela.</p>
           </Seccion>
           <Seccion titulo="Aviso de privacidad">
             <p className="s2-nota">{AVISO_PRIVACIDAD}</p>
@@ -716,13 +824,14 @@ function ErrorCampo({ mensaje }: { mensaje?: string }) {
   return mensaje ? <span className="s2-error-campo">{mensaje}</span> : null;
 }
 
-function Campo({ etiqueta, valor, onChange, tipo = "text", minimo, campo, error, soloLectura, deshabilitado }:
+function Campo({ etiqueta, valor, onChange, tipo = "text", minimo, campo, error, soloLectura, deshabilitado, ejemplo }:
   { etiqueta: string; valor: string; onChange?: (valor: string) => void; tipo?: string; minimo?: string;
-    campo?: string; error?: string; soloLectura?: boolean; deshabilitado?: boolean }) {
+    campo?: string; error?: string; soloLectura?: boolean; deshabilitado?: boolean; ejemplo?: string }) {
   return (
     <label className="s2-campo" data-campo={campo}>
       <span>{etiqueta}</span>
       <input type={tipo} value={valor} min={minimo} readOnly={soloLectura} disabled={deshabilitado}
+        placeholder={ejemplo}
         aria-invalid={!!error} onChange={(evento) => onChange?.(evento.target.value)} />
       <ErrorCampo mensaje={error} />
     </label>
@@ -745,13 +854,37 @@ function Selector({ etiqueta, valor, opciones, onChange, deshabilitado, ayuda, c
   );
 }
 
-const ENTIDADES = [
-  "Estado de México", "Aguascalientes", "Baja California", "Baja California Sur", "Campeche", "Chiapas",
-  "Chihuahua", "Ciudad de México", "Coahuila", "Colima", "Durango", "Guanajuato", "Guerrero", "Hidalgo",
-  "Jalisco", "Michoacán", "Morelos", "Nayarit", "Nuevo León", "Oaxaca", "Puebla", "Querétaro",
-  "Quintana Roo", "San Luis Potosí", "Sinaloa", "Sonora", "Tabasco", "Tamaulipas", "Tlaxcala",
-  "Veracruz", "Yucatán", "Zacatecas",
-];
+const OTRA = "__otra__";
+
+/** Lista de asentamientos del código postal (SEPOMEX) con opción «Otra» para escribirla. */
+function SelectorAsentamiento({ etiqueta, valor, opciones, onChange, deshabilitado, campo, error }:
+  { etiqueta: string; valor: string; opciones: string[]; onChange: (valor: string) => void;
+    deshabilitado?: boolean; campo?: string; error?: string }) {
+  const [escribiendo, setEscribiendo] = useState(false);
+  const libre = escribiendo || !opciones.length || (!!valor && !opciones.includes(valor));
+  if (!opciones.length) {
+    return <Campo etiqueta={etiqueta} valor={valor} campo={campo} error={error} deshabilitado={deshabilitado}
+      ejemplo="Escribe primero el código postal" onChange={onChange} />;
+  }
+  return (
+    <label className="s2-campo" data-campo={campo}>
+      <span>{etiqueta}</span>
+      <select value={libre ? OTRA : valor} disabled={deshabilitado} aria-invalid={!!error}
+        onChange={(evento) => {
+          const elegido = evento.target.value;
+          setEscribiendo(elegido === OTRA);
+          onChange(elegido === OTRA ? "" : elegido);
+        }}>
+        <option value="">Selecciona una opción</option>
+        {opciones.map((nombre) => <option key={nombre} value={nombre}>{nombre}</option>)}
+        <option value={OTRA}>Otra (escribirla)</option>
+      </select>
+      {libre && <input type="text" value={valor} disabled={deshabilitado} aria-label={`${etiqueta} (otra)`}
+        placeholder="Escribe el nombre" onChange={(evento) => onChange(evento.target.value)} />}
+      <ErrorCampo mensaje={error} />
+    </label>
+  );
+}
 
 /** Folios de refrendo/mantenimiento: lista dinámica sobre los tres años previos a la convocatoria. */
 function Refrendos({ refrendo, anios, editable, errores, onChange }:

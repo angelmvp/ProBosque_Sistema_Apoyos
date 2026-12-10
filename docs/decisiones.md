@@ -130,3 +130,19 @@ Las pantallas de la entrega 1 se habían construido sin abrir los mockups del eq
 - **HU-21, mínimo de CC:** el backlog da el 70 % como ejemplo de RHF y no fija un mínimo para CC; el sistema y el diagrama usan 70 % para CC.
 - **Marcas de programa:** el backlog no marca para CC las historias HU-03, 13, 14, 24, 28 y 35, aunque el ciclo las usa (ya anotado en `estado-del-repo.md`).
 
+## Correcciones del equipo a HU-04 y HU-05 durante la prueba manual (2026-12-09)
+
+Pedidas por el equipo al revisar el paso 2 de la prueba manual de CC. **Se apartan de los mockups HU04b/HU04e** (ahí los campos son de texto libre); el equipo las aprueba en lugar de un mockup nuevo.
+
+- **Catálogo de códigos postales (SEPOMEX):** tabla `codigos_postales` (migración `0012`), cargada desde `backend/app/servicios/catalogo/datos/codigos_postales.tsv.gz` (156,809 asentamientos, 32 entidades). Se extrajo de las tablas `cat_estados`, `cat_municipios` y `cat_colonias` de un volcado que pasó el equipo; **solo se tomaron esas tres tablas**, el resto del volcado no se copió. Los nombres de entidad se ajustaron a los del sistema («México» → «Estado de México», «Coahuila de Zaragoza» → «Coahuila», etc.). Tres municipios se nombran distinto que en nuestro catálogo y se resuelven con alias: Acambay de Ruíz Castañeda, Naucalpan de Juárez y Soyaniquilpan de Juárez. El catálogo no trae el tipo de asentamiento ni la «localidad» como ciudad.
+- **Ruta nueva:** `GET /api/solicitudes/catalogos/codigos-postales/{cp}` → entidad, municipio y asentamientos.
+- **Paso 1, datos del predio:** campo nuevo **«Código postal del predio»** (`datos_501.predio_codigo_postal`, opcional). Con él, «Población o localidad» se elige de una lista; si no aparece, «Otra (escribirla)». Si se captura, el CP debe existir y ser del municipio de la solicitud.
+- **Paso 2, domicilio:** el **código postal va primero**: llena solos la entidad y el municipio (solo lectura) y la colonia y la localidad se eligen de la lista (o «Otra»). El backend rechaza un CP que no esté en el catálogo y acepta como municipio del Estado de México los de SEPOMEX además de los 79 del catálogo de regiones.
+- **Paso 2, datos de la persona:**
+  - **Tipo de identificación** es una lista: INE (credencial para votar) o CURP. Con INE se pide la **clave de elector** (18 caracteres, se valida el formato); con CURP el folio es la misma CURP.
+  - **Fecha de nacimiento, sexo y entidad de nacimiento se deducen** de la CURP (o de la clave de elector si se eligió INE), solo por el formato de la clave, sin consultar ningún padrón. El campo **Sexo se quitó de la pantalla** (el mockup tampoco lo trae); el backend lo sigue guardando, tomado de la clave. Lógica en `backend/app/servicios/solicitudes/identidad.py` y `frontend/src/compartido/catalogos.ts` (deben cambiarse juntas). La clave de elector no trae el siglo: un año de dos dígitos que aún no llega se toma como 2000.
+  - **Listas:** estado civil, grado de estudios, nacionalidad (países, México por defecto) y entidad de nacimiento (32 entidades + «Nacido(a) en el extranjero»). Valores por confirmar con PROBOSQUE.
+  - **Texto de ejemplo** gris en nombres, apellidos y teléfonos (también los nombres del paso 1).
+- **Autollenado:** usa un CP real del municipio de la solicitud, una clave de elector de ejemplo y los valores nuevos de las listas.
+- **Solicitudes ya guardadas** con valores anteriores («Casado», «Mexicana») muestran la lista vacía y hay que elegir de nuevo; no se migraron los datos.
+

@@ -69,6 +69,13 @@ def _datos_limpios():
     catalogos.cargar(sesion)
     roles.cargar(sesion)
     comite.cargar(sesion)
+    # Muestra del catálogo SEPOMEX (en desarrollo lo carga la migración 0012 completo).
+    from app.servicios.catalogo.modelos import CodigoPostal
+    sesion.add_all([
+        CodigoPostal(codigo_postal="52140", asentamiento="Casa Magna", municipio="Metepec", estado="Estado de México"),
+        CodigoPostal(codigo_postal="50000", asentamiento="Toluca de Lerdo Centro", municipio="Toluca",
+                     estado="Estado de México"),
+    ])
     sesion.commit()
     sesion.close()
 

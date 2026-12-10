@@ -389,3 +389,5 @@ th, td { padding: .6rem; border-bottom: 1px solid var(--borde); text-align: left
 /* HU-14 (mockup): resumen del corte por presupuesto */
 .s2-resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: .5rem;
   padding: 12px; background: #EAF1EC; border-radius: 6px; font-size: 14px; }
+/* Texto de ejemplo en los campos (correcciones HU-04/05): gris claro para no confundirlo con un dato capturado. */
+.sprint2-page .s2-campo > input::placeholder { color: #9aa5a0; font-style: italic; opacity: 1; }

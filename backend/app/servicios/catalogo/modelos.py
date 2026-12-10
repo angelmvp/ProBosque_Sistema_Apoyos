@@ -35,3 +35,16 @@ class Municipio(Base):
     nombre: Mapped[str] = mapped_column(String(120), unique=True)
     region_id: Mapped[int] = mapped_column(ForeignKey("regiones.id"))
     region: Mapped[Region] = relationship(back_populates="municipios", lazy="joined")
+
+
+class CodigoPostal(Base):
+    """Catálogo de códigos postales (SEPOMEX): un asentamiento por fila.
+
+    Se carga en la migración 0012 desde `app/servicios/catalogo/datos/codigos_postales.tsv.gz`.
+    """
+    __tablename__ = "codigos_postales"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    codigo_postal: Mapped[str] = mapped_column(String(5), index=True)
+    asentamiento: Mapped[str] = mapped_column(String(200))
+    municipio: Mapped[str] = mapped_column(String(120))
+    estado: Mapped[str] = mapped_column(String(60))
