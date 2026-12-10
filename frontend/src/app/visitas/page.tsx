@@ -9,11 +9,15 @@ import { useSesion } from "@/modulos/acceso/ContextoSesion";
 // HU-09 · Corrección del profesor: la visita ya no se programa a mano. Con el folio, la solicitud
 // entra sola a una cola FIFO (orden de folio) y se asigna a la persona técnica menos cargada.
 type Estado = "programada" | "realizada" | "no_realizada";
-type Visita = { id: number; folio: string | null; municipio: string; predio: string; fecha_programada: string;
-  tecnico_id: number; tecnico: string; estado: Estado; lugar_en_cola: number | null };
+// «Realizada · falta polígono» no es un estado de la visita: es una visita realizada cuyo polígono (HU-10)
+// todavía no se captura. Se muestra y se filtra aparte para que el técnico vea qué le falta.
+type EstadoCola = Estado | "falta_poligono";
+type Visita = { id: number; solicitud_id: number; folio: string | null; municipio: string; predio: string; fecha_programada: string;
+  tecnico_id: number; tecnico: string; estado: Estado; lugar_en_cola: number | null; poligono_registrado: boolean };
 type Tecnico = { id: number; nombre: string };
-const CLASES: Record<Estado, string> = { programada: "s2-aviso", realizada: "s2-exito", no_realizada: "s2-error" };
-const ETIQUETAS: Record<Estado, string> = { programada: "En cola", realizada: "Realizada", no_realizada: "No realizada" };
+const CLASES: Record<EstadoCola, string> = { programada: "s2-aviso", falta_poligono: "s2-aviso", realizada: "s2-exito", no_realizada: "s2-error" };
+const ETIQUETAS: Record<EstadoCola, string> = { programada: "En cola", falta_poligono: "Realizada · falta polígono", realizada: "Realizada", no_realizada: "No realizada" };
+const estadoCola = (v: Visita): EstadoCola => (v.estado === "realizada" && !v.poligono_registrado ? "falta_poligono" : v.estado);
 
 function Contenido() {
   const { tiene } = useSesion();
@@ -35,7 +39,7 @@ function Contenido() {
       cargar();
     } catch (e) { setMensaje((e as Error).message); }
   }
-  const filas = visitas.filter((v) => (!filtro.estado || v.estado === filtro.estado)
+  const filas = visitas.filter((v) => (!filtro.estado || estadoCola(v) === filtro.estado)
     && (!filtro.tecnico_id || v.tecnico_id === Number(filtro.tecnico_id)));
   return <div className="sprint2-page">
     <p className="eyebrow">HU-09 · Visitas técnicas</p>
@@ -46,7 +50,7 @@ function Contenido() {
       <label className="s2-campo"><span>Estado</span>
         <select value={filtro.estado} onChange={(e) => setFiltro({ ...filtro, estado: e.target.value })}>
           <option value="">Todos</option>
-          {(Object.keys(ETIQUETAS) as Estado[]).map((clave) => <option key={clave} value={clave}>{ETIQUETAS[clave]}</option>)}
+          {(Object.keys(ETIQUETAS) as EstadoCola[]).map((clave) => <option key={clave} value={clave}>{ETIQUETAS[clave]}</option>)}
         </select></label>
       <label className="s2-campo"><span>Técnico asignado</span>
         <select value={filtro.tecnico_id} onChange={(e) => setFiltro({ ...filtro, tecnico_id: e.target.value })}>
@@ -62,8 +66,10 @@ function Contenido() {
           <td>{v.folio} · {v.municipio}{v.predio ? ` · ${v.predio}` : ""}</td>
           <td>{new Date(v.fecha_programada + "T12:00:00").toLocaleDateString("es-MX")}</td>
           <td>{v.tecnico}</td>
-          <td><span className={`s2-etiqueta ${CLASES[v.estado]}`}>{ETIQUETAS[v.estado]}</span></td>
+          <td><span className={`s2-etiqueta ${CLASES[estadoCola(v)]}`}>{ETIQUETAS[estadoCola(v)]}</span></td>
           <td><Link className="s2-enlace" href={`/visitas/${v.id}`}>Abrir</Link>
+            {tiene("poligonos.capturar") && estadoCola(v) === "falta_poligono" &&
+              <> · <Link className="s2-enlace" href={`/poligonos/${v.solicitud_id}`}>Levantar polígono</Link></>}
             {tiene("visitas.programar") && v.estado === "programada" &&
               <> · <button type="button" className="s2-enlace" onClick={() => void reasignar(v)}>Reasignar</button></>}</td>
         </tr>)}</tbody></table></div>}

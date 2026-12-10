@@ -30,6 +30,9 @@ class Configuracion(BaseSettings):
     # HU-07: el profesor pidió quitar el acuse de recepción (2026-12-09). Se desactiva en lugar de
     # borrarlo por si hay que revertirlo: con true vuelve a generarse y a mostrarse.
     acuse_recepcion_activo: bool = False
+    # HU-10: validar que el polígono quede dentro de la zona declarada en la solicitud (municipio o
+    # localidad, según OpenStreetMap). Apagado por omisión (pedido del equipo); con true se exige.
+    validar_zona_predio: bool = False
     # HU-08: plazo para completar documentos (días hábiles; por confirmar con el área) y correo.
     plazo_subsanacion_dias_habiles: int = 10
     dias_aviso_por_vencer: int = 2

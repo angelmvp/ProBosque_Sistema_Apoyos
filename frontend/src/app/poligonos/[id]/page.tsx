@@ -1,76 +1,163 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/compartido/api";
 import { ProtegidaPorSesion } from "@/compartido/ProtegidaPorSesion";
 
-type Vertice = { lat: string; lon: string };
+import type { Vertice, Zonas } from "./MapaPredio";
+
+// Leaflet necesita el navegador: el mapa no se genera en el servidor.
+const MapaPredio = dynamic(() => import("./MapaPredio"), { ssr: false,
+  loading: () => <div className="s2-mapa-predio vacio">Cargando mapa…</div> });
 type Poligono = { vertices: { lat: number; lon: number }[]; superficie_calculada_ha: number; superficie_declarada_ha: number | null;
   diferencia_porcentaje: number | null; coincide_con_declarada: boolean; elegible: boolean; motivo: string };
-type Datos = { folio: string; programa: string; superficie_declarada_ha: number | null; minimo_programa_ha: number | null; poligono: Poligono | null };
+type Datos = { folio: string; programa: string; municipio: string; localidad: string; predio: string; validar_zona: boolean; superficie_declarada_ha: number | null; minimo_programa_ha: number | null; poligono: Poligono | null };
+
+const RADIO_TIERRA_M = 6371008.8;
+
+// Vértices con latitud y longitud numéricas, en metros sobre un plano local (mismo cálculo que el backend).
+function aPlano(vertices: Vertice[]) {
+  const validos = vertices.map((v, i) => ({ n: i + 1, lat: Number(v.lat), lon: Number(v.lon), ok: v.lat.trim() !== "" && v.lon.trim() !== "" }))
+    .filter((v) => v.ok && Number.isFinite(v.lat) && Number.isFinite(v.lon));
+  if (!validos.length) return [];
+  const lat0 = (validos.reduce((s, v) => s + v.lat, 0) / validos.length) * Math.PI / 180;
+  return validos.map((v) => ({ n: v.n, x: RADIO_TIERRA_M * (v.lon * Math.PI / 180) * Math.cos(lat0), y: RADIO_TIERRA_M * (v.lat * Math.PI / 180) }));
+}
+
+function superficieHa(puntos: { x: number; y: number }[]) {
+  if (puntos.length < 3) return null;
+  let doble = 0;
+  puntos.forEach((p, i) => { const q = puntos[(i + 1) % puntos.length]; doble += p.x * q.y - q.x * p.y; });
+  return Math.abs(doble) / 2 / 10_000;
+}
 
 function Contenido() {
   const { id } = useParams<{ id: string }>();
   const [datos, setDatos] = useState<Datos | null>(null);
   const [vertices, setVertices] = useState<Vertice[]>([{ lat: "", lon: "" }, { lat: "", lon: "" }, { lat: "", lon: "" }]);
   const [mensaje, setMensaje] = useState("");
+  const [error, setError] = useState(false);
+  const [ajustar, setAjustar] = useState(0);
+  const [zonas, setZonas] = useState<Zonas | null>(null);
+  const [mostrarMunicipio, setMostrarMunicipio] = useState(true);
+  const [mostrarCercana, setMostrarCercana] = useState(true);
+  const [terminado, setTerminado] = useState(false);
+  const avisar = (texto: string, esError = false) => { setMensaje(texto); setError(esError); };
   useEffect(() => {
     api.obtener<Datos>(`/api/poligonos/solicitudes/${id}`).then((d) => {
       setDatos(d);
       if (d.poligono) setVertices(d.poligono.vertices.map((v) => ({ lat: String(v.lat), lon: String(v.lon) })));
-    }).catch((e) => setMensaje(e.message));
+      setAjustar((n) => n + 1);
+    }).catch((e) => avisar(e.message, true));
+    api.obtener<Zonas>(`/api/poligonos/solicitudes/${id}/zona`).then(setZonas).catch(() => setZonas({ municipio: null, cercana: null }));
   }, [id]);
   const cambiar = (i: number, campo: keyof Vertice, valor: string) =>
     setVertices(vertices.map((v, n) => (n === i ? { ...v, [campo]: valor } : v)));
+  // Clic en el mapa: llena la primera fila vacía o agrega un vértice al final.
+  const agregarDesdeMapa = (v: Vertice) => setVertices((previos) => {
+    const vacia = previos.findIndex((p) => !p.lat.trim() && !p.lon.trim());
+    return vacia >= 0 ? previos.map((p, n) => (n === vacia ? v : p)) : [...previos, v];
+  });
+  const moverDesdeMapa = (i: number, v: Vertice) => setVertices((previos) => previos.map((p, n) => (n === i ? v : p)));
+  // Borrar un vértice (✕ en la tabla o clic derecho en el mapa): los demás se renumeran.
+  const quitar = (i: number) => setVertices((previos) => previos.filter((_, n) => n !== i));
   async function cargarArchivo(archivo: File | undefined) {
     if (!archivo) return;
     const form = new FormData(); form.append("archivo", archivo);
     try {
       const r = await api.enviarFormulario<{ vertices: { lat: number; lon: number }[] }>("/api/poligonos/coordenadas", form);
-      setVertices(r.vertices.map((v) => ({ lat: String(v.lat), lon: String(v.lon) }))); setMensaje(`${r.vertices.length} vértices cargados.`);
-    } catch (e) { setMensaje((e as Error).message); }
+      setVertices(r.vertices.map((v) => ({ lat: String(v.lat), lon: String(v.lon) }))); setAjustar((n) => n + 1); avisar(`${r.vertices.length} vértices cargados.`);
+    } catch (e) { avisar((e as Error).message, true); }
   }
   async function guardar() {
     try {
       const poligono = await api.enviarJson<Poligono>(`/api/poligonos/solicitudes/${id}`,
         { vertices: vertices.map((v) => ({ lat: Number(v.lat), lon: Number(v.lon) })) }, "PUT");
       setDatos((previo) => previo && { ...previo, poligono });
-      setMensaje(poligono.elegible ? "Polígono guardado." : `Polígono guardado como NO ELEGIBLE: ${poligono.motivo}`);
-    } catch (e) { setMensaje((e as Error).message); }
+      if (poligono.elegible) { setMensaje(""); setTerminado(true); window.scrollTo(0, 0); }
+      else avisar(`Polígono guardado como NO ELEGIBLE: ${poligono.motivo}`, true);
+    } catch (e) { avisar((e as Error).message, true); }
   }
   if (!datos) return <div className="sprint2-page"><p>{mensaje || "Cargando…"}</p></div>;
   const p = datos.poligono;
+  // Fin del trabajo del técnico de campo (HU-09 y HU-10): sigue el dictamen técnico (HU-11), que hace otra persona.
+  if (terminado && p) return <div className="sprint2-page s2-confirmacion">
+    <p className="eyebrow">HU-10 · Rol: Técnico de campo · Folio {datos.folio}</p>
+    <article className="s2-tarjeta-acuse">
+      <span className="s2-etiqueta s2-exito">Polígono levantado</span>
+      <h1>En espera del dictamen técnico</h1>
+      <p>La visita y el polígono del predio quedaron en el expediente. <strong>Tu trabajo como técnico de campo en esta solicitud terminó.</strong> Sigue el dictamen técnico (HU-11), a cargo del técnico dictaminador.</p>
+      <dl className="s2-datos-acuse">
+        <div><dt>Folio</dt><dd>{datos.folio}</dd></div>
+        <div><dt>Predio</dt><dd>{datos.predio || "—"} · {datos.municipio}</dd></div>
+        <div><dt>Superficie calculada</dt><dd>{p.superficie_calculada_ha.toFixed(4)} ha</dd></div>
+        <div><dt>Superficie declarada</dt><dd>{p.superficie_declarada_ha ?? "—"} ha{p.diferencia_porcentaje != null && ` (diferencia de ${p.diferencia_porcentaje}%)`}</dd></div>
+        <div><dt>Estado del expediente</dt><dd>Polígono registrado · en espera del dictamen técnico</dd></div>
+      </dl>
+      <div className="acciones">
+        <Link className="s2-boton primario" href="/inicio">Regresar al inicio</Link>
+        <Link className="s2-boton secundario" href="/visitas">Ver mi cola de visitas</Link>
+        <button className="s2-boton secundario" type="button" onClick={() => setTerminado(false)}>Corregir el polígono</button>
+      </div>
+    </article>
+  </div>;
+  const calculada = superficieHa(aPlano(vertices));
   return <div className="sprint2-page">
     <Link href="/poligonos">← Polígonos</Link>
-    <p className="eyebrow">HU-10 · Rol: técnico de campo</p>
-    <h1>Captura del polígono · Folio {datos.folio}</h1>
-    <p className="nota">{datos.programa}. Captura manual de coordenadas (sin conexión con sistemas externos).
+    <p className="eyebrow">HU-10 · Rol: Técnico de campo · Folio {datos.folio}</p>
+    <h1>Captura del polígono del predio</h1>
+    <p className="nota">{datos.programa} · {datos.predio && `${datos.predio} · `}{datos.localidad && `${datos.localidad}, `}{datos.municipio}.
       {datos.minimo_programa_ha != null && ` Superficie mínima del programa: ${datos.minimo_programa_ha} ha.`}</p>
-    {mensaje && <p className="s2-mensaje" role="status">{mensaje}</p>}
-    <div className="s2-tabla-contenedor"><table className="s2-tabla">
-      <thead><tr><th>#</th><th>Latitud</th><th>Longitud</th><th></th></tr></thead>
-      <tbody>{vertices.map((v, i) => <tr key={i}><td>{i + 1}</td>
-        <td><input aria-label={`Latitud ${i + 1}`} inputMode="decimal" value={v.lat} onChange={(e) => cambiar(i, "lat", e.target.value)} /></td>
-        <td><input aria-label={`Longitud ${i + 1}`} inputMode="decimal" value={v.lon} onChange={(e) => cambiar(i, "lon", e.target.value)} /></td>
-        <td><button className="s2-boton secundario" type="button" onClick={() => setVertices(vertices.filter((_, n) => n !== i))}>Quitar</button></td></tr>)}</tbody></table></div>
-    <div className="acciones">
-      <button className="s2-boton secundario" type="button" onClick={() => setVertices([...vertices, { lat: "", lon: "" }])}>Agregar vértice</button>
-      <button className="s2-boton secundario" type="button" onClick={() => setVertices(vertices.slice(0, -1))}>Deshacer</button>
-      <label className="s2-boton secundario">Cargar archivo de coordenadas
-        <input type="file" accept=".csv,.txt" hidden onChange={(e) => cargarArchivo(e.target.files?.[0])} /></label>
+    {mensaje && <p className={`s2-mensaje${error ? " error" : ""}`} role="status">{mensaje}</p>}
+
+    <div className="s2-poligono-columnas">
+      <section className="tarjeta"><h2>Mapa del predio</h2>
+        <p className="s2-nota">Haz clic en el mapa para marcar cada vértice en orden; arrastra un vértice para moverlo y haz clic derecho sobre él para borrarlo. También puedes escribir las coordenadas o cargar un archivo.</p>
+        <div className="s2-zona-control">
+          {!zonas && <span className="s2-nota">Buscando la zona de la solicitud…</span>}
+          {zonas?.cercana?.geometria &&
+            <label className="s2-opcion"><input type="checkbox" checked={mostrarCercana} onChange={(e) => setMostrarCercana(e.target.checked)} />
+              <span className="s2-zona-muestra cercana" aria-hidden="true" />Zona cercana: {zonas.cercana.tipo} {zonas.cercana.nombre} ({zonas.cercana.detalle})</label>}
+          {zonas?.municipio?.geometria &&
+            <label className="s2-opcion"><input type="checkbox" checked={mostrarMunicipio} onChange={(e) => setMostrarMunicipio(e.target.checked)} />
+              <span className="s2-zona-muestra" aria-hidden="true" />Municipio {zonas.municipio.nombre}</label>}
+          {zonas && !zonas.cercana && <span className="s2-nota">No se encontró una zona más precisa con la localidad{datos.localidad ? ` «${datos.localidad}»` : ""} ni con el código postal del predio; el mapa abre en el municipio.</span>}
+          {datos.validar_zona && <span className="s2-nota">El polígono debe quedar dentro del municipio.</span>}
+        </div>
+        <MapaPredio vertices={vertices} zonas={zonas} mostrarMunicipio={mostrarMunicipio} mostrarCercana={mostrarCercana} ajustar={ajustar}
+          onAgregar={agregarDesdeMapa} onMover={moverDesdeMapa} onQuitar={quitar} />
+        <div className="acciones">
+          <button className="s2-boton secundario" type="button" onClick={() => setVertices([...vertices, { lat: "", lon: "" }])}>Agregar vértice</button>
+          <button className="s2-boton secundario" type="button" disabled={!vertices.length} onClick={() => setVertices(vertices.slice(0, -1))}>Deshacer</button>
+          <button className="s2-boton secundario" type="button" disabled={!vertices.length}
+            onClick={() => { if (window.confirm("¿Borrar todos los vértices?")) setVertices([]); }}>Borrar todos</button>
+          <label className="s2-boton secundario">Cargar archivo de coordenadas
+            <input type="file" accept=".csv,.txt" hidden onChange={(e) => { cargarArchivo(e.target.files?.[0]); e.target.value = ""; }} /></label>
+        </div>
+      </section>
+
+      <section className="tarjeta"><h2>Vértices</h2>
+        <table className="s2-tabla s2-vertices">
+          <thead><tr><th>#</th><th>Latitud</th><th>Longitud</th><th><span className="s2-solo-lector">Borrar</span></th></tr></thead>
+          <tbody>{vertices.map((v, i) => <tr key={i}><td>{i + 1}</td>
+            <td><input aria-label={`Latitud ${i + 1}`} inputMode="decimal" value={v.lat} onChange={(e) => cambiar(i, "lat", e.target.value)} /></td>
+            <td><input aria-label={`Longitud ${i + 1}`} inputMode="decimal" value={v.lon} onChange={(e) => cambiar(i, "lon", e.target.value)} /></td>
+            <td><button type="button" className="s2-quitar-vertice" aria-label={`Borrar el vértice ${i + 1}`} title="Borrar vértice" onClick={() => quitar(i)}>✕</button></td></tr>)}</tbody>
+        </table>
+        <div className="s2-superficie"><span>Superficie calculada</span><strong>{calculada != null ? `${calculada.toFixed(4)} ha` : "—"}</strong></div>
+        <div className="s2-superficie"><span>Superficie declarada</span><span>{datos.superficie_declarada_ha ?? "—"} ha</span></div>
+        {p && <div className="s2-poligono-guardado">
+          <span className={`s2-etiqueta ${p.elegible ? "s2-exito" : "s2-error"}`}>{p.elegible ? "Elegible" : "No elegible"}</span>
+          <p className="s2-nota">Guardado: {p.superficie_calculada_ha.toFixed(4)} ha
+            {p.diferencia_porcentaje != null && ` · diferencia de ${p.diferencia_porcentaje}% frente a la declarada (${p.coincide_con_declarada ? "coincide" : "no coincide"})`}</p>
+          {p.motivo && <p className="s2-nota">{p.motivo}</p>}
+        </div>}
+        <button className="s2-boton primario s2-guardar-poligono" type="button" onClick={guardar}>Guardar polígono</button>
+      </section>
     </div>
-    <section className="tarjeta"><h2>Resultado</h2>
-      <p>Superficie declarada: <strong>{datos.superficie_declarada_ha ?? "—"} ha</strong></p>
-      {p ? <>
-        <p>Superficie calculada: <strong>{p.superficie_calculada_ha.toFixed(4)} ha</strong>
-          {p.diferencia_porcentaje != null && ` (diferencia de ${p.diferencia_porcentaje}% frente a la declarada${p.coincide_con_declarada ? "" : ": no coincide"})`}</p>
-        <span className={`s2-etiqueta ${p.elegible ? "s2-exito" : "s2-error"}`}>{p.elegible ? "Elegible" : "No elegible"}</span>
-        {p.motivo && <p>{p.motivo}</p>}
-      </> : <p className="nota">Guarda el polígono para calcular la superficie.</p>}
-    </section>
-    <button className="s2-boton primario" onClick={guardar}>Guardar polígono</button>
   </div>;
 }
 export default function PaginaPoligono() { return <ProtegidaPorSesion><Contenido /></ProtegidaPorSesion>; }

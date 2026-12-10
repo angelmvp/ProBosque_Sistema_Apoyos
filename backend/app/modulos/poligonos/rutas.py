@@ -9,6 +9,7 @@ from app.nucleo.excepciones import AccesoDenegado, DatosInvalidos, NoEncontrado
 from app.servicios.autenticacion.dependencias import requiere_permiso
 from app.servicios.autenticacion.modelos import Usuario
 from app.servicios.seguimiento import dictamenes, poligonos
+from app.servicios.seguimiento import zona as zonas
 from app.servicios.solicitudes import servicio as solicitudes
 from app.servicios.solicitudes.modelos import Solicitud
 
@@ -68,9 +69,23 @@ def obtener(solicitud_id: int, usuario: Usuario = Depends(requiere_permiso(VER))
     return {"solicitud_id": solicitud.id, "folio": solicitudes.folio_de(sesion, solicitud.id).valor
             if solicitudes.folio_de(sesion, solicitud.id) else None,
             "programa": solicitud.programa.nombre,
+            # Ubicación declarada en la solicitud: centra el mapa del predio (HU-10).
+            "municipio": solicitud.municipio.nombre,
+            "localidad": (solicitud.datos_501 or {}).get("poblacion_localidad", ""),
+            "predio": (solicitud.datos_501 or {}).get("predio_nombre", ""),
+            "validar_zona": zonas.validar_zona_activa(),
             "superficie_declarada_ha": poligonos._declarada_ha(solicitud),
             "minimo_programa_ha": poligonos.MINIMOS_HA.get(solicitud.programa.clave),
             "poligono": poligonos.a_dict(poligono) if poligono else None}
+
+
+@router.get("/solicitudes/{solicitud_id}/zona", summary="Municipio y zona cercana de la solicitud, para el mapa")
+def zona(solicitud_id: int, usuario: Usuario = Depends(requiere_permiso(VER)),
+         sesion: Session = Depends(obtener_sesion)):
+    solicitud = _solicitud(sesion, solicitud_id, usuario)
+    datos = solicitud.datos_501 or {}
+    return zonas.zonas_de(solicitud.municipio.nombre, datos.get("poblacion_localidad", ""),
+                          datos.get("predio_codigo_postal", ""))
 
 
 @router.put("/solicitudes/{solicitud_id}", summary="Guarda el polígono y valida el predio")

@@ -9,6 +9,7 @@ from app.nucleo.excepciones import Conflicto, DatosInvalidos
 from app.servicios.bitacora.servicio import registrar
 from app.servicios.autenticacion.modelos import Usuario
 from app.servicios.seguimiento import expediente as exp
+from app.servicios.seguimiento import zona as zonas
 from app.servicios.seguimiento.modelos import Poligono
 from app.servicios.solicitudes.modelos import Solicitud
 
@@ -104,6 +105,7 @@ def registrar_poligono(sesion: Session, solicitud: Solicitud, usuario: Usuario,
     limpios = _limpiar(vertices)
     if _se_autointersecta(limpios):
         raise DatosInvalidos("El polígono se cruza consigo mismo. Revisa el orden de los vértices.")
+    _validar_zona(solicitud, limpios)
     calculada = round(superficie_ha(limpios), 4)
     if calculada <= 0:
         raise DatosInvalidos("El polígono no tiene superficie.")
@@ -133,6 +135,20 @@ def registrar_poligono(sesion: Session, solicitud: Solicitud, usuario: Usuario,
               recurso=f"solicitud:{solicitud.id}", resultado="exitoso",
               detalle=f"{calculada} ha", usuario_id=usuario.id)
     return poligono
+
+
+def _validar_zona(solicitud: Solicitud, vertices: list[dict]) -> None:
+    """Con VALIDAR_ZONA_PREDIO activo, cada vértice debe caer en la zona sombreada del mapa.
+    Si la zona no se pudo consultar (sin conexión o sin límite), no se bloquea la captura."""
+    if not zonas.validar_zona_activa():
+        return
+    zona = zonas.zonas_de(solicitud.municipio.nombre, "")["municipio"]
+    if not zona or not zona["geometria"]:
+        return
+    for indice, v in enumerate(vertices, start=1):
+        if not zonas.contiene(zona["geometria"], v["lat"], v["lon"]):
+            raise DatosInvalidos(f"El vértice {indice} queda fuera de la zona declarada en la solicitud "
+                                 f"({zona['tipo']} {zona['nombre']}).")
 
 
 def coincide_con_declarada(poligono: Poligono) -> bool:

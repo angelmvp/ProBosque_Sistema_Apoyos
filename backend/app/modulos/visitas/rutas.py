@@ -10,7 +10,7 @@ from app.servicios.archivos.almacenamiento import ruta_de_archivo
 from app.servicios.archivos.modelos import Archivo
 from app.servicios.autenticacion.dependencias import requiere_permiso
 from app.servicios.autenticacion.modelos import Usuario
-from app.servicios.seguimiento import visitas
+from app.servicios.seguimiento import poligonos, visitas
 from app.servicios.seguimiento.modelos import Visita
 from app.servicios.solicitudes import servicio as solicitudes
 from app.servicios.solicitudes.modelos import Solicitud
@@ -39,6 +39,8 @@ def _salida(sesion: Session, visita: Visita, lugar: int | None = None) -> dict:
         "programa": solicitud.programa.nombre, "delegacion": solicitud.region.nombre,
         "predio": (solicitud.datos_501 or {}).get("predio_nombre", ""),
         "fecha_programada": visita.fecha_programada, "estado": visita.estado,
+        # Visita realizada pero sin polígono (HU-10): la cola la muestra como «Realizada · falta polígono».
+        "poligono_registrado": poligonos.obtener(sesion, solicitud.id) is not None,
         "lugar_en_cola": lugar,
         "tecnico_id": tecnico.id, "tecnico": visitas._nombre(tecnico), "tecnico_correo": tecnico.correo,
         "causa_no_realizada": visita.causa_no_realizada, "diagnostico": visita.diagnostico,

@@ -13,7 +13,7 @@ La numeración de sprints es la de las carpetas de `docs/` (ver [estado-del-repo
 | pgAdmin | <http://localhost:5050> (`admin@probosque.com` / `admin`; el servidor pide la contraseña `probosque`) |
 | Masa forestal (módulo aparte) | <http://127.0.0.1:4173/> (ver su README) |
 
-- Levantar: `docker compose up --build` (sin `.env`). Contraseña de **todos** los usuarios: `Probosque2026!`.
+- Levantar: `docker compose up --build` (sin `.env`). Contraseña de **todos** los usuarios: `admin123`.
 - Cada paso lo hace un usuario distinto: usa una ventana normal y una privada, o pulsa **Salir** (encabezado) entre pasos.
 - **No uses `docker compose down -v` sin confirmarlo con el equipo: borra todos los datos.**
 - Los correos no salen: se guardan en la bandeja de salida (tabla `notificaciones`, ver la sección 3).
@@ -111,7 +111,7 @@ Por la API, con una sesión (la cookie viaja en el archivo):
 
 ```bash
 curl -c cookies.txt -X POST http://localhost:8000/api/auth/ingresar -H "Content-Type: application/json" \
-  -d '{"correo":"direccion.general@probosque.test","contrasena":"Probosque2026!"}'
+  -d '{"correo":"direccion.general@probosque.test","contrasena":"admin123"}'
 curl -b cookies.txt http://localhost:8000/api/publicaciones          # convocatorias (id, estado)
 curl -b cookies.txt http://localhost:8000/api/expedientes            # expedientes visibles para ese rol
 curl http://localhost:8000/api/publico/resultados                    # resultados publicados (sin sesión)
@@ -164,14 +164,18 @@ La documentación interactiva (`/docs`) permite probar cada ruta. Para dejar dat
 
 **HU-09 · Visita técnica y diagnóstico** · `coordinador.tecnico` (consulta la cola), `tecnico.campo` y `tecnico.campo2` (diagnostican) · `/visitas`, `/visitas/{id}`
 - No se programa a mano (corrección del profesor, `docs/decisiones.md`): al generar el folio (HU-07), la solicitud entra sola a la cola en orden de folio y se asigna al técnico menos cargado. Los técnicos se turnan.
-- `coordinador.tecnico`: en `/visitas` ve todas las solicitudes con folio, su lugar en la cola y el técnico asignado. Filtra por estado y por técnico.
-- Técnico asignado (`tecnico.campo` o `tecnico.campo2`, según la columna «Técnico asignado»): abre la visita, captura cobertura y accesibilidad, sube una imagen como evidencia y **Cerrar visita** → PDF del diagnóstico en el expediente (`diagnosticado`). El otro técnico no la ve.
+- `coordinador.tecnico`: en `/visitas` ve todas las solicitudes con folio, su lugar en la cola y el técnico asignado. Filtra por estado (En cola, Realizada · falta polígono, Realizada, No realizada) y por técnico.
+- Técnico asignado (`tecnico.campo` o `tecnico.campo2`, según la columna «Técnico asignado»): abre la visita (pantalla del mockup HU09b, sin fecha), elige cobertura y accesibilidad de sus listas, sube una imagen como evidencia (un `.jpg` se acepta aunque por dentro sea otro formato) y **Cerrar visita** → PDF del diagnóstico en el expediente (`diagnosticado`). Aparece **Levantar el polígono**, que lleva a HU-10. El otro técnico no la ve.
+- En la cola, la visita cerrada sin polígono sale como **«Realizada · falta polígono»**, con el enlace «Levantar polígono».
 - **Reasignar** (supuesto del equipo): con `coordinador.tecnico`, en una fila «En cola» pulsa **Reasignar**; pasa al otro técnico y conserva su lugar. Con un solo técnico activo, sigue en cola igual.
-- Caso «no se realizó»: registra la causa; la solicitud regresa sola a la cola con una visita nueva (expediente `en_visita`). Datos: una imagen JPG/PNG.
+- Caso «no se realizó»: pulsa **No se realizó la visita** para desplegar la causa («No se realizó la visita por»), escríbela y **Registrar no realizada**; la solicitud regresa sola a la cola con una visita nueva (expediente `en_visita`). Datos: una imagen JPG/PNG.
 
 **HU-10 · Polígono** · `tecnico.campo` · `/poligonos`, `/poligonos/{solicitud}`
-- Captura los vértices de la sección 2 (5 ha). Debe guardarse con su superficie y marcar «coincide con la declarada» (el autollenado declara 5 ha); el expediente pasa a `poligono_registrado`.
-- Prueba: 2 vértices (error), coordenadas fuera de México (error), líneas que se cruzan (error). En **Restauración Hidrológico-Forestal** el cuadro de 0.2 ha se guarda como **no elegible**. También funciona la carga de un archivo CSV/TXT.
+- Pantalla del mockup HU10 con mapa interactivo (corrección del profesor, requiere internet): abre en la **zona cercana** (naranja: localidad o código postal del predio) o, sin ella, en el **municipio** (azul); cada zona tiene su casilla para mostrarla u ocultarla.
+- Marca los vértices con clics en el mapa (unas 5 ha, unos 225 × 225 m); se pueden arrastrar, borrar con clic derecho, con la ✕ de la tabla o con «Borrar todos». La superficie calculada se actualiza sola. También se pueden escribir o cargar en CSV/TXT.
+- **Guardar polígono**: se guarda con su superficie y «coincide» con la declarada (5 ha); el expediente pasa a `poligono_registrado` y aparece la confirmación «Polígono levantado · En espera del dictamen técnico» con **Regresar al inicio**.
+- Prueba: 2 vértices (error), coordenadas fuera de México (error), líneas que se cruzan (error). En **Restauración Hidrológico-Forestal** el cuadro de 0.2 ha se guarda como **no elegible**. Con `VALIDAR_ZONA_PREDIO=true` (apagado por omisión), un vértice fuera del municipio se rechaza.
+- El polígono se puede guardar aunque la visita no esté cerrada (se deja así), pero el dictamen (HU-11) exige la visita cerrada.
 
 **HU-11 · Dictamen técnico** · `tecnico.dictaminador` · `/dictamenes`, `/dictamenes/{id}`
 - Requiere folio, visita cerrada y polígono. Se ven solos «superficie coincide» y «evidencia fotográfica». Marca zona elegible y vegetación acorde, elige **Procede**, escribe el fundamento y emite: PDF en el expediente y estado `dictaminada`.
@@ -213,7 +217,7 @@ Se corre aparte: `masa-forestal/.venv/Scripts/python.exe masa-forestal/server/ht
 
 > **Estado (2026-12-07): ninguna de estas pruebas manuales se ha ejecutado.** Las entregas solo tienen pruebas automáticas (`test_ciclo_de_vida.py`, `test_entrega2.py`). Marca cada casilla al comprobarla y anota la fecha y quién probó; lo que falle va como hallazgo en `estado-del-repo.md`. La rama estable es `main`: `3ProgramasCompletos` no se fusiona hasta cerrar este recorrido.
 
-Datos: el escenario de demostración (`docker compose exec backend python -m app.semillas.flujo_demo`, con la base **sin solicitudes**). Deja CC con solicitudes en varias etapas (contratada con CLABE, verificada, una en lista de espera), PS con acta emitida y contratos por liberar y firmar, y RHF con la convocatoria ya cerrada. Contraseña `Probosque2026!`. Los diagramas `docs/diagramas/ciclo-de-vida-*.html` muestran el orden de cada programa.
+Datos: el escenario de demostración (`docker compose exec backend python -m app.semillas.flujo_demo`, con la base **sin solicitudes**). Deja CC con solicitudes en varias etapas (contratada con CLABE, verificada, una en lista de espera), PS con acta emitida y contratos por liberar y firmar, y RHF con la convocatoria ya cerrada. Contraseña `admin123`. Los diagramas `docs/diagramas/ciclo-de-vida-*.html` muestran el orden de cada programa.
 
 **HU-17 · Contrato** · `direccion.restauracion` (elabora) y `unidad.juridica` (revisa) · `/contratos`, `/contratos/{id}`
 - [ ] Sobre una `aprobada`: el contrato trae la superficie y el monto del comité; captura las actividades y envíalo. Queda `en_revision` y se genera el PDF.
@@ -274,7 +278,7 @@ Datos: el escenario de demostración (`docker compose exec backend python -m app
 **A. De la solicitud a los resultados (una persona)** — tarda unos 15 minutos. Con el atajo de la sección 2.1 ya está hecho para 18 solicitudes.
 1. `solicitante`: crea la solicitud en Capturando Carbono, Toluca, autollenado en los pasos 1 a 4, envía (HU-04 a 06).
 2. `delegacion.toluca`: todo ✓, genera folio y acuse (HU-07).
-3. La visita se asigna sola al generar el folio. El técnico asignado (`tecnico.campo` o `tecnico.campo2`, se ve en `/visitas`): diagnóstico, evidencia, cierra; captura el polígono de 5 ha (HU-09, 10).
+3. La visita se asigna sola al generar el folio. El técnico asignado (`tecnico.campo` o `tecnico.campo2`, se ve en `/visitas`): diagnóstico, evidencia, cierra; «Levantar el polígono» y marca en el mapa el polígono de 5 ha (HU-09, 10).
 4. `tecnico.dictaminador`: dictamen técnico «Procede» con las casillas de viabilidad (HU-11).
 5. `unidad.juridica`: dictamen jurídico «Procedente» (HU-12).
 6. `direccion.restauracion`: calcula, genera la propuesta y la envía (HU-13, 14).

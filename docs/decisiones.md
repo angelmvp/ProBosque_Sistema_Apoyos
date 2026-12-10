@@ -209,3 +209,53 @@ No lo pidieron el profesor ni el mockup: es un **supuesto nuestro, por confirmar
 - Si no hay otro técnico disponible, no pasa nada: la visita sigue en cola con el mismo técnico y la pantalla lo avisa.
 - Queda en la bitácora (`visita_reasignada`) y la persona solicitante recibe un aviso con el nombre del nuevo técnico.
 - Ruta: `POST /api/visitas/{id}/reasignar`.
+
+### Pantalla del diagnóstico ordenada según el mockup HU09b (2026-12-09)
+
+El equipo pidió ordenar `/visitas/{id}` con el mockup aprobado HU09b (MK-09-2): título «Diagnóstico del predio», tarjeta «Formulario técnico» a la izquierda y tarjeta «Cierre de visita» a la derecha (evidencia fotográfica, «Guardar borrador» y «Cerrar visita»). Lo que se aparta del mockup lo pidió el equipo, así que es **decisión tomada**:
+
+- **Catálogos:** «Accesibilidad al predio» sigue como lista de opciones del catálogo, no como texto libre como en el mockup. «Condición de la cobertura forestal» también sigue como lista.
+- **Sin fecha:** no se captura «Fecha y hora de cierre» del mockup ni se muestra fecha de visita, por la cola FIFO. El sistema guarda solo la hora del cierre y la muestra al cerrar.
+- **«No se realizó la visita por»:** no está en el mockup. Como en el camino normal la visita sí se hace, abajo de las dos tarjetas solo aparece el botón «No se realizó la visita». Al pulsarlo se despliega la causa («No se realizó la visita por») con «Cancelar» y «Registrar no realizada», que se activa al escribir la causa.
+- El rótulo del rol dice «Técnico de campo» (el mockup decía Delegación Regional Forestal; los roles de técnicos se separaron antes, ver arriba).
+- **«Levantar el polígono»:** al cerrar la visita, la tarjeta «Cierre de visita» muestra este botón, que lleva a `/poligonos/{solicitud}` de esa misma solicitud (HU-10). Lo pidió el equipo para que el técnico no se quede sin saber qué sigue; no está en el mockup.
+
+### Pantalla del polígono ordenada según el mockup HU10 (2026-12-09)
+
+El equipo pidió que `/poligonos/{solicitud}` siga el mockup aprobado HU10: título «Captura del polígono del predio», tarjeta «Mapa del predio» a la izquierda con el polígono dibujado y los botones «Agregar vértice», «Deshacer» y «Cargar archivo de coordenadas», y tarjeta «Vértices» a la derecha con la tabla (#, latitud, longitud), «Superficie calculada», «Superficie declarada» y «Guardar polígono».
+
+- **Mapa sin servicios externos:** el mockup dice «Sin conexión con sistemas externos: captura manual de coordenadas», así que no se usa un mapa en línea. El polígono se dibuja en la pantalla con los vértices capturados (sobre el fondo rayado del mockup) y se actualiza al escribir.
+- **Superficie calculada al momento:** se calcula al capturar, con la misma fórmula del backend. Al guardar, el backend la vuelve a calcular y muestra si es elegible y si coincide con la declarada.
+- Las latitudes y longitudes se escriben en la tabla de vértices. Se quitó el botón «Quitar» por fila, que no está en el mockup; «Deshacer» quita el último vértice.
+
+### Cola de visitas: «Realizada · falta polígono» (2026-12-09)
+
+Pedido del equipo: en `/visitas`, una visita realizada cuya solicitud todavía no tiene polígono (HU-10) se muestra como **«Realizada · falta polígono»** (etiqueta ámbar). El filtro de estado tiene esa opción aparte; «Realizada» queda para las que ya tienen polígono. Quien puede capturar polígonos ve en esa fila el enlace **«Levantar polígono»**. No es un estado nuevo en la base: se calcula con la visita (`realizada`) y si existe el polígono (`poligono_registrado` en la API de visitas).
+
+### Corrección del profesor al polígono, HU-10: vértices marcados en un mapa (2026-12-09)
+
+El profesor indicó que capturar latitudes y longitudes a mano es tedioso para el técnico: **los vértices se marcan en el mapa**. Es **decisión tomada** y reemplaza la nota «Sin conexión con sistemas externos: captura manual de coordenadas» del mockup HU10. El acomodo del mockup se conserva.
+
+- **Mapa:** Leaflet (biblioteca libre, `leaflet` en `frontend/package.json`) con dos capas: imagen satelital de Esri (por omisión, para ver la cobertura del predio) y calles de OpenStreetMap. No requieren llave.
+- **Centrado:** si ya hay polígono, el mapa se encuadra en él. Si no, busca la localidad y el municipio que declaró la solicitud (`poblacion_localidad` y municipio) con Nominatim de OpenStreetMap. Solo se envían esos nombres, sin datos personales. Si no hay resultado o conexión, se queda en el centro del Estado de México. La API `GET /api/poligonos/solicitudes/{id}` ahora devuelve `municipio`, `localidad` y `predio`.
+- **Captura:** cada clic en el mapa marca el siguiente vértice (llena la primera fila vacía de la tabla o agrega uno). Los vértices se pueden arrastrar para ajustarlos. La tabla de la derecha se llena sola y se puede seguir escribiendo en ella o cargar un archivo CSV/TXT. «Deshacer» quita el último vértice.
+- La superficie calculada se actualiza con cada vértice. Las validaciones del backend (mínimo 3 vértices, dentro de México, sin cruces, coincidencia con la declarada) no cambian.
+- **Zonas de la solicitud** (pedido del equipo): el mapa muestra dos zonas, cada una con su casilla para mostrarla u ocultarla. No capturan clics, así que se marcan vértices encima.
+  - **Municipio** (azul, borde punteado): el límite del municipio de la solicitud. Es una ayuda extra, porque los municipios son muy grandes.
+  - **Zona cercana** (naranja): un área más chica donde empezar a buscar el predio, con los datos de la solicitud. En orden: la localidad declarada (`poblacion_localidad`), con su límite si OpenStreetMap lo tiene o, si solo tiene su punto, un radio según el tipo de lugar (de 0.4 km para una ranchería a 4 km para una ciudad); si no, el área aproximada del código postal del predio (`predio_codigo_postal`). Solo se aceptan asentamientos (no oficinas o clínicas con el mismo nombre) y que caigan dentro del municipio. Si no se encuentra, la pantalla lo dice y el mapa abre en el municipio.
+  - El mapa abre encuadrado en la zona cercana; sin ella, en el municipio. Si ya hay polígono, en el polígono.
+  - Las busca el backend (`GET /api/poligonos/solicitudes/{id}/zona`, que devuelve `municipio` y `cercana`; servicio `servicios/seguimiento/zona.py`) y guarda en memoria las respuestas. Solo se envían nombres de lugar y el código postal del predio.
+  - Con los datos de prueba: `CC2026-01` («San Miguel de Prueba», sin código postal del predio) y `CC2026-02` («Cuautitlán Centro», el código postal 54800 cae en Cuautitlán Izcalli) solo tienen el municipio; `CC2026-03` tiene la zona del código postal 50900.
+- **Validación de la zona apagada** (pedido del equipo, como el acuse de recepción): el interruptor `VALIDAR_ZONA_PREDIO` (`docker-compose.yml`, por omisión `false`) decide si el polígono debe quedar dentro del municipio. Apagado, no se revisa. Con `true`, cada vértice fuera del municipio se rechaza al guardar y la pantalla lo avisa. Si el municipio no se pudo consultar, no se bloquea la captura.
+- **Borrar vértices** (pedido del equipo): «✕» en cada fila de la tabla, clic derecho sobre el vértice en el mapa y el botón «Borrar todos» (pide confirmación). Los demás vértices se renumeran. Esto reemplaza la nota anterior que quitaba el botón «Quitar» por fila.
+- **Polígono antes de cerrar la visita** (decisión del equipo, 2026-12-09): el backend deja guardar el polígono aunque la visita siga en cola. Se deja así mientras no se pida lo contrario. El dictamen técnico (HU-11) sí exige la visita cerrada, así que no se puede avanzar sin ella.
+- **Fin del trabajo del técnico de campo** (pedido del equipo): al guardar un polígono elegible, la pantalla cambia a una confirmación «Polígono levantado · En espera del dictamen técnico». Dice que la parte del técnico de campo en esa solicitud terminó y que sigue el dictamen técnico (HU-11) del técnico dictaminador. Muestra folio, predio, superficies y estado del expediente, con «Regresar al inicio» (`/inicio`), «Ver mi cola de visitas» y «Corregir el polígono», que vuelve a la captura mientras no haya dictamen. Si el polígono sale no elegible, se queda en la captura con el motivo.
+- **Requiere internet** en el navegador para ver el mapa. Sin conexión, la captura escrita o por archivo sigue funcionando.
+- Después de bajar este cambio, el contenedor del frontend necesita reinstalar dependencias: `docker compose up --build -d -V` (o `docker compose exec frontend npm install`).
+
+### Archivos JPG sin validación de firma (2026-12-09)
+
+En la prueba manual, la evidencia fotográfica de la visita (HU-09) rechazaba archivos `.jpg` con «El archivo no tiene una firma JPG válida»: eran imágenes con extensión `.jpg` cuyo contenido interno no empieza con la firma JPEG (fotos de celular o descargadas, que suelen venir en otro formato). El equipo pidió **quitar esa validación** (decisión tomada).
+
+- Aplica a todo archivo `.jpg` o `.jpeg` que se sube al sistema: evidencias, documentos de la solicitud y archivos de convocatoria (`servicios/archivos/almacenamiento.py`).
+- Se siguen validando la extensión, el tamaño y la firma de PDF, PNG, DOCX y XLSX.

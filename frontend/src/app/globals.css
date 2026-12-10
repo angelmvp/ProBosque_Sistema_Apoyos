@@ -395,3 +395,33 @@ th, td { padding: .6rem; border-bottom: 1px solid var(--borde); text-align: left
   padding: 12px; background: #EAF1EC; border-radius: 6px; font-size: 14px; }
 /* Texto de ejemplo en los campos (correcciones HU-04/05): gris claro para no confundirlo con un dato capturado. */
 .sprint2-page .s2-campo > input::placeholder { color: #9aa5a0; font-style: italic; opacity: 1; }
+/* HU-09 (mockup HU09b): formulario técnico a la izquierda y cierre de visita a la derecha */
+.s2-visita-columnas { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 20px; align-items: stretch; margin-top: 1.25rem; }
+.s2-visita-columnas .tarjeta { gap: 12px; }
+.s2-visita-columnas .s2-acciones-cierre { margin-top: auto; }
+.s2-visita-columnas textarea { min-height: 120px; }
+.s2-visita-no-realizada { margin-top: 20px; }
+@media (max-width: 800px) { .s2-visita-columnas { grid-template-columns: 1fr; } }
+/* HU-10 (mockup HU10 + corrección del profesor): mapa interactivo a la izquierda y vértices a la derecha */
+.s2-poligono-columnas { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 20px; align-items: stretch; margin-top: 1.25rem; }
+.s2-poligono-columnas > .tarjeta { min-width: 0; }
+.s2-mapa-predio { position: relative; z-index: 0; width: 100%; min-height: 460px; flex: 1; border: 1px solid #8A9A91; border-radius: 8px; background: #E3EAE5; }
+.s2-mapa-predio.vacio { display: flex; align-items: center; justify-content: center; padding: 1rem; color: #4A5A52; font-size: 13px; text-align: center; }
+.s2-mapa-predio.leaflet-container { cursor: crosshair; }
+.s2-mapa-marca span { display: grid; place-items: center; width: 26px; height: 26px; box-sizing: border-box; border: 2px solid #1F4D3A;
+  border-radius: 50%; background: #fff; color: #1F2A24; font: 700 12px Arial, Helvetica, sans-serif; cursor: grab; box-shadow: 0 1px 4px rgb(0 0 0 / 35%); }
+.sprint2-page .s2-tabla.s2-vertices { min-width: 0; width: 100%; table-layout: fixed; }
+.sprint2-page .s2-vertices th, .sprint2-page .s2-vertices td { padding: 6px 4px; }
+.s2-vertices td:first-child, .s2-vertices th:first-child { width: 28px; text-align: center; }
+.sprint2-page .s2-vertices input { width: 100%; min-width: 0; box-sizing: border-box; height: 34px; min-height: 34px; padding: 0 6px; font-size: 13px; }
+.s2-superficie { display: flex; justify-content: space-between; gap: 1rem; font-size: 14px; }
+.s2-poligono-guardado { display: flex; flex-direction: column; gap: 6px; }
+.s2-guardar-poligono { margin-top: auto; }
+@media (max-width: 900px) { .s2-poligono-columnas { grid-template-columns: 1fr; } }
+.s2-zona-control { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; }
+.s2-zona-muestra { display: inline-block; width: 16px; height: 12px; border: 2px dashed #2F80ED; background: rgb(47 128 237 / 18%); border-radius: 2px; }
+.s2-zona-muestra.cercana { border: 2px solid #F2994A; background: rgb(242 153 74 / 20%); }
+.s2-vertices th:last-child, .s2-vertices td:last-child { width: 30px; text-align: center; }
+.s2-quitar-vertice { width: 26px; height: 26px; padding: 0; border: 1px solid #c9b0aa; border-radius: 50%; background: #fff; color: #803b2d; font-size: 12px; line-height: 1; cursor: pointer; }
+.s2-quitar-vertice:hover { background: #fbe4e4; }
+.s2-solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
