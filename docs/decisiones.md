@@ -155,3 +155,7 @@ Las pidió el equipo después de revisar las correcciones anteriores en la prueb
 - **El paso 3 ya no exige el FO-PB-502 (documento 3).** Ese documento se marca como entregado al validar el paso 2. El paso 3 lo pedía aunque no lo muestra, así que el error no se veía junto a ningún documento y el paso no avanzaba si el paso 2 no se había guardado. El envío sigue exigiéndolo.
 - **Textos de ayuda más claros** en el documento 8 (poder notarial u otro documento que acredite a la persona representante) y en el 10, «Registro de plantación o constancia de trámite»: constancia de inscripción de la plantación en el Registro Forestal Nacional o, si aún no la tienen, el acuse de que el trámite está en proceso. **Por confirmar con PROBOSQUE** que ese es el registro que se pide.
 
+## Cuautitlán en la Región I Toluca, solo para la prueba manual (2026-12-09)
+
+El catálogo de municipios de la solicitud (`backend/app/semillas/catalogos.py`) solo trae los 79 que pasó el equipo; el Estado de México tiene 125. Para una prueba puntual se agregó **Cuautitlán** a la **Región I Toluca** (la misma Delegación que Almoloya de Juárez). **No es su Delegación real:** falta que PROBOSQUE confirme qué Delegación atiende cada uno de los 125 municipios y, con esa lista, corregir el catálogo.
+
