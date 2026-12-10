@@ -7,11 +7,12 @@ from sqlalchemy.orm import Session
 from app.nucleo.excepciones import Conflicto, DatosInvalidos, NoEncontrado
 from app.nucleo.tiempo import ZONA
 from app.servicios.archivos.almacenamiento import guardar_archivo
+from app.servicios.archivos.modelos import Archivo
 from app.servicios.autenticacion.modelos import Usuario
 from app.servicios.bitacora.servicio import registrar
 from app.servicios.seguimiento import expediente as exp, poligonos, visitas
 from app.servicios.seguimiento.modelos import DictamenTecnico
-from app.servicios.solicitudes.modelos import Solicitud
+from app.servicios.solicitudes.modelos import Recepcion, Solicitud
 from app.servicios.solicitudes.pdf import construir_pdf
 
 CRITERIOS_MANUALES = ("zona_elegible", "vegetacion_acorde")
@@ -66,11 +67,45 @@ def contexto(sesion: Session, solicitud: Solicitud) -> dict:
     return {
         "expediente_completo": not pendientes, "pendientes": pendientes, "automaticos": automaticos,
         "poligono": poligonos.a_dict(poligono) if poligono else None,
-        "visita": ({"id": visita.id, "estado": visita.estado, "diagnostico": visita.diagnostico,
-                    "fecha_programada": visita.fecha_programada,
-                    "evidencias": len(visita.evidencias)} if visita else None),
+        "visita": _visita(sesion, visita) if visita else None,
+        # Pedido del equipo: lo capturado en la solicitud para compararlo con el polígono y la visita.
+        "declarado": _declarado(solicitud),
+        "recepcion": _recepcion(sesion, solicitud),
         "etiquetas": ETIQUETAS,
     }
+
+
+def _nombre(usuario: Usuario | None) -> str:
+    if usuario is None:
+        return ""
+    return " ".join(filter(None, [usuario.nombre, usuario.apellido_paterno, usuario.apellido_materno]))
+
+
+def _visita(sesion: Session, visita) -> dict:
+    evidencias = []
+    for archivo_id in visita.evidencias:
+        archivo = sesion.get(Archivo, archivo_id)
+        evidencias.append({"id": archivo_id, "url": f"/api/visitas/{visita.id}/evidencias/{archivo_id}",
+                           "nombre": archivo.nombre_original if archivo else "",
+                           "tipo_mime": archivo.tipo_mime if archivo else ""})
+    return {"id": visita.id, "estado": visita.estado, "diagnostico": visita.diagnostico,
+            "fecha_programada": visita.fecha_programada, "cerrada_en": visita.cerrada_en,
+            "tecnico": _nombre(sesion.get(Usuario, visita.tecnico_id)), "evidencias": evidencias}
+
+
+def _declarado(solicitud: Solicitud) -> dict:
+    datos = solicitud.datos_501 or {}
+    return {"predio": datos.get("predio_nombre", ""), "localidad": datos.get("poblacion_localidad", ""),
+            "codigo_postal": datos.get("predio_codigo_postal", ""), "municipio": solicitud.municipio.nombre,
+            "superficie_ha": datos.get("superficie_total", "")}
+
+
+def _recepcion(sesion: Session, solicitud: Solicitud) -> dict | None:
+    recepcion = sesion.scalar(select(Recepcion).where(Recepcion.solicitud_id == solicitud.id))
+    if recepcion is None:
+        return None
+    return {"observacion": recepcion.observacion, "recibida_en": recepcion.recibida_en,
+            "receptor": _nombre(sesion.get(Usuario, recepcion.receptor_id))}
 
 
 def a_dict(dictamen: DictamenTecnico | None) -> dict | None:

@@ -17,9 +17,10 @@ type Props = {
   mostrarMunicipio: boolean;
   mostrarCercana: boolean;
   ajustar: number; // cambia cuando los vértices vienen de la base o de un archivo: el mapa se encuadra en ellos
-  onAgregar: (v: Vertice) => void;
-  onMover: (indice: number, v: Vertice) => void;
-  onQuitar: (indice: number) => void;
+  onAgregar?: (v: Vertice) => void;
+  onMover?: (indice: number, v: Vertice) => void;
+  onQuitar?: (indice: number) => void;
+  soloLectura?: boolean; // dictamen técnico (HU-11): solo muestra el polígono capturado, sin editarlo
 };
 
 const CENTRO_EDOMEX: L.LatLngTuple = [19.35, -99.63];
@@ -30,7 +31,7 @@ function validos(vertices: Vertice[]) {
     .filter((v) => !v.vacio && Number.isFinite(v.lat) && Number.isFinite(v.lon));
 }
 
-export default function MapaPredio({ vertices, zonas, mostrarMunicipio, mostrarCercana, ajustar, onAgregar, onMover, onQuitar }: Props) {
+export default function MapaPredio({ vertices, zonas, mostrarMunicipio, mostrarCercana, ajustar, onAgregar, onMover, onQuitar, soloLectura = false }: Props) {
   const contenedor = useRef<HTMLDivElement>(null);
   const mapa = useRef<L.Map | null>(null);
   const capa = useRef<L.LayerGroup | null>(null);
@@ -46,11 +47,12 @@ export default function MapaPredio({ vertices, zonas, mostrarMunicipio, mostrarC
     const calles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
       { maxZoom: 19, attribution: "© OpenStreetMap" });
     L.control.layers({ "Satélite": satelite, "Calles": calles }).addTo(m);
-    m.on("click", (e: L.LeafletMouseEvent) => llamadas.current.onAgregar({ lat: aTexto(e.latlng.lat), lon: aTexto(e.latlng.lng) }));
+    if (!soloLectura) m.on("click", (e: L.LeafletMouseEvent) => llamadas.current.onAgregar?.({ lat: aTexto(e.latlng.lat), lon: aTexto(e.latlng.lng) }));
     capaZona.current = L.layerGroup().addTo(m);
     capa.current = L.layerGroup().addTo(m);
     mapa.current = m;
     return () => { m.remove(); mapa.current = null; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Encuadre: en el polígono si ya hay vértices; si no, en la zona cercana y, sin ella, en el municipio.
@@ -92,11 +94,14 @@ export default function MapaPredio({ vertices, zonas, mostrarMunicipio, mostrarC
     else if (latlngs.length === 2) L.polyline(latlngs, estilo).addTo(grupo);
     puntos.forEach((p) => {
       const icono = L.divIcon({ className: "s2-mapa-marca", html: `<span>${p.i + 1}</span>`, iconSize: [26, 26], iconAnchor: [13, 13] });
-      const marca = L.marker([p.lat, p.lon], { icon: icono, draggable: true, title: `Vértice ${p.i + 1} (clic derecho para borrarlo)` }).addTo(grupo);
-      marca.on("dragend", () => { const ll = marca.getLatLng(); llamadas.current.onMover(p.i, { lat: aTexto(ll.lat), lon: aTexto(ll.lng) }); });
-      marca.on("contextmenu", () => llamadas.current.onQuitar(p.i));
+      const marca = L.marker([p.lat, p.lon], { icon: icono, draggable: !soloLectura,
+        title: soloLectura ? `Vértice ${p.i + 1}` : `Vértice ${p.i + 1} (clic derecho para borrarlo)` }).addTo(grupo);
+      if (soloLectura) return;
+      marca.on("dragend", () => { const ll = marca.getLatLng(); llamadas.current.onMover?.(p.i, { lat: aTexto(ll.lat), lon: aTexto(ll.lng) }); });
+      marca.on("contextmenu", () => llamadas.current.onQuitar?.(p.i));
     });
-  }, [vertices]);
+  }, [vertices, soloLectura]);
 
-  return <div ref={contenedor} className="s2-mapa-predio" role="application" aria-label="Mapa del predio: haz clic para marcar un vértice" />;
+  return <div ref={contenedor} className="s2-mapa-predio" role="application"
+    aria-label={soloLectura ? "Mapa del predio con el polígono capturado" : "Mapa del predio: haz clic para marcar un vértice"} />;
 }

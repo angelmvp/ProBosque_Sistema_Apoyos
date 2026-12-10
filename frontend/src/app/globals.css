@@ -429,3 +429,44 @@ th, td { padding: .6rem; border-bottom: 1px solid var(--borde); text-align: left
 .s2-evidencias { display: flex; flex-direction: column; gap: 6px; margin: 4px 0; padding: 0; list-style: none; font-weight: 400; }
 .s2-evidencias li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 10px; border: 1px solid var(--s2-neutro); border-radius: 6px; }
 .sprint2-page .s2-boton-chico { min-height: 30px; padding: 0 12px; font-size: 12px; }
+/* HU-11 (mockup HU11): criterios técnicos a la izquierda y resultado a la derecha */
+.s2-dictamen-columnas { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; align-items: stretch; margin: 1.25rem 0; }
+.s2-dictamen-izquierda { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.s2-dictamen-columnas .tarjeta { gap: 12px; }
+.s2-dictamen-columnas .s2-acciones-cierre { margin-top: auto; }
+@media (max-width: 800px) { .s2-dictamen-columnas { grid-template-columns: 1fr; } }
+/* HU-11 (pedido del equipo): comparación, visita y comentarios en secciones separadas antes del dictamen */
+.s2-dictamen-seccion { margin-top: 1.25rem; gap: 14px; }
+.s2-dictamen-comparacion { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.s2-dictamen-comparacion .s2-mapa-predio { min-height: 360px; height: 360px; cursor: grab; }
+.s2-dictamen-datos { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.s2-dictamen-fotos { display: flex; flex-wrap: wrap; gap: 14px; list-style: none; margin: 0; padding: 0; }
+.s2-dictamen-fotos li { display: flex; flex-direction: column; gap: 4px; align-items: center; }
+.s2-dictamen-fotos img { width: 220px; height: 160px; object-fit: cover; border: 1px solid #C9D2CC; border-radius: 6px; display: block; }
+.s2-dictamen-archivo { display: flex; align-items: center; justify-content: center; width: 220px; height: 160px; border: 1px dashed #8A9A91; border-radius: 6px; font-size: 12px; padding: 8px; text-align: center; }
+.s2-dictamen-comentario { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--s2-neutro); }
+.s2-dictamen-comentario p { margin: 0; font-size: 14px; }
+.s2-dictamen-automatico { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 42px; padding: 10px 0; border-bottom: 1px solid var(--s2-neutro); font-size: 14px; }
+@media (max-width: 900px) { .s2-dictamen-comparacion { grid-template-columns: 1fr; } .s2-dictamen-datos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* La tabla de comparación cabe en su columna: sin el ancho mínimo de las tablas de bandeja y con texto que se ajusta. */
+.sprint2-page .s2-tabla.s2-dictamen-tabla { min-width: 0; width: 100%; table-layout: fixed; }
+.sprint2-page .s2-dictamen-tabla th, .sprint2-page .s2-dictamen-tabla td { padding: 8px 10px; overflow-wrap: anywhere; vertical-align: top; }
+.sprint2-page .s2-dictamen-tabla th:first-child, .sprint2-page .s2-dictamen-tabla td:first-child { width: 26%; }
+.s2-dictamen-comparacion > * { min-width: 0; }
+/* HU-11 (pedido del equipo): un solo panel; comentarios de las revisiones a la izquierda y lo demás a la derecha */
+.s2-dictamen-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.6fr); gap: 24px; align-items: start; }
+.s2-dictamen-panel h3 { margin: 0 0 8px; font-size: 15px; }
+.s2-dictamen-panel h4 { margin: 12px 0 8px; font-size: 13px; }
+.s2-dictamen-panel-izq { padding-right: 24px; border-right: 1px solid var(--s2-neutro); min-width: 0; }
+.s2-dictamen-panel-der { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.s2-dictamen-panel-der > h3:not(:first-child) { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--s2-neutro); }
+.s2-dictamen-panel .s2-mapa-predio { min-height: 300px; height: 300px; }
+.s2-dictamen-panel .s2-dictamen-fotos img, .s2-dictamen-panel .s2-dictamen-archivo { width: 160px; height: 115px; }
+@media (max-width: 1000px) { .s2-dictamen-panel { grid-template-columns: 1fr; } .s2-dictamen-panel-izq { padding-right: 0; border-right: 0; } }
+/* HU-11 (pedido del equipo): la pantalla del dictamen usa más ancho para que la comparación se lea con holgura */
+.contenido:has(.s2-dictamen-ancha) { max-width: 1600px; }
+.s2-dictamen-ancha .s2-dictamen-panel { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); }
+.s2-dictamen-ancha .s2-dictamen-comparacion { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
+.sprint2-page .s2-dictamen-tabla th, .sprint2-page .s2-dictamen-tabla td { padding: 10px 12px; font-size: 14px; line-height: 1.4; }
+.sprint2-page .s2-dictamen-tabla th:first-child, .sprint2-page .s2-dictamen-tabla td:first-child { width: 22%; }
+.s2-dictamen-ancha .s2-dictamen-panel .s2-mapa-predio { min-height: 340px; height: 340px; }

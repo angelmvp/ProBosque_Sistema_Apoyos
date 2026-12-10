@@ -260,3 +260,26 @@ En la prueba manual, la evidencia fotográfica de la visita (HU-09) rechazaba ar
 
 - Aplica a todo archivo `.jpg` o `.jpeg` que se sube al sistema: evidencias, documentos de la solicitud y archivos de convocatoria (`servicios/archivos/almacenamiento.py`).
 - Se siguen validando la extensión, el tamaño y la firma de PDF, PNG, DOCX y XLSX.
+
+## Pantalla del dictamen técnico ordenada como el mockup HU11 (2026-12-09)
+
+El equipo pidió **conservar todos los campos** de `/dictamenes/[id]` y ordenarlos como el mockup HU11 (decisión tomada):
+
+- Encabezado «HU-11 · Rol: Técnico dictaminador · Folio …» y título «Dictamen técnico».
+- Dos columnas. A la izquierda, «Criterios técnicos (por confirmar con el programa)» con las 4 casillas del mockup; a pedido del equipo, las dos automáticas (superficie y evidencia fotográfica) van arriba y después zona elegible y vegetación. A la derecha, «Resultado» con Dictamen (lista Procede / No procede), Observaciones y los botones «Guardar borrador» y «Emitir dictamen».
+- «Superficie coincide» y «Evidencia fotográfica» se calculan del polígono y de la visita: **no son casillas** (pedido del equipo), se muestran como renglones con Sí/No.
+- Campos que no trae el mockup y se conservan: «El predio ya recibe otro pago por servicios ambientales» (en los criterios técnicos), la sección «Viabilidad (se usa en el puntaje)» debajo de los criterios (D10) y «Fundamento» en «Resultado», porque es obligatorio para emitir.
+
+Después, el equipo pidió que el dictaminador **compare ahí mismo** lo declarado con lo levantado, sin amontonarlo (decisión tomada). Antes de los criterios hay tres secciones separadas:
+
+- **Comparación: solicitud contra polígono levantado.** Mapa satelital de solo lectura con el polígono capturado, el municipio y la zona cercana, y una tabla «En la solicitud» contra «Levantado en campo»: superficie (con diferencia y Sí/No), municipio (polígono elegible), localidad, código postal y predio.
+- **Visita técnica:** técnico, fecha de cierre, cobertura, accesibilidad y las fotos de evidencia en miniatura (se abren en otra pestaña).
+- **Comentarios de las revisiones:** la observación de la recepción (Delegación, HU-07) y las observaciones del diagnóstico de la visita (HU-09).
+
+El backend agrega esos datos a `GET /api/dictamenes/solicitudes/{id}` (`contexto.declarado`, `contexto.recepcion` y la visita con técnico, cierre y evidencias). El mapa reutiliza el de HU-10 en modo solo lectura.
+
+Junto al campo Dictamen se muestra la regla del otro pago ambiental (pedido del equipo): «si el predio ya recibe otro pago por servicios ambientales, el dictamen no puede proceder: se emite como "No procede"». Si la casilla está marcada, el aviso se resalta en rojo y el resultado queda fijo en «No procede» (ya lo hacía el backend, HU-11-CA-2).
+
+Después el equipo pidió juntar esas tres secciones en **un solo panel, «Revisión del expediente»**: los comentarios de las revisiones a la izquierda, y la comparación (mapa y tabla) y la visita técnica a la derecha. Debajo siguen los criterios y el resultado del dictamen.
+
+Para que la tabla de comparación se lea con holgura, la pantalla del dictamen usa hasta 1600 px de ancho (el resto del portal sigue en 1100 px) y la tabla ocupa un poco más que el mapa.
