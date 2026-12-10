@@ -19,6 +19,7 @@ from urllib.request import Request, build_opener
 
 from server.cartography import LEAVES, YEARS
 from server.land_use_tiles import territory_index
+from server.mapbiomas_keys import MapBiomasKeys
 
 API = 'https://prd.plataforma.mapbiomas.org/api/v1/mexico/statistics/transitions/area'
 STATE_ID, STATE_TERRITORY = '15', '37-2-15'
@@ -33,9 +34,11 @@ class OriginError(Exception):
         self.status, self.code, self.message = status, code, message
 
 
-def build_query(territory_id, start, end):
-    params = [('tenantId', 'mapbiomas'), ('territoryId', territory_id), ('subthemeKey', 'coverage_lclu_transitions'),
-              ('legendKey', 'default'), ('year', str(start)), ('year', str(end))]
+def build_query(territory_id, start, end, keys=None):
+    keys = keys or MapBiomasKeys.static().get()
+    # Las transiciones usan el subtema de transiciones con la leyenda de cobertura (clases de origen y destino).
+    params = [('tenantId', 'mapbiomas'), ('territoryId', territory_id), ('subthemeKey', keys['transitions']),
+              ('legendKey', keys['legend']), ('year', str(start)), ('year', str(end))]
     params += [('fromPixelValue', str(c)) for c in sorted(LEAVES)] + [('toPixelValue', str(c)) for c in sorted(LEAVES)]
     return API + '?' + urlencode(params)
 
@@ -62,7 +65,7 @@ def validate_transitions(data, start, end):
 
 
 class ChangeOrigins:
-    def __init__(self, root, fetch=None):
+    def __init__(self, root, fetch=None, keys=None):
         root = Path(root)
         self.index = territory_index(root / 'data/mapbiomas-edomex/manifest.json')
         self.index[STATE_ID] = STATE_TERRITORY
@@ -70,6 +73,7 @@ class ChangeOrigins:
         # Registros capturados por PROBOSQUE y registros oficiales de incendios de CONAFOR (mismo formato).
         self.records_paths = [root / 'data/origenes/registros.csv', root / 'data/origenes/incendios-conafor.csv']
         self.fetch = fetch or self._fetch
+        self.keys = keys or (MapBiomasKeys() if fetch is None else MapBiomasKeys.static())
         self.lock = threading.Lock()
 
     @staticmethod
@@ -99,10 +103,16 @@ class ChangeOrigins:
                         return cached | {'cached': True}
                 except (OSError, ValueError):
                     pass
-        try:
-            raw = self.fetch(build_query(self.index[municipality], start, end))
-        except (HTTPError, URLError, TimeoutError, OSError, ValueError):
-            raise OriginError(502, 'mapbiomas_sin_conexion', 'No se pudieron consultar las transiciones de MapBiomas. Revisa la conexión a internet.') from None
+        raw = None
+        for attempt in (0, 1):
+            try:
+                raw = self.fetch(build_query(self.index[municipality], start, end, self.keys.get(refresh=attempt == 1)))
+                break
+            except HTTPError as exc:
+                if attempt == 0 and exc.code in (400, 404): continue  # MapBiomas renombró sus temas: se redescubren
+                raise OriginError(502, 'mapbiomas_rechazo', f'MapBiomas rechazó la consulta de transiciones (HTTP {exc.code}). Puede haber cambiado su plataforma.') from None
+            except (URLError, TimeoutError, OSError, ValueError):
+                raise OriginError(502, 'mapbiomas_sin_conexion', 'No se pudieron consultar las transiciones de MapBiomas. Revisa la conexión a internet.') from None
         try:
             items, area = validate_transitions(raw, start, end)
         except (ValueError, TypeError, AttributeError):

@@ -1,5 +1,6 @@
 """Servidor exclusivamente local: API JSON y archivos públicos de la interfaz."""
 import argparse
+import gzip
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import mimetypes
@@ -11,8 +12,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from server.service import APIError, ForestService, encode
 from server.land_use_tiles import LandUseTiles, TileError
+from server.mapbiomas_keys import MapBiomasKeys
 from server.change_origins import ChangeOrigins, OriginError
 from server.fire_locations import FireLocations, FireError
+from server.vegetation_map import VegetationMap, VegetationError
 
 
 class LocalServer(ThreadingHTTPServer):
@@ -21,9 +24,13 @@ class LocalServer(ThreadingHTTPServer):
 
     def __init__(self, address, service, static):
         self.service = service
-        self.tiles = LandUseTiles(ROOT / 'data/mapbiomas-edomex/manifest.json')
-        self.origins = ChangeOrigins(ROOT)
+        # Un solo descubrimiento de los nombres de MapBiomas para mapas y transiciones.
+        self.mapbiomas = MapBiomasKeys()
+        self.tiles = LandUseTiles(ROOT / 'data/mapbiomas-edomex/manifest.json', keys=self.mapbiomas)
+        self.origins = ChangeOrigins(ROOT, keys=self.mapbiomas)
         self.fires = FireLocations(ROOT)
+        self.vegetation = VegetationMap(ROOT)
+        self.gzip_cache = {}
         self.static = Path(static).resolve()
         super().__init__(address, Handler)
 
@@ -40,11 +47,13 @@ class Handler(BaseHTTPRequestHandler):
         # Request bodies, query strings, headers and credentials never go to logs.
         pass
 
-    def send_bytes(self, status, data, content_type):
+    def send_bytes(self, status, data, content_type, cache='no-store', encoding=None):
         self.send_response(status)
         self.send_header('Content-Type', content_type)
+        if encoding:
+            self.send_header('Content-Encoding', encoding); self.send_header('Vary', 'Accept-Encoding')
         self.send_header('Content-Length', str(len(data)))
-        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Cache-Control', cache)
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('Referrer-Policy', 'no-referrer')
         self.send_header('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://earthengine.googleapis.com; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
@@ -52,8 +61,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.command != 'HEAD':
             try:
                 self.wfile.write(data)
-            except (BrokenPipeError, ConnectionResetError):
-                pass
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                pass  # el navegador canceló la consulta (cambió de vista o de periodo)
 
     def json_response(self, status, body):
         self.send_bytes(status, encode(body).encode('utf-8'), 'application/json; charset=utf-8')
@@ -92,6 +101,25 @@ class Handler(BaseHTTPRequestHandler):
                 if any(len(v) != 1 for v in query.values()):
                     raise APIError(422, 'parametro_duplicado', 'Cada filtro debe aparecer una sola vez.')
                 return self.json_response(200, service.history({key: values[0] for key, values in query.items()}))
+            if path == '/api/vegetacion/tesela':
+                query = parse_qs(parsed.query, keep_blank_values=True)
+                if not {'z', 'x', 'y'} <= set(query) <= {'z', 'x', 'y', 'keys'} or any(len(v) != 1 for v in query.values()):
+                    raise APIError(422, 'parametros_invalidos', 'Indica z, x, y (y opcionalmente keys).')
+                try:
+                    data = self.server.vegetation.tile(query['z'][0], query['x'][0], query['y'][0], query.get('keys', [''])[0])
+                except VegetationError as exc:
+                    raise APIError(exc.status, exc.code, exc.message) from None
+                # Las teselas no cambian (fuente fija): el navegador las reutiliza al mover o acercar el mapa.
+                return self.send_bytes(200, data, 'image/png', 'private, max-age=604800, immutable')
+            if path == '/api/vegetacion':
+                query = parse_qs(parsed.query, keep_blank_values=True)
+                if set(query) != {'municipality'} or len(query['municipality']) != 1:
+                    raise APIError(422, 'parametros_invalidos', 'Indica municipality una sola vez.')
+                try:
+                    result = self.server.vegetation.summary(query['municipality'][0])
+                except VegetationError as exc:
+                    raise APIError(exc.status, exc.code, exc.message) from None
+                return self.json_response(200, {k: v for k, v in result.items() if k != 'fetchedAt'})
             if path == '/api/incendios':
                 query = parse_qs(parsed.query, keep_blank_values=True)
                 if set(query) != {'municipality', 'from', 'to'} or any(len(v) != 1 for v in query.values()):
@@ -111,10 +139,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json_response(200, result)
             if path == '/api/uso-suelo':
                 query = parse_qs(parsed.query, keep_blank_values=True)
-                if set(query) != {'municipality', 'year'} or any(len(v) != 1 for v in query.values()):
-                    raise APIError(422, 'parametros_invalidos', 'Indica municipality y year una sola vez.')
+                if not {'municipality', 'year'} <= set(query) <= {'municipality', 'year', 'layer'} or any(len(v) != 1 for v in query.values()):
+                    raise APIError(422, 'parametros_invalidos', 'Indica municipality y year (y opcionalmente layer) una sola vez.')
                 try:
-                    result = self.server.tiles.template(query['municipality'][0], query['year'][0])
+                    result = self.server.tiles.template(query['municipality'][0], query['year'][0], query.get('layer', ['cobertura'])[0])
                 except TileError as exc:
                     raise APIError(exc.status, exc.code, exc.message) from None
                 return self.json_response(200, {k: v for k, v in result.items() if k != 'fetchedAt'})
@@ -131,7 +159,17 @@ class Handler(BaseHTTPRequestHandler):
             if relative not in allowed or candidate.is_symlink() or not candidate.is_file() or not candidate.resolve().is_relative_to(self.server.static):
                 raise APIError(404, 'archivo_no_encontrado', 'No existe ese archivo público.')
             mime = 'application/javascript' if candidate.suffix == '.js' else mimetypes.guess_type(str(candidate))[0] or 'application/octet-stream'
-            return self.send_bytes(200, candidate.read_bytes(), mime + '; charset=utf-8')
+            data = candidate.read_bytes()
+            # Archivos grandes (piloto.json ≈ 1.9 MB) comprimidos una vez por versión: ~10 veces menos datos.
+            if len(data) > 2048 and 'gzip' in self.headers.get('Accept-Encoding', ''):
+                key = (relative, candidate.stat().st_mtime_ns, len(data))
+                packed = self.server.gzip_cache.get(key)
+                if packed is None:
+                    packed = gzip.compress(data, compresslevel=6)
+                    self.server.gzip_cache = {k: v for k, v in self.server.gzip_cache.items() if k[0] != relative}
+                    self.server.gzip_cache[key] = packed
+                return self.send_bytes(200, packed, mime + '; charset=utf-8', encoding='gzip')
+            return self.send_bytes(200, data, mime + '; charset=utf-8')
         if self.command == 'POST' and path == '/api/consultas':
             if self.headers.get('Content-Type', '').split(';')[0].strip().lower() != 'application/json':
                 raise APIError(415, 'tipo_invalido', 'La solicitud debe usar application/json.')
@@ -149,6 +187,8 @@ class Handler(BaseHTTPRequestHandler):
     def handle_request(self):
         try:
             self.dispatch()
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            return  # el navegador cerró la conexión: no hay a quién responder
         except APIError as exc:
             self.json_response(exc.status, {'error': {'code': exc.code, 'message': str(exc)}})
         except Exception:
