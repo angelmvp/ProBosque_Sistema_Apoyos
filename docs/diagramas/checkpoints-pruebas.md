@@ -47,74 +47,133 @@ Cómo trabajamos (sigue el «Orden de trabajo por paso» del checkpoint):
 
 ## Capturando Carbono (CC): en curso
 
-Convocatoria id 1 publicada: $1,000,000, 3 cupos, $8,000/ha, vigente hasta 2027-03-06.
+Convocatoria id 1: $1,000,000, 3 cupos, $8,000/ha, vigente hasta 2027-03-07. **Cerrada en la demostración del profesor (2026-12-10).**
 
 | # | HU | Usuario | Resultado esperado | Estado |
 |---|----|---------|--------------------|--------|
 | 1 | HU-02 | sin sesión | `/programas/capturando_carbono` | ✅ hecho |
-| 2 | HU-04 a 06 | `solicitante` | solicitud `enviada` | ✅ hecho (solicitud id 1, `PRE-CC2026-01`, 5 ha, municipio **Almoloya de Juárez**, Región I Toluca) |
+| 2 | HU-04 a 06 | `solicitante` | solicitud `enviada` | ✅ hecho (demo del profesor, 2026-12-10, Claude preparó los datos): 10 solicitudes en la convocatoria 1 (ids 26 a 35). La del recorrido es la de Sergio, `solicitante3`: id 31 `PRE-CC2026-13` (Toluca). `solicitante` (Sofía, «Juan Pérez» en la demo) tiene las ids 26 y 30; no ganó |
 | — | correcciones HU-04/05 | — | CP SEPOMEX, CURP/INE, listas | ✅ hecho (revisadas a mano por el equipo el 2026-12-09) |
 | — | correcciones de documentos HU-05/06 | — | solo los documentos que aplican, pregunta de representante legal, texto del documento 10 | ✅ hecho (revisadas a mano por el equipo el 2026-12-09) |
 | — | corrección del profesor: solicitud llena | `solicitante` | en «Mis solicitudes» y en «Ver», descargar FO-PB-501-A y FO-PB-502 en Word con sus datos | 🔧 aplicada el 2026-12-09, **falta revisarla a mano** |
 | — | correcciones de HU-07 | `delegacion.toluca`, `solicitante` | acuse de recepción desactivado (profesor), botones ✓/✗, formatos llenos, flechas del visor, aviso abajo y «Regresar a solicitudes» en `/recepcion/{id}` | ✅ hecho (revisadas a mano por el equipo el 2026-12-09) |
-| 3 | HU-07 | `delegacion.toluca` | `/recepcion`, todo ✓, «Generar folio» → `CC2026-01`, `recibida` (sin acuse de recepción) | ✅ hecho (2026-12-09): id 1 → folio `CC2026-01`, `recibida`, monto $40,000 (5 ha × $8,000), expediente id 4 con 4 documentos presentados y el acuse de envío; sin acuse de recepción |
+| 3 | HU-07 | `delegacion.toluca` | `/recepcion`, todo ✓, «Generar folio» → `CC2026-01`, `recibida` (sin acuse de recepción) | ✅ hecho (demo): 6 solicitudes recibidas con folio `CC2026-07` a `CC2026-12` (ids 26, 30, 31, 32, 33 y 34). Sergio: id 31 → `CC2026-09`, monto $40,000. Las ids 27, 28, 29 y 35 quedaron `enviada`, sin recibir |
 | — | correcciones del equipo a HU-09 | `tecnico.campo` | contraseña `admin123` para todos, pantalla de diagnóstico según el mockup HU09b (sin fecha, catálogos, «No se realizó la visita» desplegable), JPG sin validación de firma, botón «Levantar el polígono» al cerrar, pantalla del polígono según el mockup HU10 y (profesor) vértices marcados en un mapa interactivo, municipio y zona cercana (localidad o código postal del predio) sombreados, borrar vértices (validación de zona apagada con `VALIDAR_ZONA_PREDIO=false`), estado «Realizada · falta polígono» en la cola | ✅ hecho (revisadas a mano por el equipo el 2026-12-09, con las 3 visitas y polígonos de CC) |
 | — | corrección del profesor a HU-09 | `coordinador.tecnico` | sin programación manual: cola FIFO por folio, técnico asignado automáticamente, filtros por estado y técnico | ✅ hecho (revisada a mano por el equipo el 2026-12-09) |
 | — | supuesto del equipo en HU-09 | `coordinador.tecnico` | botón «Reasignar» por visita en cola: pasa al otro técnico disponible; si no hay, sigue en cola | ✅ hecho (revisado a mano por el equipo el 2026-12-09) |
-| 4 | HU-09 y 10 | `coordinador.tecnico`, técnico asignado (`tecnico.campo` o `tecnico.campo2`) | `/visitas` muestra la cola; diagnóstico, evidencia, cierre (`diagnosticado`) y polígono de 5 ha (`poligono_registrado`) | ✅ hecho (2026-12-09): las 3 visitas `realizada` y los 3 expedientes `poligono_registrado`. `CC2026-01` (`tecnico.campo`, 3 evidencias, 5.0738 ha, 1.48 %), `CC2026-02` (`tecnico.campo2`, 3 evidencias, 5.0622 ha, 1.24 %) y `CC2026-03` (`tecnico.campo`, 1 evidencia, 5.0368 ha, 0.74 %); polígonos elegibles. Las 3 ya están en la bandeja de `/dictamenes` con el expediente completo |
+| 4 | HU-09 y 10 | `coordinador.tecnico`, técnico asignado (`tecnico.campo` o `tecnico.campo2`) | `/visitas` muestra la cola; diagnóstico, evidencia, cierre (`diagnosticado`) y polígono de 5 ha (`poligono_registrado`) | ✅ hecho (demo): 5 visitas `realizada` (ids 30, 31, 32, 33 y 34) y sus 5 polígonos registrados y validados por la Delegación. La visita de la id 26 quedó `programada`. En la demo falló la importación de Leaflet al capturar el polígono |
 | — | correcciones del equipo a HU-11 | `tecnico.dictaminador` | pantalla ordenada como el mockup HU11; superficie y evidencia como Sí/No (no casillas); panel «Revisión del expediente» con comentarios de las revisiones a la izquierda y, a la derecha, mapa del polígono, tabla solicitud contra campo y visita con fotos; regla del otro pago ambiental junto al dictamen; pantalla más ancha (1600 px) | ✅ hecho (revisadas a mano por el equipo el 2026-12-09) |
-| 5 | HU-11 | `tecnico.dictaminador` | Procede → `dictaminada` | ✅ hecho (2026-12-09): `CC2026-01` procede, viabilidad completa (zona prioritaria, sin sobreposición, primera vez) → `dictaminada`. `CC2026-02` procede, zona prioritaria y sin sobreposición → `dictaminada`. `CC2026-03` se usó para probar la regla del otro pago ambiental: `no_procede` con la restricción registrada → solicitud `no_procedente` (sirve para el listado de no procedentes de HU-16). Los 3 expedientes en `dictaminado` con su PDF |
+| 5 | HU-11 | `tecnico.dictaminador` | Procede → `dictaminada` | ✅ hecho (demo): 5 dictámenes técnicos emitidos, todos procedentes |
 | — | correcciones del equipo a HU-12 | `unidad.juridica` | pantalla en dos tarjetas como el mockup HU12; las 4 acreditaciones del mockup además de los impedimentos (migración `0013`; «Procede» exige todas las que aplican); documentos legales del expediente con visor (35 % de alto, renglón clickeable); tabla «Dictámenes emitidos» en `/juridico` | ✅ hecho (revisadas a mano por el equipo el 2026-12-09) |
-| 6 | HU-12 | `unidad.juridica` | Procedente → `factible` | ✅ hecho (2026-12-09): `CC2026-01` procedente **con sanción PROFEPA** marcada → `factible`, puntaje 60. `CC2026-02` se usó para probar el camino `no_procedente` → solicitud `no_procedente`. Para tener solicitudes en la priorización, Claude creó 3 más con el escenario de demostración (por la API): `CC2026-04`, `CC2026-05` y `CC2026-06`, todas `factible` |
+| 6 | HU-12 | `unidad.juridica` | Procedente → `factible` | ✅ hecho (demo): 5 dictámenes jurídicos emitidos, todos procedentes → 5 `factible` |
 | — | pantallas de HU-13 a HU-16 como sus mockups | `direccion.restauracion`, `direccion.general` | antes de probar: `/priorizacion` (HU13), `/priorizacion/{id}` (HU14), `/comite/{id}` (HU15), `/comite/{id}/acuerdos` (HU15b), `/resultados/{id}` (HU16) y `/resultados` (HU16b) acomodadas como los mockups, sin cambiar la lógica (`docs/decisiones.md`, «Pantallas de priorización, comité y resultados…») | 🔧 aplicada el 2026-12-09, **se revisa a mano en los pasos 7 a 9** |
 | — | HU-10.5 (corrección del profesor) | `delegacion.toluca`, `tecnico.campo`, `tecnico.campo2`, `tecnico.dictaminador` | la Delegación valida el polígono (zona y trazo) o lo devuelve con observaciones; solo validado pasa al dictamen técnico. Interruptor `VALIDACION_POLIGONO_ACTIVA=true`. Ver `docs/decisiones.md` («HU-10.5…») | 🔧 aplicada el 2026-12-09, **falta revisarla a mano** con las solicitudes de prueba id 8 `CC2026-07` e id 9 `CC2026-08` |
-| 7 | HU-13 y 14 | `direccion.restauracion` | `/priorizacion`: calcular, propuesta, enviar | ✅ hecho (2026-12-10): puntajes recalculados `CC2026-04` 75, `CC2026-05` 65, `CC2026-01` 60 y `CC2026-06` 40; propuesta id 1 **`enviada_comite`** con 04, 05 y 01 `asignada` ($112,000, 3 de 3 cupos, quedan $888,000) y 06 `lista_espera` #1 por `cupo_agotado`; los 4 puntajes congelados. Las solicitudes siguen `factible` hasta el acta del comité. Pantallas HU13 y HU14 revisadas a mano |
+| 7 | HU-13 y 14 | `direccion.restauracion` | `/priorizacion`: calcular, propuesta, enviar | ✅ hecho (demo, 19:10): propuesta id 4 `enviada_comite` y luego `cerrada`: id 34 (80 puntos, $920,000), id 31 Sergio (75, $40,000) e id 32 (65, $32,000) `asignada`; id 30 (70, $80,000) en `lista_espera` #1 por `presupuesto_insuficiente` e id 33 (40) #2 por `cupo_agotado` |
 | — | correcciones del equipo a HU-15 | `direccion.general` | en `/comite/{id}`, columna «Consultar» con «Ver solicitud» (pantalla de HU-07 en solo lectura) y «Ver expediente»; pantalla de 1600 px; PDF del acta con el formato de los listados oficiales de PROBOSQUE (hoja horizontal y tablas enmarcadas). Ver `docs/decisiones.md` («Corrección del equipo a HU-15…» y «Corrección del equipo al PDF del acta…») | ✅ hecho (revisadas a mano por el equipo el 2026-12-10) |
-| 8 | HU-15 | `direccion.general` | `/comite`: acuerdos, votos, acta → `aprobada` | ✅ hecho (2026-12-10): acta `ACUERDO-CC-2026-001` **emitida**, sesión del 10/12/2026 con 3 de 5 presentes (quórum 3), 2 a favor y 1 en contra. `CC2026-04` ($40,000), `CC2026-05` ($32,000) y `CC2026-01` ($40,000) `aprobada`, $112,000 en total; `CC2026-06` `lista_espera` #1. Propuesta id 1 `cerrada`; el acta (archivo id 88) está en los 4 expedientes |
+| 8 | HU-15 | `direccion.general` | `/comite`: acuerdos, votos, acta → `aprobada` | ✅ hecho (demo): acta del comité emitida (bitácora `acta_comite_emitida`) y en el expediente; aprobadas las ids 31, 32 y 34 |
 | — | correcciones del equipo y del profesor a HU-16 y HU-28 | `direccion.restauracion`, `solicitante`, sin sesión | PDF de resultados con el formato del listado oficial (solo solicitudes, nombre completo con `RESULTADOS_NOMBRE_COMPLETO`), vista previa del PDF antes de publicar, visor del PDF en `/resultados` con la tabla desplegable (la Dirección ve las dos), botón azul «Ver resultados publicados» en el portal y en la convocatoria, `/mi-resultado` como el mockup HU28 e interruptor `MI_RESULTADO_DETALLE_VISIBLE` (encendido). Ver `docs/decisiones.md` («Corrección del equipo al PDF de los listados de resultados…» y «Pantalla de HU-28…») | ✅ hecho (revisadas a mano por el equipo el 2026-12-10) |
-| 9 | HU-16 | `direccion.restauracion` | `/resultados`: publicar | ✅ hecho (2026-12-10): resultados de la convocatoria 1 publicados con los 3 listados, fecha de emisión 10/12/2026, acta id 2 (`ACUERDO-CC-2026-001`), PDF archivo id 89. `resultados_items`: aprobadas `CC2026-01`, `04` y `05`; lista de espera `CC2026-06` #1; no procedentes `CC2026-02` y `03`, todas con el nombre censurado. Bitácora `resultados_publicados`. Consulta pública sin sesión revisada |
+| 9 | HU-16 | `direccion.restauracion` | `/resultados`: publicar | ✅ hecho (demo): resultados de la convocatoria 1 publicados (bitácora `resultados_publicados`) |
 | — | correcciones del equipo a HU-17 | `direccion.restauracion`, `unidad.juridica` | el contrato pasa a **Contrato de Adhesión** con el texto de las Reglas de Operación de CC 2026: hoja vertical, declaraciones, tabla «Datos del apoyo», 10 cláusulas y firmas. El borrador se arma al elaborar y al guardar, para la vista previa. El visor se recarga con cada PDF nuevo (`archivo_id` en la ruta). «Generar convenio» guarda las actividades antes de enviar. Ver `docs/decisiones.md` («Contrato de Adhesión con el texto de las Reglas de Operación…») | ✅ hecho (revisadas a mano por el equipo el 2026-12-10) |
-| 10 | HU-17 | `direccion.restauracion`, `unidad.juridica` | elabora y libera el contrato | ✅ hecho (2026-12-10): contratos id 2 `CC2026-04` ($40,000, 5 ha, PDF archivo id 94), id 3 `CC2026-05` ($32,000, 4 ha, archivo id 95) e id 1 `CC2026-01` ($40,000, 5 ha, archivo id 100) en **`liberado`**, con fecha límite de firma 24/12/2026 (10 días hábiles). Los 3 tienen las actividades en la cláusula TERCERA. Notificaciones `contrato_liberado` id 22 a 24 a `solicitante3`, `solicitante4` y `solicitante`. Las solicitudes siguen `aprobada` hasta que la Delegación valide la firma (HU-18). No quedó en la bitácora ningún `contrato_observado`: el camino «Devolver con observaciones» (HU-17-CA-2) no se registró en esta vuelta |
+| 10 | HU-17 | `direccion.restauracion`, `unidad.juridica` | elabora y libera el contrato | ✅ hecho (demo): contratos id 10 (Sergio, id 31), id 11 (id 32) e id 12 (id 34) elaborados y liberados |
 | — | correcciones del equipo a HU-18, HU-20 y HU-21 (revisión de la fase de cumplimiento) | `solicitante`, `delegacion.toluca` | HU-18: se quitó el campo «Fecha de firma» (vacío y de solo lectura) del registro del convenio firmado. HU-20: «Subir informe de actividades» se movió de «Mi contrato» al final de `/mi-resultado`. HU-21: en `/verificaciones/{id}` la Delegación ve el informe del beneficiario (PDF y evidencias). Ver `docs/decisiones.md` («Correcciones del equipo a HU-18, HU-20 y HU-21…») | HU-18 ✅ revisada a mano en el paso 11 (2026-12-10). HU-20 y HU-21: **falta revisarlas a mano** en los pasos 13 y 14 |
-| 11 | HU-18 (y 19) | `solicitante`, `delegacion.toluca` | firmado y validado → `contratada` (CLABE opcional) | ✅ hecho (2026-12-10): las 3 solicitudes en **`contratada`**, con los contratos 1, 2 y 3 `firmado` y vigencia hasta el 10/06/2027 (PDF firmado: archivos id 102, 101 y 105). Se probó el rechazo dos veces con CC2026-05 (notificaciones `firma_rechazada`). CLABE: `solicitante3` BBVA México `…7899` y `solicitante4` Banorte `…7897`; las capturó Claude por la API. `solicitante` (CC2026-01) quedó **sin CLABE**, para comprobar que es opcional. El vencimiento del plazo (HU-18-CA-2) no se probó |
+| 11 | HU-18 (y 19) | `solicitante`, `delegacion.toluca` | firmado y validado → `contratada` (CLABE opcional) | ✅ hecho (demo): los 3 contratos `firmado`, con firma cargada y validada por la Delegación; 1 CLABE registrada (`clabe_registrada`). **Hallazgo del profesor:** falta firma y fecha en el contrato |
 | — | correcciones del equipo en el paso 11 (HU-18 y 19) | `solicitante`, `delegacion.toluca` | «Mi contrato» en las acciones de «Mis solicitudes», «Acción pendiente» con descarga y subida, dos columnas con el visor que muestra el PDF firmado, firma rechazada a la vista en bandeja, detalle y «Mi contrato», ejemplos y catálogo de bancos (select). La revisión del dígito verificador y del banco de la CLABE quedó apagada con `VALIDAR_CLABE=false` (solo se exigen 18 dígitos). Ver `docs/decisiones.md` («Corrección del equipo: «Mi contrato» en las acciones…») | ✅ hecho (revisadas a mano en el paso 11; el catálogo de bancos se probó por la API) |
 | — | correcciones del equipo a HU-22 | `finanzas` | `/apoyos/{id}` como el mockup HU22 (monto total como última fila del desglose, nota en verde, «Confirmar cálculo» a la derecha), sin la fila «Descuentos o ajustes» (no hace nada), y **vista previa** del desglose y las ministraciones antes de confirmar (`GET /api/apoyos/solicitudes/{id}/vista-previa`, no guarda). La tabla «Ministraciones» se dejó aunque no está en el mockup. Ver `docs/decisiones.md` («Pantalla de HU-22 corregida contra el mockup HU22») | ✅ hecho (revisadas a mano en el paso 12) |
-| 12 | HU-22 | `finanzas` | `/apoyos`: con 5 ha o menos, un pago del 100 % | ✅ hecho (2026-12-10): las 3 calculadas por `finanzas` en el navegador. `CC2026-01` 5 ha, $40,000 (ministración id 6); `CC2026-04` 5 ha, $40,000 (id 4); `CC2026-05` 4 ha, $32,000 (id 5). Cada una con **una sola ministración del 100 %**, «Tras la verificación en campo», `programada`; sin tope aplicado. Recalcular no duplica la ministración. Sin solicitudes de pago todavía (el cálculo sigue recalculable). Las solicitudes siguen `contratada` |
+| 12 | HU-22 | `finanzas` | `/apoyos`: con 5 ha o menos, un pago del 100 % | ✅ hecho (demo): cálculo de Sergio $40,000 en una ministración del 100 % (id 12); id 32 $32,000 al 100 % (id 13); id 34 $920,000 en 70/30 (ministraciones 14 y 15, $644,000 y $276,000) |
 | — | correcciones del equipo a HU-20 (y HU-09 y HU-25) | `solicitante`, `tecnico.campo` | en `/mi-resultado`, dos columnas: resultado a la izquierda y «Subir informe de actividades» a la derecha con el **visor** del PDF (vista previa antes de enviar y el entregado después). Evidencia de **1 a 3 fotos** JPG o PNG en ranuras «Foto 1-3» con «+ Agregar» y × (mockup HU20); el backend rechaza más de 3 o archivos que no sean foto. Las mismas ranuras (`compartido/RanurasFotos.tsx`) en la visita técnica `/visitas/{id}` (HU-09) y en `/incumplimientos/{id}` (HU-25, de 1 a 3 fotos o PDF; el backend rechaza más de 3). Ver `docs/decisiones.md` («Corrección del equipo a HU-20: de 1 a 3 fotos…») | HU-20 ✅ revisada a mano en el paso 13. HU-09: **falta revisarla a mano** (no hay visitas abiertas de CC; se puede ver con `CC2026-07` u `08` si se reabre una visita, o en PS/RHF). HU-25: **falta revisarla a mano** (necesita una solicitud en `posible_incumplimiento` o `contratada`) |
-| 13 | HU-20 | `solicitante` | informe final con evidencia (solo CC) | ✅ hecho (2026-12-10): `CC2026-01` entregó en el navegador el informe (`informes_finales` id 3, PDF de muestra FO-PB-509-A archivo id 263) con **3 fotos** (archivos 264 a 266), **en tiempo** (no extemporáneo). Los 4 archivos están en el expediente (`informe_final` y `evidencia_informe`), y la bitácora tiene `informe_final_entregado` id 683. Las acompañantes las hizo por la API la sesión de pruebas automatizadas: `CC2026-04` (id 1, archivo 109 y una foto) y `CC2026-05` (id 2, archivo 111 y una foto), en tiempo. Las 3 siguen `contratada` y ya pueden verificarse (HU-21) |
-| 14 | HU-21 | `delegacion.toluca` | `/verificaciones`, 70 % o más → `verificada` | ▶ siguiente |
-| 15 | HU-23 y 24 | `direccion.restauracion`, `finanzas` | solicita y paga → `pagada` | pendiente |
-| 16 | HU-26 y 28 | `direccion.restauracion`, `solicitante` | `/cierre` → `concluida`; `/mi-resultado` | pendiente |
+| 13 | HU-20 | `solicitante` | informe final con evidencia (solo CC) | ✅ hecho (demo): informes finales en tiempo para las ids 31, 32 y 34 (informes id 3, 4 y 5); el de Sergio con su PDF y 3 fotos de evidencia en el expediente |
+| 14 | HU-21 | `delegacion.toluca` | `/verificaciones`, 70 % o más → `verificada` | 🔵 ☑ hecho en vivo (demo): Sergio (id 31) verificado en el navegador con **80 %** (mínimo 70 %), checklist de 3 puntos y minuta (archivo 383), `verificada` a las 19:48. Las ids 32 y 34 se verificaron al 100 % por API (19:45). Las 3 pasaron a `verificada` y la de Sergio solicitó su pago sola |
+| 15 | HU-23 y 24 | `direccion.restauracion`, `finanzas` | solicita y paga → `pagada` | 🔵 ☑ hecho en vivo (demo): solicitud de pago id 8 de Sergio con su oficio (archivo 384) y soporte (contrato, identificación, dictámenes), pagada el 2026-12-10: $40,000 por `deposito`, referencia `11111`, sin retraso. Las ministraciones 13, 14 y 15 siguen `programada`, sin solicitud de pago |
+| 16 | HU-26 y 28 | `direccion.restauracion`, `solicitante` | `/cierre` → `concluida`; `/mi-resultado` | 🔵 ☑ hecho en vivo (demo, 20:01): cierre de la convocatoria 1 con PDF (archivo 385): 1 beneficiaria (Sergio, id 31 `concluida`, $40,000 pagados), **2 sin concluir** (ids 32 y 34 `verificada`, sin pago), 2 en lista de espera no atendida; 4 `enviada` y 1 `recibida` sin avanzar. **Hallazgo:** el sistema dejó cerrar con solicitudes sin concluir |
 
-**Respaldo automatizado de los pasos 13 a 16 de CC (2026-12-10):** para no tocar la prueba manual, Claude copió la base de desarrollo en **`probosque_copia_cc`** (`pg_dump`) y en la copia llevó CC por la API hasta el cierre:
-- **Paso 13:** `CC2026-01` entregó su informe final.
-- **Paso 14:** la Delegación verificó las 3 al 100 % (mínimo 70 %), con minuta, y el pago se solicitó solo.
-- **Paso 15:** se pagaron las ministraciones 6, 4 y 5 (100 % cada una: $40,000, $40,000 y $32,000).
-- **Paso 16:** `direccion.general` cerró la convocatoria 1 sin bloqueos y con el PDF de cierre. Quedaron 3 `concluida`, $112,000 pagados, 1 en lista de espera no atendida y 2 no procedentes; `CC2026-07` y `08` siguen `recibida`.
+**Leyenda:** ✅ verde = probado a mano por el equipo, paso a paso. 🔵 ☑ azul = marcado como hecho porque se recorrió en vivo frente al profesor, sin la revisión paso a paso. 🔧 = corrección aplicada que falta revisar. ▶ = siguiente. Los datos de la revisión del profesor quedaron en la base de desarrollo (los datos de prueba que se mostraron en pantalla).
 
-La base `probosque` real **no cambió**: ahí la prueba manual sigue en el paso 13. Para ver la copia, apunta el backend con `URL_BASE_DATOS=postgresql+psycopg://probosque:probosque@db:5432/probosque_copia_cc`. La copia se borra con `dropdb -U probosque probosque_copia_cc` dentro del contenedor `db`.
+## Revisión manual del profesor (jueves 2026-12-10): ciclo de vida de CC
 
-**Solicitudes de prueba de HU-10.5 (2026-12-09):** Claude las creó con `Escenario` de `app/semillas/flujo_demo.py`, hasta el polígono levantado y **sin validar**. Son id 8 `PRE-CC2026-08` → `CC2026-07` (`solicitante6`, Toluca, 3 ha, `tecnico.campo`) e id 9 `PRE-CC2026-09` → `CC2026-08` (`solicitante2`, Toluca, 2 ha, `tecnico.campo2`). Las dos están `recibida`, con el expediente en `poligono_registrado` y la validación `pendiente`. No entran a la priorización del paso 7 porque no son `factible`. Los polígonos de las ids 1, 3, 4, 5, 6 y 7 se marcaron `validado` en la migración `0014`.
+El profesor revisó el flujo de CC con datos de prueba. La solicitante 1 (Juan Pérez, `solicitante`) **no ganó**, así que se siguió con la solicitante 3 (Sergio, `solicitante3`, `CC2026-04`) y con ella **se completó el flujo**. Claude preparó varios datos de prueba para mostrarlos a la par de cada paso; están en la base de desarrollo.
 
-**Al cerrar el paso 13:** sin cambio de estado. id 1 `CC2026-01`, id 5 `CC2026-04` e id 6 `CC2026-05` siguen `contratada`, cada una con su informe final entregado en tiempo (`informes_finales` ids 3, 1 y 2) y su ministración del 100 % `programada`. Las demás igual que en el paso 11.
+**Fallos del sistema durante la demostración**
+- La importación de Leaflet falló al capturar el polígono.
+- Faltó una lista de datos a la mano (CURP, etc.) en un `.txt` para llenar formularios sin inventarlos. Ya existe `LISTA-DE-PRUEBAS.md` en la carpeta local `Pruebas Probosque`; hay que tenerla a la mano y ampliarla con CURP.
+- El visor de PDF de documentos falló de forma intermitente («de manera ocurrente»).
+- Masa forestal falló al cargar los datos con internet inestable.
+- Masa forestal v6 no se llevó a la demostración: al final hubo que hacer `pull` y `checkout` de la rama para mostrarla. Hay que dejar por escrito que, aunque es independiente, también debe levantarse después de `docker compose up`.
 
-**Solicitudes en la base (CC), al cerrar el paso 12:** sin cambio de estado. id 1 `CC2026-01`, id 5 `CC2026-04` e id 6 `CC2026-05` en `contratada`, cada una con su cálculo de apoyo y una ministración del 100 % `programada` tras la verificación ($40,000, $40,000 y $32,000; ministraciones id 6, 4 y 5). Las demás igual que en el paso 11.
+## Checklist de correcciones del profesor (por hacer)
 
-**Al cerrar el paso 11:** id 1 `CC2026-01` (original, `solicitante`, sin CLABE), id 5 `CC2026-04` (`solicitante3`, CLABE BBVA) e id 6 `CC2026-05` (`solicitante4`, CLABE Banorte) en **`contratada`**, con el contrato `firmado` hasta el 10/06/2027. Las demás igual: id 7 `CC2026-06` en `lista_espera` #1; id 3 `CC2026-03` e id 4 `CC2026-02` en `no_procedente`; id 8 `CC2026-07` e id 9 `CC2026-08` en `recibida`.
+Marcar con `[x]` al terminar y revisar a mano. Cada ítem nuevo con criterio de aceptación lleva su prueba (ver `CLAUDE.md`) y su nota en `docs/decisiones.md`.
 
-**Al cerrar el paso 10:** sin cambio de estado de las solicitudes: id 5 `CC2026-04`, id 6 `CC2026-05` e id 1 `CC2026-01` en `aprobada`, cada una con su contrato `liberado` (contratos id 2, 3 y 1); id 7 `CC2026-06` en `lista_espera` #1; id 3 `CC2026-03` e id 4 `CC2026-02` en `no_procedente`; id 8 `CC2026-07` e id 9 `CC2026-08` en `recibida`.
+**Demostración y entorno**
+- [ ] Arreglar la importación de Leaflet en la captura del polígono (cargarlo local, sin depender de internet).
+- [ ] Revisar el visor de PDF: falla intermitente al abrir documentos.
+- [ ] Masa forestal: que cargue sus datos con internet inestable (caché o datos locales).
+- [ ] Documentar el arranque de masa forestal (v6) junto con Docker: README, `docs/estado-del-repo.md` y `CLAUDE.md`; confirmar que la rama de masa forestal viaje con la entrega.
+- [ ] Ampliar `LISTA-DE-PRUEBAS.md` con CURP válidas, listas para copiar.
 
-**Al cerrar el paso 9:** las mismas del paso 8, sin cambio de estado (publicar no cambia estados): id 5 `CC2026-04`, id 6 `CC2026-05` e id 1 `CC2026-01` en `aprobada`; id 7 `CC2026-06` en `lista_espera` #1; id 3 `CC2026-03` e id 4 `CC2026-02` en `no_procedente`; id 8 `CC2026-07` e id 9 `CC2026-08` en `recibida`. Resultados publicados (id 1) para la convocatoria 1.
+**Expediente y documentos generados**
+- [ ] Agregar al expediente el PDF de constancia de aprobación en el programa.
+- [ ] Revisar qué falta en el expediente y qué documentos se generan en cada paso.
+- [ ] Acuse de visita.
+- [ ] Generar una minuta como documento producido por cada paso.
+- [ ] Documento de la visita más su minuta.
+- [ ] Constancia de aprobación en PDF.
+- [ ] Mostrar en el expediente lo que ya se envió (en algún punto ya hay un «enviado»).
 
-**Al cerrar el paso 8:** id 5 `CC2026-04`, id 6 `CC2026-05` e id 1 `CC2026-01` en `aprobada`; id 7 `CC2026-06` en `lista_espera` #1; id 3 `CC2026-03` e id 4 `CC2026-02` en `no_procedente`; id 8 `CC2026-07` e id 9 `CC2026-08` en `recibida` (prueba de HU-10.5). Propuesta id 1 `cerrada` y acta `ACUERDO-CC-2026-001` emitida.
+**Solicitudes y convocatoria**
+- [ ] Validación de solicitudes después del cierre de la convocatoria.
+- [ ] Mejorar «Mi inicio» para que no sea solo texto.
 
-**Al cerrar el paso 7:** las mismas 4 `factible`, con la propuesta id 1 `enviada_comite` (04, 05 y 01 dentro del corte; 06 en lista de espera #1) y los puntajes congelados. Además, id 8 `CC2026-07` e id 9 `CC2026-08` en `recibida` (prueba de HU-10.5), fuera de la priorización.
+**Contrato**
+- [ ] Jurídico no modifica el contrato: los responsables son el ejecutante y el firmante.
+- [ ] «Liberar para firma» sin observaciones.
+- [ ] Poner firma y fecha en el contrato al aprobarlo.
+- [ ] Firma digital: que firme el usuario.
 
-**Al cerrar el paso 6:** 4 `factible` para la priorización: id 1 `CC2026-01` (`solicitante`, 5 ha, sanción PROFEPA → 60 puntos), id 5 `CC2026-04` (`solicitante3`, Toluca, 5 ha, viabilidad completa → 75), id 6 `CC2026-05` (`solicitante4`, Toluca, 4 ha, zona prioritaria y sin sobreposición → 65) e id 7 `CC2026-06` (`solicitante5`, Toluca, 3 ha, solo sin sobreposición → 40). Las ids 5 a 7 las creó Claude con `Escenario` de `app/semillas/flujo_demo.py` (enviada, recibida, visita, polígono, dictamen técnico y jurídico procedentes, con documentos PDF ficticios). No procedentes: id 3 `CC2026-03` (técnico, otro pago ambiental) e id 4 `CC2026-02` (jurídico). Monto de las 4: 17 ha × $8,000 = $136,000, dentro del presupuesto; con 3 cupos, la de menor puntaje (`CC2026-06`) queda en lista de espera.
+**Verificación y pago**
+- [ ] Visita del técnico de campo para verificar los informes finales, con su documento y minuta.
+- [ ] Generación de la nómina.
+- [ ] FIFO para el pago y para las solicitudes.
+- [ ] Quitar la condición que hay en la parte de pagos de administración.
+- [ ] Botón para pagar.
+- [ ] Solicitudes de pago generales (en lote), no una por una.
+- [ ] Validar por tipo de pago (efectivo, clave, cheque) para ahorrar captura.
+- [ ] La fecha no se captura: se toma del sistema.
+- [ ] Acuse de recepción del dinero por parte del usuario.
 
-**Antes del paso 6:** todas en la Región I Toluca. id 1 `PRE-CC2026-01` → `CC2026-01` (`solicitante`, recorrido principal) e id 4 `PRE-CC2026-04` → `CC2026-02` (`solicitante2`, Cuautitlán) están en `dictaminada`, listas para el dictamen jurídico. id 3 `PRE-CC2026-03` → `CC2026-03` (`solicitante`) quedó `no_procedente` por el otro pago ambiental (HU-11-CA-2). El folio sigue el orden de recepción, no el del prefolio. Puntaje esperado en HU-13 si el jurídico las deja sin sanción PROFEPA: `CC2026-02` 80 (15 superficie + 25 zona + 15 sobreposición + 15 PROFEPA + 10 grupo vulnerable) y `CC2026-01` 75 (15 + 25 + 15 + 5 primera vez + 15 PROFEPA); la 02 queda arriba.
+**Cierre del programa y padrón**
+- [ ] Cerrar con todas las solicitudes: definir las condiciones para poder cerrar el programa.
+- [ ] Padrón de beneficiarios en PDF: no solo aprobados, sino quienes ya recibieron el apoyo. Es parte de la conclusión.
+- [ ] Marcar como beneficiaria a la persona que ya recibió el apoyo (hoy solo aparece como solicitante).
+- [ ] Recuperar a quienes no cumplieron (no hicieron sus actividades o fallecieron) y pasar su cupo; aplica también a la lista de espera.
+- [ ] Estadísticas para el dashboard.
 
-Después: segunda vuelta con más de 5 ha (70 % al firmar y 30 % al verificar) y los caminos alternos (HU-08, 25 y 35).
+**Correcciones que mandó el equipo (2026-12-11)**
+- [ ] Si no existe el registro que se busca (el equipo escribió «referendo», por confirmar a qué pantalla se refiere), mostrar un error o mensaje de «no existe» en vez de una pantalla vacía.
+- [ ] Identificación oficial: aceptar también el **pasaporte**; la CURP no cuenta como identificación oficial.
+- [ ] Filtros por programa en cada unidad, para que no tenga que ver todos los expedientes juntos.
+
+**Preparación para la siguiente revisión del profesor**
+- El profesor revisará **solo Plantaciones Sustentables (PS) y Reforestación (RHF)**. Hoy PS y RHF solo se recorrieron por API y sus pantallas **no se han revisado a mano**: hay que recorrerlas en el navegador, como se hizo con CC. Si todo está bien la calificación es 6; si se presenta algo más, sube.
+- [ ] Cargar más registros de prueba en los distintos programas, para mostrar los diferentes flujos y excepciones.
+- [ ] Armar una convocatoria donde se lleve todo el dinero, para mostrar cómo es el corte de la convocatoria.
+- [ ] Recorrer PS y RHF completas en el navegador con los datos de prueba y la lista de CURP a la mano.
+
+**Estado de la base tras la demostración del profesor (2026-12-10, convocatoria 1, `probosque`):** este es el flujo vigente. Sustituye a los registros anteriores del recorrido por solicitud (ids 1 a 9, `CC2026-01` a `08`, y la copia `probosque_copia_cc`), que ya no corresponden a la base.
+
+| id | Folio | Solicitante | Estado | Detalle |
+|----|-------|-------------|--------|---------|
+| 31 | `CC2026-09` | `solicitante3` (Sergio) | **`concluida`** | recorrido completo: 75 puntos, $40,000 al 100 %, verificación al 80 %, pagado por depósito |
+| 32 | `CC2026-10` | `solicitante4` (Silvia) | `verificada` | 65 puntos, $32,000; pago pendiente (ministración 13 `programada`) |
+| 34 | `CC2026-12` | `solicitante6` (Sonia) | `verificada` | 80 puntos, $920,000 en 70/30; pagos pendientes (ministraciones 14 y 15) |
+| 30 | `CC2026-08` | `solicitante` (Sofía) | `lista_espera` #1 | 70 puntos, `presupuesto_insuficiente` |
+| 33 | `CC2026-11` | `solicitante5` (Saúl) | `lista_espera` #2 | 40 puntos, `cupo_agotado` |
+| 26 | `CC2026-07` | `solicitante` (Sofía) | `recibida` | visita `programada`, sin hacer |
+| 27, 28, 29, 35 | sin folio | `solicitante2`, `solicitante3`, `solicitante4`, `solicitante3` | `enviada` | sin recibir |
+
+La solicitud 1 de la prueba (`solicitante`, «Juan Pérez») **no ganó** en la demo: el recorrido se cerró con Sergio. La convocatoria 1 quedó **cerrada** con su PDF de cierre (archivo 385) y resumen: 1 beneficiaria, $40,000 pagados, 2 sin concluir y 2 en lista de espera no atendida. Contratos id 10, 11 y 12 `firmado`; solicitud de pago id 8 `pagada` (pago id 8, depósito, referencia `11111`).
+
+
+Después: cuando se apliquen las correcciones del checklist se corre otra vuelta completa del ciclo de vida de CC (las pruebas de esa vuelta sustituyen al estado de la demo). Siguen pendientes la segunda vuelta con más de 5 ha en 70/30 y los caminos alternos (HU-08, 25 y 35).
 
 **Pendiente: solicitudes de ejemplo para el cálculo del apoyo (HU-22).** La HU dice: calcular el apoyo según la superficie y el programa (100 % hasta 5 ha y 70/30 con más de 5 ha en CC; 70/30 en estudios y 50/50 en certificación en MFS; montos por hectárea en RHF y PS; hasta 4 ministraciones en PEG). Hoy solo se probó el 100 % de CC. Hacen falta solicitudes de ejemplo (`contratada`, con convocatoria con tarifa) que traigan cada caso. Lo marcado como «no distingue» o «70/30» en MFS, PEG y SAH **no está construido** (`backend/app/servicios/apoyos/ministraciones.py`, función `calendario`) y necesita las reglas del área antes de programarse:
 
@@ -127,7 +186,7 @@ Después: segunda vuelta con más de 5 ha (70 % al firmar y 30 % al verificar) y
 | PEG | hasta 4 ministraciones | 70/30 (2 ministraciones) | una con **4 ministraciones** (falta saber el reparto) |
 | SAH | no lo dice la HU | 70/30 | por confirmar con el área |
 
-**Hallazgos de CC:**
+**Hallazgos de CC** (de las pruebas manuales anteriores a la demo; los ids y folios que citan, `CC2026-01` a `08`, ya no existen en la base):
 - Paso 2: el equipo pidió las correcciones de HU-04/05 descritas en `docs/decisiones.md` («Correcciones del equipo a HU-04 y HU-05…»). Ya se revisaron y quedaron bien.
 - Al revisarlas, el equipo pidió correcciones a los documentos de los pasos 3 y 4: `docs/decisiones.md` («Correcciones del equipo a los documentos de la solicitud…»). Ya se revisaron y quedaron bien.
 - Paso 3 de la solicitud: no avanzaba con «No, lo hago yo» porque pedía el FO-PB-502 sin mostrarlo. Corregido el 2026-12-09 y probado con la solicitud id 4, que ya se envió.
