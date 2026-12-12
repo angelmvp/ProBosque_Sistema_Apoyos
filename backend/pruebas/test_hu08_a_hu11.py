@@ -9,7 +9,7 @@ from sqlalchemy import select
 from app.nucleo import base_datos
 from app.servicios.catalogo.modelos import Programa
 from app.servicios.solicitudes.modelos import Solicitud
-from pruebas.ayudas import borrador, enviar, revisar_todo
+from pruebas.ayudas import borrador, enviar, revisar_todo, validar_poligono
 
 FOTO = b"\x89PNG\r\n\x1a\n" + b"0" * 64
 LAT, LON = 19.29, -99.65
@@ -149,25 +149,22 @@ def test_hu08_permisos(como, pdf_valido):
 
 
 # ===================== HU-09 =====================
+# Corrección del profesor: la visita no se programa a mano. Al generar el folio, la solicitud entra
+# sola a una cola FIFO (orden de folio) con la persona técnica de campo menos cargada.
 
-def _programar(como, solicitud_id, dias=2):
-    coordinador = como("coordinador.tecnico")
-    info = coordinador.get("/api/visitas/programables").json()
-    tecnico = info["tecnicos"][0]["id"]
-    r = coordinador.post("/api/visitas", json={
-        "solicitud_id": solicitud_id, "tecnico_id": tecnico,
-        "fecha": (date.today() + timedelta(days=dias)).isoformat()})
-    return coordinador, r
+def _visita_de(como, solicitud_id):
+    return next(v for v in como("coordinador.tecnico").get("/api/visitas").json()
+                if v["solicitud_id"] == solicitud_id and v["estado"] == "programada")
 
 
-def test_hu09_ca1_programar_diagnosticar_y_ligar_al_expediente(como, pdf_valido):
+def test_hu09_ca1_asignacion_automatica_diagnostico_y_expediente(como, pdf_valido):
+    """HU-09-CA-1: con el folio, la visita se asigna sola; el técnico diagnostica y lo liga al expediente."""
     cliente, solicitud_id = _recibida(como, pdf_valido)
-    coordinador, r = _programar(como, solicitud_id)
-    assert r.status_code == 201, r.text
-    visita = r.json()
-    assert visita["estado"] == "programada" and visita["tecnico"].startswith("Tomás")
+    visita = _visita_de(como, solicitud_id)
+    assert visita["lugar_en_cola"] == 1 and visita["tecnico_correo"].startswith("tecnico.campo")
     assert any(a["tipo"] == "visita" for a in cliente.get("/api/seguimiento/notificaciones").json())
-    tecnico = como("tecnico.campo")
+    assert como("direccion.general").get("/api/expedientes").json()[0]["estado"] == "en_visita"
+    tecnico = como(visita["tecnico_correo"].split("@")[0])
     assert [v["id"] for v in tecnico.get("/api/visitas").json()] == [visita["id"]]
     # sin diagnóstico ni evidencia no se puede cerrar
     assert tecnico.post(f"/api/visitas/{visita['id']}/cerrar").status_code == 422
@@ -184,71 +181,92 @@ def test_hu09_ca1_programar_diagnosticar_y_ligar_al_expediente(como, pdf_valido)
     tipos = [d["tipo"] for d in detalle["documentos"]]
     assert "diagnostico_visita" in tipos and "evidencia_visita" in tipos
     assert expedientes[0]["estado"] == "diagnosticado"
-    # una visita cerrada ya no se modifica
+    # una visita cerrada ya no se modifica ni sale de la cola
     assert tecnico.put(f"/api/visitas/{visita['id']}/diagnostico",
                        json={"cobertura": "Densa"}).status_code == 409
+    cerrada = next(v for v in como("coordinador.tecnico").get("/api/visitas").json() if v["id"] == visita["id"])
+    assert cerrada["lugar_en_cola"] is None
 
 
-def test_hu09_no_se_programa_sin_folio_ni_en_el_pasado_ni_doble(como, pdf_valido):
+def test_hu09_cola_fifo_reparte_entre_tecnicos_y_sin_programacion_manual(como, pdf_valido):
+    _, primera = _recibida(como, pdf_valido)
+    cliente, segunda = borrador(como, usuario="solicitante2")
+    enviar(cliente, segunda, pdf_valido)
+    delegacion = como("delegacion.toluca")
+    revisar_todo(delegacion, segunda)
+    assert delegacion.post(f"/api/recepcion/solicitudes/{segunda}/recibir", json={}).status_code == 200
+    cola = como("coordinador.tecnico").get("/api/visitas").json()
+    assert [(v["solicitud_id"], v["lugar_en_cola"]) for v in cola] == [(primera, 1), (segunda, 2)]
+    assert cola[0]["tecnico_id"] != cola[1]["tecnico_id"]  # se turnan entre técnicos
+    # cada técnico ve solo las suyas
+    for visita in cola:
+        propias = como(visita["tecnico_correo"].split("@")[0]).get("/api/visitas").json()
+        assert [v["id"] for v in propias] == [visita["id"]]
+    # ya no existe la programación manual
+    assert como("coordinador.tecnico").post("/api/visitas", json={}).status_code == 405
+    assert len(como("coordinador.tecnico").get("/api/visitas/tecnicos").json()) >= 2
+
+
+def test_hu09_sin_folio_no_entra_a_la_cola(como, pdf_valido):
     cliente, solicitud_id = borrador(como)
     enviar(cliente, solicitud_id, pdf_valido)
-    coordinador = como("coordinador.tecnico")
-    tecnico_id = coordinador.get("/api/visitas/programables").json()["tecnicos"][0]["id"]
-    assert coordinador.post("/api/visitas", json={
-        "solicitud_id": solicitud_id, "tecnico_id": tecnico_id,
-        "fecha": date.today().isoformat()}).status_code == 409  # aún sin folio
-    delegacion = como("delegacion.toluca")
-    revisar_todo(delegacion, solicitud_id)
-    delegacion.post(f"/api/recepcion/solicitudes/{solicitud_id}/recibir", json={})
-    info = coordinador.get("/api/visitas/programables").json()
-    assert [s["solicitud_id"] for s in info["solicitudes"]] == [solicitud_id]
-    tecnico_id = info["tecnicos"][0]["id"]
-    ayer = (date.today() - timedelta(days=1)).isoformat()
-    assert coordinador.post("/api/visitas", json={
-        "solicitud_id": solicitud_id, "tecnico_id": tecnico_id, "fecha": ayer}).status_code == 422
-    manana = (date.today() + timedelta(days=1)).isoformat()
-    assert coordinador.post("/api/visitas", json={
-        "solicitud_id": solicitud_id, "tecnico_id": tecnico_id, "fecha": manana}).status_code == 201
-    assert coordinador.post("/api/visitas", json={
-        "solicitud_id": solicitud_id, "tecnico_id": tecnico_id, "fecha": manana}).status_code == 409
-    # el técnico asignado debe ser de campo
-    assert coordinador.post("/api/visitas", json={
-        "solicitud_id": solicitud_id, "tecnico_id": 1, "fecha": manana}).status_code in {409, 422}
+    assert como("coordinador.tecnico").get("/api/visitas").json() == []
 
 
-def test_hu09_ca2_visita_no_realizada_deja_en_espera_y_se_reprograma(como, pdf_valido):
+def test_hu09_ca2_visita_no_realizada_regresa_sola_a_la_cola(como, pdf_valido):
+    """HU-09-CA-2: se registra la causa y la solicitud vuelve a la cola sin programarla a mano."""
     cliente, solicitud_id = _recibida(como, pdf_valido)
-    coordinador, r = _programar(como, solicitud_id)
-    visita_id = r.json()["id"]
-    tecnico = como("tecnico.campo")
-    assert tecnico.post(f"/api/visitas/{visita_id}/no-realizada", json={"causa": " "}).status_code == 422
-    r = tecnico.post(f"/api/visitas/{visita_id}/no-realizada", json={"causa": "Lluvia intensa"})
+    visita = _visita_de(como, solicitud_id)
+    tecnico = como(visita["tecnico_correo"].split("@")[0])
+    assert tecnico.post(f"/api/visitas/{visita['id']}/no-realizada", json={"causa": " "}).status_code == 422
+    r = tecnico.post(f"/api/visitas/{visita['id']}/no-realizada", json={"causa": "Lluvia intensa"})
     assert r.status_code == 200 and r.json()["estado"] == "no_realizada"
-    director = como("direccion.general")
-    assert director.get("/api/expedientes").json()[0]["estado"] == "en_espera"
-    # reprogramar
-    info = coordinador.get("/api/visitas/programables").json()
-    assert [s["solicitud_id"] for s in info["solicitudes"]] == [solicitud_id]
-    _, r = _programar(como, solicitud_id, dias=5)
-    assert r.status_code == 201 and r.json()["id"] != visita_id
-    assert director.get("/api/expedientes").json()[0]["estado"] == "en_visita"
+    nueva = _visita_de(como, solicitud_id)
+    assert nueva["id"] != visita["id"] and nueva["lugar_en_cola"] == 1
+    assert como("direccion.general").get("/api/expedientes").json()[0]["estado"] == "en_visita"
+
+
+def test_hu09_reasignar_pasa_la_visita_a_otro_tecnico_sin_perder_su_lugar(como, pdf_valido):
+    """Supuesto del equipo: si el técnico falta, la Coordinación reasigna la visita a otro disponible."""
+    cliente, solicitud_id = _recibida(como, pdf_valido)
+    visita = _visita_de(como, solicitud_id)
+    coordinador = como("coordinador.tecnico")
+    r = coordinador.post(f"/api/visitas/{visita['id']}/reasignar")
+    assert r.status_code == 200 and r.json()["reasignada"] is True
+    nueva = r.json()["visita"]
+    assert nueva["id"] == visita["id"] and nueva["tecnico_id"] != visita["tecnico_id"]
+    assert nueva["lugar_en_cola"] == visita["lugar_en_cola"]
+    # el técnico anterior ya no la ve; solo la Coordinación reasigna
+    assert como(visita["tecnico_correo"].split("@")[0]).get(f"/api/visitas/{visita['id']}").status_code == 403
+    assert como(nueva["tecnico_correo"].split("@")[0]).post(
+        f"/api/visitas/{visita['id']}/reasignar").status_code == 403
+    # sin otro técnico activo, la visita sigue en cola con el mismo
+    sesion = base_datos.nueva_sesion()
+    from app.servicios.autenticacion.modelos import Usuario
+    otro = sesion.scalar(select(Usuario).where(Usuario.id == visita["tecnico_id"]))
+    otro.activo = False
+    sesion.commit()
+    sesion.close()
+    r = coordinador.post(f"/api/visitas/{visita['id']}/reasignar")
+    assert r.status_code == 200 and r.json()["reasignada"] is False
+    assert r.json()["visita"]["tecnico_id"] == nueva["tecnico_id"]
 
 
 def test_hu09_permisos_y_alcance(como, pdf_valido):
     cliente, solicitud_id = _recibida(como, pdf_valido)
-    _, r = _programar(como, solicitud_id)
-    visita_id = r.json()["id"]
+    visita = _visita_de(como, solicitud_id)
     assert cliente.get("/api/visitas").status_code == 403
-    assert como("delegacion.toluca").post("/api/visitas", json={}).status_code == 403
-    assert como("tecnico.campo").post("/api/visitas", json={}).status_code == 403
-    assert como("coordinador.tecnico").put(f"/api/visitas/{visita_id}/diagnostico",
+    assert como("coordinador.tecnico").put(f"/api/visitas/{visita['id']}/diagnostico",
                                            json={}).status_code == 403
     # la delegación de la solicitud puede diagnosticar
-    r = como("delegacion.toluca").put(f"/api/visitas/{visita_id}/diagnostico",
+    r = como("delegacion.toluca").put(f"/api/visitas/{visita['id']}/diagnostico",
                                       json={"cobertura": "Baja", "accesibilidad": "Regular"})
     assert r.status_code == 200
-    assert como("tecnico.campo").put(f"/api/visitas/{visita_id}/diagnostico",
-                                     json={"cobertura": "Inventada"}).status_code == 422
+    asignado = visita["tecnico_correo"].split("@")[0]
+    otro = "tecnico.campo2" if asignado == "tecnico.campo" else "tecnico.campo"
+    assert como(asignado).put(f"/api/visitas/{visita['id']}/diagnostico",
+                              json={"cobertura": "Inventada"}).status_code == 422
+    assert como(otro).get(f"/api/visitas/{visita['id']}").status_code == 403
 
 
 # ===================== HU-10 =====================
@@ -318,19 +336,92 @@ def test_hu10_requiere_folio_y_permiso(como, pdf_valido):
     assert como("coordinador.tecnico").get("/api/poligonos/pendientes").status_code == 403
 
 
+# ===================== HU-10.5 (corrección del profesor) =====================
+
+VALIDAR = {"decision": "validar", "zona_correcta": True, "trazo_correcto": True}
+
+
+def test_hu10_5_ca1_la_delegacion_valida_el_poligono_antes_del_dictamen(como, pdf_valido):
+    """HU-10.5-CA-1: el polígono levantado espera la validación de la Delegación (zona y trazo); sin ella
+    el dictamen técnico no se emite y, al validarlo, pasa al dictaminador."""
+    cliente, solicitud_id = _expediente_completo(como, pdf_valido, validar=False)
+    dictaminador = como("tecnico.dictaminador")
+    ctx = dictaminador.get(f"/api/dictamenes/solicitudes/{solicitud_id}").json()["contexto"]
+    assert not ctx["expediente_completo"] and any("Delegación" in p for p in ctx["pendientes"])
+    assert dictaminador.post(f"/api/dictamenes/solicitudes/{solicitud_id}/emitir", json=BUENOS).status_code == 409
+    delegacion = como("delegacion.toluca")
+    fila = next(f for f in delegacion.get("/api/poligonos/pendientes").json() if f["solicitud_id"] == solicitud_id)
+    assert fila["poligono"]["validacion"] == "pendiente"
+    url = f"/api/poligonos/solicitudes/{solicitud_id}/validacion"
+    # los dos puntos son obligatorios para validar
+    r = delegacion.post(url, json={**VALIDAR, "trazo_correcto": False})
+    assert r.status_code == 422 and r.json()["campos"][0]["campo"] == "trazo_correcto"
+    r = delegacion.post(url, json=VALIDAR)
+    assert r.status_code == 200, r.text
+    validacion = r.json()["validacion"]
+    assert validacion["estado"] == "validado" and validacion["validado_por"] and validacion["validado_en"]
+    assert como("direccion.general").get("/api/expedientes").json()[0]["estado"] == "poligono_validado"
+    assert dictaminador.get(f"/api/dictamenes/solicitudes/{solicitud_id}").json()["contexto"]["expediente_completo"]
+    assert dictaminador.post(f"/api/dictamenes/solicitudes/{solicitud_id}/emitir", json=BUENOS).status_code == 200
+    # ya dictaminada, no se vuelve a validar
+    assert delegacion.post(url, json=VALIDAR).status_code == 409
+
+
+def test_hu10_5_ca2_la_delegacion_devuelve_el_poligono_al_tecnico(como, pdf_valido):
+    """HU-10.5-CA-2: la Delegación devuelve el polígono con observaciones; el técnico lo corrige y vuelve
+    a esperar la validación."""
+    cliente, solicitud_id = _expediente_completo(como, pdf_valido, validar=False)
+    delegacion = como("delegacion.toluca")
+    url = f"/api/poligonos/solicitudes/{solicitud_id}/validacion"
+    assert delegacion.post(url, json={"decision": "devolver"}).status_code == 422  # sin observaciones
+    r = delegacion.post(url, json={"decision": "devolver", "zona_correcta": True,
+                                   "observaciones": "El trazo incluye el camino vecinal del lado norte."})
+    assert r.status_code == 200 and r.json()["validacion"]["estado"] == "devuelto"
+    assert como("direccion.general").get("/api/expedientes").json()[0]["estado"] == "poligono_devuelto"
+    ctx = como("tecnico.dictaminador").get(f"/api/dictamenes/solicitudes/{solicitud_id}").json()["contexto"]
+    assert any("devolvió" in p for p in ctx["pendientes"])
+    tecnico = como(_visita_de(como, solicitud_id)["tecnico_correo"].split("@")[0])
+    datos = tecnico.get(f"/api/poligonos/solicitudes/{solicitud_id}").json()["poligono"]
+    assert "camino vecinal" in datos["validacion"]["observaciones"]
+    r = tecnico.put(f"/api/poligonos/solicitudes/{solicitud_id}", json={"vertices": cuadro(5)})
+    assert r.status_code == 200 and r.json()["validacion"]["estado"] == "pendiente"
+    assert como("direccion.general").get("/api/expedientes").json()[0]["estado"] == "poligono_registrado"
+
+
+def test_hu10_5_ca3_desactivada_el_poligono_pasa_directo_al_dictamen(como, pdf_valido, monkeypatch):
+    """HU-10.5-CA-3: con VALIDACION_POLIGONO_ACTIVA=false no se pide la validación de la Delegación."""
+    from app.nucleo.configuracion import obtener_configuracion
+    monkeypatch.setattr(obtener_configuracion(), "validacion_poligono_activa", False)
+    cliente, solicitud_id = _expediente_completo(como, pdf_valido, validar=False)
+    dictaminador = como("tecnico.dictaminador")
+    assert dictaminador.get(f"/api/dictamenes/solicitudes/{solicitud_id}").json()["contexto"]["expediente_completo"]
+    assert como("delegacion.toluca").post(f"/api/poligonos/solicitudes/{solicitud_id}/validacion",
+                                          json=VALIDAR).status_code == 409
+    assert dictaminador.post(f"/api/dictamenes/solicitudes/{solicitud_id}/emitir", json=BUENOS).status_code == 200
+
+
+def test_hu10_5_solo_la_delegacion_valida(como, pdf_valido):
+    cliente, solicitud_id = _expediente_completo(como, pdf_valido, validar=False)
+    url = f"/api/poligonos/solicitudes/{solicitud_id}/validacion"
+    for usuario in ("tecnico.campo", "tecnico.dictaminador", "coordinador.tecnico"):
+        assert como(usuario).post(url, json=VALIDAR).status_code == 403
+
+
 # ===================== HU-11 =====================
 
-def _expediente_completo(como, pdf, hectareas=5):
+def _expediente_completo(como, pdf, hectareas=5, validar=True):
     cliente, solicitud_id = _recibida(como, pdf)
-    _, r = _programar(como, solicitud_id)
-    visita_id = r.json()["id"]
-    tecnico = como("tecnico.campo")
+    visita = _visita_de(como, solicitud_id)
+    visita_id = visita["id"]
+    tecnico = como(visita["tecnico_correo"].split("@")[0])
     tecnico.put(f"/api/visitas/{visita_id}/diagnostico", json={"cobertura": "Media", "accesibilidad": "Buena"})
     tecnico.post(f"/api/visitas/{visita_id}/evidencias",
                  files={"archivo": ("foto.png", io.BytesIO(FOTO), "image/png")})
     assert tecnico.post(f"/api/visitas/{visita_id}/cerrar").status_code == 200
     assert tecnico.put(f"/api/poligonos/solicitudes/{solicitud_id}",
                        json={"vertices": cuadro(hectareas)}).status_code == 200
+    if validar:
+        validar_poligono(como, solicitud_id)
     return cliente, solicitud_id
 
 

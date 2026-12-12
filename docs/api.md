@@ -61,4 +61,27 @@ Documentación interactiva: <http://localhost:8000/docs>. Errores: `{"codigo": "
 - `GET /api/poligonos/pendientes`, `GET|PUT /api/poligonos/solicitudes/{id}` (`{vertices:[{lat,lon}]}`), `POST /api/poligonos/coordenadas` (archivo CSV/TXT → vértices).
 - `GET /api/dictamenes` (bandeja), `GET /api/dictamenes/solicitudes/{id}`, `PUT .../borrador`, `POST .../emitir`, `GET .../archivo` (PDF; `?descargar=true`).
 
+### HU-12 a HU-16 (Sprint 4)
+- `GET /api/juridico/pendientes`, `GET|PUT /api/juridico/solicitudes/{id}`, `POST .../emitir`, `GET .../archivo` (`juridico.dictaminar` / `juridico.ver`).
+- `GET /api/priorizacion/convocatorias`, `GET|POST .../{id}/puntajes`, `GET|POST .../{id}/propuesta`, `POST .../{id}/propuesta/enviar`, `GET|POST /api/priorizacion/solicitudes/{id}/puntaje`.
+- `GET /api/comite/convocatorias`, `GET /api/comite/convocatorias/{id}` (con `listados` y dictámenes por solicitud), `PUT .../acuerdos`, `PUT .../votos`, `POST .../acta/emitir`, `GET .../acta/archivo`.
+- `GET /api/resultados/convocatorias`, `GET /api/resultados/convocatorias/{id}`, `POST .../vista-previa` y `POST .../publicar` con `{listados: [...]}` (409 sin acta o si ya se publicó; 422 sin listados), `GET .../pdf` (`resultados.publicar`).
+- Públicas, sin sesión: `GET /api/publico/resultados`, `GET /api/publico/resultados/{id}` (404 si no se ha publicado) y `GET .../pdf` (`?descargar=true`).
+
 Todos los errores 422 incluyen `{"codigo":"datos_invalidos","mensaje":"...","campos":[{"campo":"...","mensaje":"..."}]}`. Las rutas privadas verifican propietario o región en backend.
+
+### HU-17 a HU-26 (3 programas completos, entrega 1)
+- Contratos: `GET /api/contratos` (bandeja y aprobadas sin contrato), `POST /api/contratos/solicitudes/{id}` (`{actividades}`), `PUT /api/contratos/{id}`, `POST .../enviar`, `POST .../liberar`, `POST .../observar {observaciones}`, `GET /api/contratos/{id}`, `GET .../archivo` y `.../archivo-firmado` (`contratos.ver`, `contratos.elaborar`, `contratos.revisar`).
+- Firma: `GET /api/contratos/mio/{solicitud_id}` y `.../archivo` (persona dueña, solo con contrato liberado), `POST /api/contratos/{id}/firmado` (PDF), `POST .../validar-firma {aceptar, motivo}` y `POST /api/contratos/vencidos/procesar` (`contratos.validar_firma`, con alcance por región).
+- Apoyos: `GET /api/apoyos/pendientes`, `POST|GET /api/apoyos/solicitudes/{id}` (`apoyos.calcular` / `apoyos.ver`). 409 si no está `contratada` o si el cálculo ya quedó fijo.
+- Pagos: `GET /api/pagos` (por solicitar y solicitudes), `POST /api/pagos/ministraciones/{id}/solicitar` (`pagos.solicitar`), `POST /api/pagos/solicitudes/{id}/pagar {fecha, monto, medio:"cheque", referencia}` y `POST /api/pagos/vencidas/procesar` (`pagos.registrar`), `GET .../solicitudes/{id}` y `.../oficio` (`pagos.ver`).
+- Informe final (solo CC): `POST|GET /api/solicitudes/{id}/informe-final` (multipart `informe` y `evidencias`; persona dueña).
+- Verificación: `GET /api/cumplimiento/pendientes`, `POST /api/cumplimiento/solicitudes/{id}/verificacion {porcentaje_cumplimiento, observaciones}`, `GET .../solicitudes/{id}` y `.../minuta` (`cumplimiento.verificar`).
+- Pagos, medios: `medio` puede ser `cheque` o `deposito` (este exige CLABE; 409 sin ella) y el pago se detiene (409) con la solicitud `suspendida`, `posible_incumplimiento` o en `baja`.
+- Cierre: `GET /api/cierre/convocatorias`, `GET .../{id}`, `POST .../{id}/cerrar`, `GET .../{id}/archivo` (`cierre.ejecutar`). Cerrada, la convocatoria responde 409 a contratos, apoyos, pagos, informe y verificación.
+
+### HU-19, HU-25, HU-28 y HU-35 (3 programas completos, entrega 2)
+- CLABE: `GET|PUT /api/contratos/mio/{solicitud_id}/datos-bancarios` (multipart `titular`, `banco`, `clabe`, `caratula` opcional; solo con contrato firmado; la CLABE sale enmascarada; persona dueña).
+- Incumplimientos: `GET /api/incidencias`, `GET .../solicitudes/{id}`, `POST .../solicitudes/{id}` (multipart `causa`, `fecha_deteccion`, `descripcion`, `accion` suspension|baja, `evidencias` obligatoria) y `POST .../{id}/levantar {motivo}` (`incidencias.ver` / `incidencias.registrar`).
+- Sustitución: `GET /api/sustituciones`, `GET .../bajas/{id}` y `POST .../bajas/{id} {candidata_id?, motivo?}` (`sustituciones.ver` / `sustituciones.aplicar`). 409 sin candidatos, si no cabe o si ya se sustituyó; 422 si elige otra que no es la primera sin motivo.
+- Consulta: `GET /api/solicitudes/resultado?folio=...` (persona solicitante; un folio ajeno responde 404 igual que uno inexistente).

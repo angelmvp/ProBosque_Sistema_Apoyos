@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime
+from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -74,3 +75,6 @@ class PublicacionAdmin(PublicacionResumen):
     programa_clave: str
     programa_nombre: str
     nombre_archivo: str | None
+    presupuesto_total: Decimal | None = None
+    cupos_maximos: int | None = None
+    tarifa_por_ha: Decimal | None = None

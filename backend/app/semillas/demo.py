@@ -4,6 +4,7 @@
 - 3 publicaciones de ejemplo (vigente, vigente e histórica) con varios archivos de muestra (HU-02/HU-03).
 """
 from datetime import timedelta
+from decimal import Decimal
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -13,6 +14,7 @@ from app.semillas.pdf_demo import generar_docx_minimo, generar_pdf, generar_xlsx
 from app.servicios.autenticacion.modelos import Usuario
 from app.servicios.catalogo.modelos import Programa, Region
 from app.servicios.expedientes.modelos import Expediente
+from app.servicios.juridico.modelos import PersonaIncumplida
 from app.servicios.publicacion import servicio as publicaciones
 from app.servicios.publicacion.modelos import Publicacion
 
@@ -31,16 +33,47 @@ def cargar(sesion: Session) -> None:
         if folio not in folios:
             sesion.add(Expediente(folio=folio, programa_id=programas[programa].id,
                                   region_id=regiones[region].id, tramite=tramite))
-    if sesion.scalar(select(Publicacion.id).limit(1)) is not None:
-        return
+    _publicaciones(sesion)
+    _personas_incumplidas(sesion)
+
+
+# Convocatorias de demostración: (programa, título, desde, hasta días respecto a hoy).
+CONVOCATORIAS = [
+    ("capturando_carbono", "Convocatoria Capturando Carbono (ejemplo ficticio)", -30, 90),
+    ("plantaciones_sustentables", "Convocatoria Plantaciones Sustentables (ejemplo ficticio)", -10, 120),
+    ("restauracion_hidrologico_forestal", "Convocatoria Restauración Hidrológico-Forestal (ejemplo ficticio)",
+     -10, 120),
+    ("servicios_ambientales_hidrologicos", "Convocatoria Servicios Ambientales (ejemplo ficticio, concluida)",
+     -200, -20),
+]
+# Presupuesto, cupos y tarifa ficticios de las convocatorias vigentes (la concluida queda histórica).
+PRIORIZACION = {
+    "capturando_carbono": (Decimal("1000000"), 3, Decimal("8000")),
+    "plantaciones_sustentables": (Decimal("800000"), 3, Decimal("6000")),
+    "restauracion_hidrologico_forestal": (Decimal("1200000"), 3, Decimal("10000")),
+}
+# CURP ficticias; la primera se usa en el escenario de demostración como solicitante no procedente.
+INCUMPLIDAS = [
+    ("DEMO000101HMCINC01", "Persona incumplida uno (ficticio)", "incumplimiento",
+     "Incumplió el contrato de un apoyo anterior (dato ficticio).", True),
+    ("DEMO000202MMCADE02", "Persona con adeudo dos (ficticio)", "adeudo",
+     "Adeudo vigente con PROBOSQUE (dato ficticio).", True),
+    ("DEMO000303HMCINC03", "Persona incumplida tres (ficticio)", "incumplimiento",
+     "Apoyo no comprobado (dato ficticio).", True),
+    ("DEMO000404MMCADE04", "Persona con adeudo ya liquidado (ficticio)", "adeudo",
+     "Adeudo liquidado: ya no está vigente (dato ficticio).", False),
+]
+
+
+def _publicaciones(sesion: Session) -> None:
     direccion = sesion.scalar(select(Usuario).where(Usuario.correo == "direccion.general@probosque.test"))
     hoy = tiempo.fecha_hoy()
-    demos = [
-        ("capturando_carbono", "Convocatoria Capturando Carbono (ejemplo ficticio)", -30, 90),
-        ("plantaciones_sustentables", "Convocatoria Plantaciones Sustentables (ejemplo ficticio)", -10, 120),
-        ("servicios_ambientales_hidrologicos", "Convocatoria Servicios Ambientales (ejemplo ficticio, concluida)", -200, -20),
-    ]
-    for clave, titulo, desde, hasta in demos:
+    programas = {p.clave: p for p in sesion.scalars(select(Programa))}
+    for clave, titulo, desde, hasta in CONVOCATORIAS:
+        ya_hay = sesion.scalar(select(Publicacion.id).where(
+            Publicacion.programa_id == programas[clave].id).limit(1))
+        if ya_hay is not None:
+            continue
         pdf = generar_pdf(titulo, ["Documento de ejemplo generado por el sistema.",
                                    "Aquí va el PDF real con reglas, requisitos y formatos.",
                                    "Datos ficticios: no tienen validez oficial."])
@@ -62,3 +95,20 @@ def cargar(sesion: Session) -> None:
             tipo="otro", etiqueta="Formato de apoyo",
         )
         publicaciones.publicar_borrador(sesion, publicacion.id, direccion.id)
+    # Presupuesto, cupos y tarifa para las convocatorias vigentes que todavía no los tienen.
+    for clave, (presupuesto, cupos, tarifa) in PRIORIZACION.items():
+        vigente = sesion.scalar(select(Publicacion).where(
+            Publicacion.programa_id == programas[clave].id, Publicacion.publicada_en.is_not(None),
+            Publicacion.presupuesto_total.is_(None)).order_by(Publicacion.id.desc()))
+        if vigente is not None and publicaciones.estado_de(vigente) == "vigente":
+            vigente.presupuesto_total, vigente.cupos_maximos, vigente.tarifa_por_ha = presupuesto, cupos, tarifa
+    sesion.flush()
+
+
+def _personas_incumplidas(sesion: Session) -> None:
+    existentes = {p.identificador for p in sesion.scalars(select(PersonaIncumplida))}
+    for identificador, nombre, tipo, motivo, vigente in INCUMPLIDAS:
+        if identificador not in existentes:
+            sesion.add(PersonaIncumplida(identificador=identificador, nombre=nombre, tipo=tipo,
+                                         motivo=motivo, vigente=vigente))
+    sesion.flush()

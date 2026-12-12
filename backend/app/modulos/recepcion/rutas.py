@@ -1,6 +1,6 @@
 from datetime import date
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -10,16 +10,18 @@ from app.nucleo.base_datos import obtener_sesion
 from app.nucleo.excepciones import AccesoDenegado, NoEncontrado
 from app.servicios.archivos.almacenamiento import ruta_de_archivo
 from app.servicios.archivos.modelos import Archivo
-from app.servicios.autenticacion.dependencias import requiere_permiso
+from app.servicios.autenticacion.dependencias import requiere_alguno, requiere_permiso
 from app.servicios.autenticacion.modelos import Usuario
 from app.servicios.requisitos.servicio import checklist, faltantes
 from app.servicios.seguimiento import requerimientos
 from app.servicios.seguimiento.plazos import inhabiles
-from app.servicios.solicitudes import servicio
+from app.servicios.solicitudes import formatos_llenos, servicio
 from app.servicios.solicitudes.modelos import Acuse, Recepcion, Solicitud
 
 router = APIRouter(prefix="/api/recepcion", tags=["Recepción"])
 PERMISO = "solicitudes.recibir"
+# Consulta en solo lectura: la Delegación y el comité (que la revisa antes de aprobarla, HU-15).
+LECTURA = (PERMISO, "comite.aprobar")
 
 
 def _datos_solicitud(sesion: Session, solicitud: Solicitud) -> dict:
@@ -64,7 +66,8 @@ def _datos_solicitud(sesion: Session, solicitud: Solicitud) -> dict:
             sesion, solicitud.id, solicitud.programa.clave,
             (solicitud.datos_501 or {}).get("tipo_persona", ""), solicitud.datos_501,
         ),
-        "acuse_disponible": acuse is not None,
+        "acuse_disponible": acuse is not None and servicio.acuse_recepcion_activo(),
+        "acuse_recepcion_activo": servicio.acuse_recepcion_activo(),
         "acuse_envio_disponible": acuse_envio is not None,
         # El folio solo se habilita con todos los documentos obligatorios en ✓.
         "puede_generar_folio": solicitud.estado in {"enviada", "con_faltantes"} and not pendientes,
@@ -96,7 +99,7 @@ def listar(programa: str | None = None, estado: str | None = None,
 
 
 @router.get("/solicitudes/{solicitud_id}")
-def detalle(solicitud_id: int, usuario: Usuario = Depends(requiere_permiso(PERMISO)),
+def detalle(solicitud_id: int, usuario: Usuario = Depends(requiere_alguno(*LECTURA)),
             sesion: Session = Depends(obtener_sesion)):
     solicitud = sesion.get(Solicitud, solicitud_id)
     if solicitud is None:
@@ -111,7 +114,7 @@ def detalle(solicitud_id: int, usuario: Usuario = Depends(requiere_permiso(PERMI
 
 @router.get("/solicitudes/{solicitud_id}/documentos/{requisito}/archivo")
 def descargar_documento(solicitud_id: int, requisito: str, descargar: bool = False,
-                        usuario: Usuario = Depends(requiere_permiso(PERMISO)),
+                        usuario: Usuario = Depends(requiere_alguno(*LECTURA)),
                         sesion: Session = Depends(obtener_sesion)):
     solicitud = sesion.get(Solicitud, solicitud_id)
     if solicitud is None:
@@ -189,9 +192,22 @@ def archivo_acuse(solicitud_id: int, descargar: bool = False,
     return _respuesta_acuse(sesion, solicitud.id, "recepcion", descargar)
 
 
+@router.get("/solicitudes/{solicitud_id}/formatos/{clave}",
+            summary="La solicitud llena en el formato oficial (fo-pb-501a o fo-pb-502, .docx)")
+def formato_lleno(solicitud_id: int, clave: str,
+                  usuario: Usuario = Depends(requiere_alguno(*LECTURA)),
+                  sesion: Session = Depends(obtener_sesion)):
+    """Los mismos formatos llenos que descarga la persona solicitante, para la Delegación."""
+    solicitud = _solicitud_de_mi_delegacion(sesion, solicitud_id, usuario)
+    nombre, contenido = formatos_llenos.formato_lleno(sesion, solicitud, clave)
+    return Response(contenido,
+                    media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    headers={"Content-Disposition": f'attachment; filename="{nombre}"'})
+
+
 @router.get("/solicitudes/{solicitud_id}/acuse-envio/archivo")
 def archivo_acuse_envio(solicitud_id: int, descargar: bool = False,
-                        usuario: Usuario = Depends(requiere_permiso(PERMISO)),
+                        usuario: Usuario = Depends(requiere_alguno(*LECTURA)),
                         sesion: Session = Depends(obtener_sesion)):
     solicitud = _solicitud_de_mi_delegacion(sesion, solicitud_id, usuario)
     return _respuesta_acuse(sesion, solicitud.id, "envio", descargar)

@@ -1,0 +1,96 @@
+"""HU-20 (informe final de CC) y HU-21 (verificación en campo y minuta)."""
+from fastapi import APIRouter, Depends, File, UploadFile
+from fastapi.responses import FileResponse
+from sqlalchemy.orm import Session
+
+from app.modulos.cumplimiento.esquemas import VerificacionEntrada
+from app.nucleo.base_datos import obtener_sesion
+from app.servicios.archivos.almacenamiento import ruta_de_archivo
+from app.servicios.archivos.modelos import Archivo
+from app.servicios.autenticacion.dependencias import requiere_permiso
+from app.servicios.autenticacion.modelos import Usuario
+from app.servicios.cumplimiento import servicio
+from app.servicios.solicitudes import servicio as solicitudes
+from app.servicios.solicitudes.resumen import exigir_region, obtener_solicitud
+
+router = APIRouter(prefix="/api", tags=["HU-20 y HU-21 Informe final y verificación"])
+VERIFICAR = "cumplimiento.verificar"
+PROPIAS = "solicitudes.gestionar_propias"
+
+
+@router.post("/solicitudes/{solicitud_id}/informe-final", status_code=201,
+             summary="La persona beneficiaria de CC entrega el informe final con evidencias")
+def entregar_informe(solicitud_id: int, informe: UploadFile = File(...), evidencias: list[UploadFile] = File(default=[]),
+                     usuario: Usuario = Depends(requiere_permiso(PROPIAS)), sesion: Session = Depends(obtener_sesion)):
+    servicio.entregar_informe(sesion, solicitud_id, usuario, (informe.filename or "informe-final.pdf", informe.file.read()),
+                              [(e.filename or "evidencia", e.file.read()) for e in evidencias])
+    return servicio.informe_dict(sesion, solicitud_id)
+
+
+@router.get("/solicitudes/{solicitud_id}/informe-final", summary="Estado de mi informe final")
+def consultar_informe(solicitud_id: int, usuario: Usuario = Depends(requiere_permiso(PROPIAS)),
+                      sesion: Session = Depends(obtener_sesion)):
+    solicitudes.exigir_propietario(sesion, solicitud_id, usuario)
+    return servicio.informe_dict(sesion, solicitud_id)
+
+
+@router.get("/solicitudes/{solicitud_id}/informe-final/archivos/{archivo_id}",
+            summary="PDF de mi informe final o una de sus fotos (visor de la persona beneficiaria)")
+def mi_archivo_del_informe(solicitud_id: int, archivo_id: int, descargar: bool = False,
+                           usuario: Usuario = Depends(requiere_permiso(PROPIAS)), sesion: Session = Depends(obtener_sesion)):
+    solicitudes.exigir_propietario(sesion, solicitud_id, usuario)
+    registro = servicio.archivo_del_informe(sesion, solicitud_id, archivo_id)
+    disposicion = "attachment" if descargar else "inline"
+    return FileResponse(ruta_de_archivo(registro), media_type=registro.tipo_mime,
+                        headers={"Content-Disposition": f'{disposicion}; filename="{registro.nombre_original}"'})
+
+
+@router.get("/cumplimiento/pendientes", summary="Solicitudes contratadas por verificar")
+def pendientes(usuario: Usuario = Depends(requiere_permiso(VERIFICAR)), sesion: Session = Depends(obtener_sesion)):
+    return {"solicitudes": servicio.pendientes(sesion, usuario)}
+
+
+@router.post("/cumplimiento/solicitudes/{solicitud_id}/verificacion", status_code=201,
+             summary="Registra la verificación en campo y emite la minuta")
+def verificar(solicitud_id: int, entrada: VerificacionEntrada, usuario: Usuario = Depends(requiere_permiso(VERIFICAR)),
+              sesion: Session = Depends(obtener_sesion)):
+    verificacion = servicio.verificar(sesion, solicitud_id, usuario, entrada.porcentaje_cumplimiento,
+                                      entrada.observaciones)
+    return servicio.verificacion_dict(verificacion)
+
+
+@router.get("/cumplimiento/solicitudes/{solicitud_id}", summary="Última verificación de la solicitud")
+def consultar(solicitud_id: int, usuario: Usuario = Depends(requiere_permiso(VERIFICAR)),
+              sesion: Session = Depends(obtener_sesion)):
+    exigir_region(usuario, obtener_solicitud(sesion, solicitud_id))
+    verificacion = servicio.verificacion_de(sesion, solicitud_id)
+    return {"verificacion": servicio.verificacion_dict(verificacion) if verificacion else None}
+
+
+@router.get("/cumplimiento/solicitudes/{solicitud_id}/informe",
+            summary="Informe de actividades (HU-20) que revisa la Delegación al verificar")
+def informe_para_verificar(solicitud_id: int, usuario: Usuario = Depends(requiere_permiso(VERIFICAR)),
+                           sesion: Session = Depends(obtener_sesion)):
+    exigir_region(usuario, obtener_solicitud(sesion, solicitud_id))
+    return {"informe": servicio.informe_para_verificar(sesion, solicitud_id)}
+
+
+@router.get("/cumplimiento/solicitudes/{solicitud_id}/informe/archivos/{archivo_id}",
+            summary="PDF del informe o una evidencia, para la Delegación")
+def archivo_del_informe(solicitud_id: int, archivo_id: int, descargar: bool = False,
+                        usuario: Usuario = Depends(requiere_permiso(VERIFICAR)), sesion: Session = Depends(obtener_sesion)):
+    exigir_region(usuario, obtener_solicitud(sesion, solicitud_id))
+    registro = servicio.archivo_del_informe(sesion, solicitud_id, archivo_id)
+    disposicion = "attachment" if descargar else "inline"
+    return FileResponse(ruta_de_archivo(registro), media_type=registro.tipo_mime,
+                        headers={"Content-Disposition": f'{disposicion}; filename="{registro.nombre_original}"'})
+
+
+@router.get("/cumplimiento/solicitudes/{solicitud_id}/minuta", summary="Minuta PDF de la verificación")
+def minuta(solicitud_id: int, descargar: bool = False, usuario: Usuario = Depends(requiere_permiso(VERIFICAR)),
+           sesion: Session = Depends(obtener_sesion)):
+    exigir_region(usuario, obtener_solicitud(sesion, solicitud_id))
+    registro = sesion.get(Archivo, servicio.minuta_archivo_id(sesion, solicitud_id))
+    disposicion = "attachment" if descargar else "inline"
+    return FileResponse(ruta_de_archivo(registro), media_type="application/pdf",
+                        headers={"Content-Disposition": f'{disposicion}; filename="{registro.nombre_original}"'})

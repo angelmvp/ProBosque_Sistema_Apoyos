@@ -7,10 +7,10 @@ DEFINICION = DefinicionModulo(
     historias=("HU-09",),
     routers=(router,),
     permisos=(PermisoDef(VER, "Consultar las visitas técnicas de su alcance"),
-              PermisoDef(PROGRAMAR, "Programar visitas y asignar al técnico de campo"),
+              PermisoDef(PROGRAMAR, "Supervisar la cola de visitas y reasignar una visita cuando falta el técnico"),
               PermisoDef(DIAGNOSTICAR, "Registrar el diagnóstico del predio y cerrar la visita")),
     menu=(OpcionMenu("visitas", "Visitas", "/visitas", permiso=VER),),
     bloques_inicio=(BloqueInicio("visitas", "Visitas técnicas",
-                                  "Programa visitas de campo o registra el diagnóstico del predio.",
+                                  "Consulta la cola de visitas de campo o registra el diagnóstico del predio.",
                                   "/visitas", permiso=VER),),
 )

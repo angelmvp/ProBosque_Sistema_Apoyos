@@ -27,6 +27,24 @@ class Configuracion(BaseSettings):
     )
     cargar_datos_demo: bool = True
     habilitar_autollenado: bool = False
+    # HU-07: el profesor pidió quitar el acuse de recepción (2026-12-09). Se desactiva en lugar de
+    # borrarlo por si hay que revertirlo: con true vuelve a generarse y a mostrarse.
+    acuse_recepcion_activo: bool = False
+    # HU-10: validar que el polígono quede dentro de la zona declarada en la solicitud (municipio o
+    # localidad, según OpenStreetMap). Apagado por omisión (pedido del equipo); con true se exige.
+    validar_zona_predio: bool = False
+    # HU-19 (pedido del equipo, 2026-12-10): revisar el dígito verificador de la CLABE y que sus 3 primeros
+    # dígitos sean del banco elegido. Apagado para poder probar con CLABE de ejemplo; los 18 dígitos siempre se exigen.
+    validar_clabe: bool = False
+    # HU-10.5 (corrección del profesor, 2026-12-09): la Delegación Regional valida el polígono levantado
+    # antes del dictamen técnico. Activa por omisión; con false el polígono pasa directo al dictaminador.
+    validacion_poligono_activa: bool = True
+    # HU-16 (pedido del equipo, 2026-12-10): el PDF de los resultados lleva el nombre completo, como el listado
+    # oficial de PROBOSQUE. Con false lleva el nombre censurado de la tabla pública (HU-16-CA-4).
+    resultados_nombre_completo: bool = True
+    # HU-28 (profesor, 2026-12-10): interruptor para que el solicitante no vea todo el proceso. Encendido por
+    # omisión (equipo); con false se ocultan el siguiente paso, el resultado, el puntaje y el avance.
+    mi_resultado_detalle_visible: bool = True
     # HU-08: plazo para completar documentos (días hábiles; por confirmar con el área) y correo.
     plazo_subsanacion_dias_habiles: int = 10
     dias_aviso_por_vencer: int = 2

@@ -29,7 +29,8 @@ PROGRAMAS = [
 
 REGIONES = [
     ("I", "Región I Toluca", "Zona central del valle",
-     "Toluca, Metepec, Lerma, Ocoyoacac, Otzolotepec, Temoaya, Xonacatlán, Almoloya de Juárez, Calimaya, Tianguistenco, Xalatlaco, Huixquilucan"),
+     # Cuautitlán va aquí solo para la prueba manual (2026-12-09); su Delegación real está por confirmar.
+     "Toluca, Metepec, Lerma, Ocoyoacac, Otzolotepec, Temoaya, Xonacatlán, Almoloya de Juárez, Calimaya, Tianguistenco, Xalatlaco, Huixquilucan, Cuautitlán"),
     ("II", "Región II Valle de Bravo", "Poniente de la entidad",
      "Valle de Bravo, Amanalco, Donato Guerra, Villa de Allende, Villa Victoria, Ixtapan del Oro, Santo Tomás, Otzoloapan"),
     ("III", "Región III Tejupilco", "Sur del estado",

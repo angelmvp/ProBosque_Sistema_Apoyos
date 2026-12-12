@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>HU-02 Detalle del programa</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:Arial,Helvetica,sans-serif}
+.pg{width:1280px;height:760px;box-sizing:border-box;background:#F4F6F3;color:#1F2A24;padding:32px 48px;display:flex;flex-direction:column;gap:20px}
+.k{font-size:12px;color:#4A5A52}h1{margin:2px 0 0;font-size:26px}
+.card{background:#fff;border:1px solid #C9D2CC;border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.t{font-weight:700;font-size:15px}.fl{display:flex;flex-direction:column;gap:6px}label{font-size:13px;font-weight:700}
+.in{height:44px;border:1px solid #8A9A91;border-radius:6px;padding:0 10px;font-size:14px;box-sizing:border-box}
+.b1{height:44px;padding:0 22px;border:0;background:#1F4D3A;color:#fff;border-radius:6px;font-size:14px}
+.b2{height:40px;padding:0 16px;border:1px solid #1F4D3A;background:#fff;color:#1F4D3A;border-radius:6px;font-size:13px;text-align:left}
+.ft{margin-top:auto;font-size:12px;color:#4A5A52}.rq{font-size:14px;padding:9px 0;border-bottom:1px solid #E3E8E4}
+</style>
+</helmet>
+<div class="pg">
+  <div><div class="k">HU-02 · MK-02-2 · Rol: persona solicitante (núcleo agrario, propietaria o poseedora)</div><h1>Capturando Carbono · Detalle del programa</h1></div>
+  <div style="display:flex;gap:20px;flex:1">
+    <div class="card" style="flex:1.3"><div class="t">Requisitos</div>
+      <div class="rq">[REQUISITO 1 DE LA CONVOCATORIA]</div><div class="rq">[REQUISITO 2 DE LA CONVOCATORIA]</div><div class="rq">[REQUISITO 3 DE LA CONVOCATORIA]</div>
+      <div class="t" style="margin-top:8px">Formatos descargables</div>
+      <button class="b2">Descargar formato de solicitud (PDF)</button><button class="b2">Descargar guía de documentos (PDF)</button></div>
+    <div class="card" style="flex:1"><div class="t">¿Dónde presento mi solicitud?</div>
+      <div class="fl"><label for="mu">Municipio del predio</label><select id="mu" class="in"><option>Selecciona</option></select></div>
+      <div class="fl"><label for="de">Delegación Regional que te atiende</label><input id="de" class="in" type="text" value="[DELEGACIÓN SEGÚN MUNICIPIO]" readonly></div>
+      <button class="b1" style="margin-top:auto">Iniciar solicitud</button></div>
+  </div>
+  <div class="ft">Verifica: HU-02-CA-1 · HU-02-CA-2 · Servicios: SRV-03 · Relación municipio–delegación por confirmar.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":760}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

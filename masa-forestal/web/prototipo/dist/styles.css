@@ -71,7 +71,23 @@
   .compare-map{position:relative}
   .compare-map svg{width:100%;height:auto;aspect-ratio:760/660;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;border-radius:6px}
   .compare-map svg.dragging{cursor:grabbing}.compare-map svg.dragging .compare-context{cursor:grabbing}
-  .compare-layers{display:inline-flex;margin:0 0 12px}
+  .compare-switches{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px}.compare-switches .segmented{display:inline-flex}
+  .fire-swatch{flex-shrink:0}
+  @media(max-width:560px){.compare-switches .segmented{display:flex;width:100%}.compare-switches .segmented button{flex:1;white-space:normal;padding:8px 10px;line-height:1.25}}
+  .compare-change{grid-column:1/-1}.compare-change svg{max-height:620px}
+  .compare-maps:not(.view-cambios) #compare-map-change,.compare-maps:not(.view-especies) #compare-map-species,.compare-maps.view-cambios #compare-map-from,.compare-maps.view-cambios #compare-map-to,.compare-maps.view-especies #compare-map-from,.compare-maps.view-especies #compare-map-to{display:none}
+  .compare-maps:not(.view-cambios) .only-cambios,.compare-maps:not(.view-especies) .only-especies,.compare-maps.view-cambios .only-fechas,.compare-maps.view-especies .only-fechas{display:none}
+  .compare-legend .species-legend{width:100%;flex-wrap:wrap;gap:8px 16px}.compare-maps.view-especies .compare-legend .species-legend{display:flex}.compare-legend .species-legend strong{width:100%}
+  .legend-toggle{cursor:pointer;border-radius:4px}.legend-toggle:hover,.legend-toggle:focus-visible{background:#eef3eb;outline:none}.legend-toggle.off{opacity:.45;text-decoration:line-through}
+  .map-loading-label{fill:#3f5b47;font-weight:600;paint-order:stroke;stroke:#ffffffcc;pointer-events:none}
+  .map-loading-fill{animation:maf-pulse 1.4s ease-in-out infinite}@keyframes maf-pulse{50%{opacity:.55}}@media(prefers-reduced-motion:reduce){.map-loading-fill{animation:none}}
+  .change-tip{position:absolute;z-index:5;max-width:250px;background:#fff;border:1px solid #b7c9b9;border-radius:7px;padding:8px 10px;font-size:.8125rem;line-height:1.4;box-shadow:0 4px 14px #15332122;pointer-events:none}
+  .change-tip strong{display:flex;align-items:center;gap:6px;margin-bottom:2px}.change-tip span{color:var(--muted)}
+  .compare-legend .legend-group{width:100%;margin:6px 0 0;font-weight:600;font-size:.8125rem}
+  .species-genus{color:var(--muted);font-style:italic}
+  .compare-change .fire-marker{fill:#fff;fill-opacity:.35;stroke:#111827}.compare-change .fire-marker:hover,.compare-change .fire-marker:focus-visible{fill:#fde68a;fill-opacity:.8}
+  .fire-swatch.ring{background:#ffffff80;border-color:#111827;display:none}.compare-maps.view-cambios .fire-swatch.ring,.compare-maps.view-especies .fire-swatch.ring{display:inline-block}.compare-maps.view-cambios .fire-swatch:not(.ring),.compare-maps.view-especies .fire-swatch:not(.ring){display:none}
+  .change-swatch{display:inline-block;width:14px;height:14px;flex-shrink:0;border:1px solid #64748b}
   .compare-note .fire-only,.compare-legend .legend-note .fire-only{display:inline}
   .compare-maps.hide-fires .fire-layer,.compare-maps.hide-fires .fire-key,.compare-maps.hide-fires .fire-only{display:none}
   .compare-controls{position:absolute;right:20px;bottom:20px;display:grid;gap:5px}

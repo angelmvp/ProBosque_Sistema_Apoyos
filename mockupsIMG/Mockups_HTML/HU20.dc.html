@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>HU-20 Informe del beneficiario</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:Arial,Helvetica,sans-serif}
+.pg{width:1280px;height:760px;box-sizing:border-box;background:#F4F6F3;color:#1F2A24;padding:32px 48px;display:flex;flex-direction:column;gap:20px}
+.k{font-size:12px;color:#4A5A52}h1{margin:2px 0 0;font-size:26px}
+.card{background:#fff;border:1px solid #C9D2CC;border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.t{font-weight:700;font-size:15px}.fl{display:flex;flex-direction:column;gap:6px}label{font-size:13px;font-weight:700}
+.in{height:44px;border:1px solid #8A9A91;border-radius:6px;padding:0 10px;font-size:14px;box-sizing:border-box}
+.b1{height:44px;padding:0 22px;border:0;background:#1F4D3A;color:#fff;border-radius:6px;font-size:14px}
+.b2{height:44px;padding:0 20px;border:1px solid #1F4D3A;background:#fff;color:#1F4D3A;border-radius:6px;font-size:14px}
+.ft{margin-top:auto;font-size:12px;color:#4A5A52}
+.ph{height:90px;border:2px dashed #8A9A91;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px;color:#4A5A52}
+</style>
+</helmet>
+<div class="pg">
+  <div><div class="k">HU-20 · Rol: Beneficiario · Folio [FOLIO]</div><h1>Informe de actividades</h1></div>
+  <div style="display:flex;gap:20px;flex:1">
+    <div class="card" style="flex:1.2">
+      <div class="fl"><label for="pe">Periodo que se reporta</label><select id="pe" class="in"><option>[PERIODO]</option></select></div>
+      <div class="fl"><label for="ac">Actividades realizadas</label><textarea id="ac" style="height:120px;border:1px solid #8A9A91;border-radius:6px;padding:10px;font-size:14px;font-family:Arial,Helvetica,sans-serif"></textarea></div>
+      <div class="fl"><label for="su">Superficie atendida (ha)</label><input id="su" class="in" type="number"></div>
+    </div>
+    <div class="card" style="flex:1"><div class="t">Evidencia fotográfica</div>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><div class="ph">Foto 1</div><div class="ph">Foto 2</div><div class="ph">Foto 3</div><button class="b2" style="height:90px">+ Agregar</button></div>
+      <button class="b1" style="margin-top:auto">Enviar informe</button></div>
+  </div>
+  <div class="ft">Verifica: HU-20-CA-1 · HU-20-CA-2 · Servicios: SRV-04, SRV-06</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":760}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

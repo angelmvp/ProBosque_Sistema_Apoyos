@@ -40,18 +40,23 @@ export function createApiClient({ fetcher = fetch, wait = delay, interval = 1000
   return {
     status: () => request('estado'),
     origins: async (params, signal) => {
-      const result = await request(`origenes?${new URLSearchParams(params)}`, { signal });
+      const result = await request(`origenes?${new URLSearchParams(params)}`, { signal, timeoutMs: 120000 }); // todo el estado puede tardar
       if (!Array.isArray(result?.transitions?.items) || result.transitions.municipality !== params.municipality) throw new ServiceError('El servidor devolvió transiciones incompletas.', 'respuesta_invalida');
       return result;
     },
-    landUseTiles: async (municipality, year, signal) => {
-      const result = await request(`uso-suelo?${new URLSearchParams({ municipality, year })}`, { signal });
+    landUseTiles: async (municipality, year, signal, layer) => {
+      const result = await request(`uso-suelo?${new URLSearchParams(layer ? { municipality, year, layer } : { municipality, year })}`, { signal, timeoutMs: 150000 }); // el servidor reintenta si MapBiomas tarda
       if (!/^https:\/\/earthengine\.googleapis\.com\/v1\/projects\/mapbiomas\/maps\/[A-Za-z0-9_-]+\/tiles\/\{z\}\/\{x\}\/\{y\}$/.test(result.tiles || '')) throw new ServiceError('El servidor devolvió un mapa no reconocido.', 'respuesta_invalida');
       return result;
     },
     fires: async (params, signal) => {
       const result = await request(`incendios?${new URLSearchParams(params)}`, { signal, timeoutMs: 180000 }); // la primera consulta del estado puede tardar; luego queda guardada
       if (!Array.isArray(result?.fires) || result.municipality !== params.municipality) throw new ServiceError('El servidor devolvió incendios incompletos.', 'respuesta_invalida');
+      return result;
+    },
+    vegetation: async (municipality, signal) => {
+      const result = await request(`vegetacion?${new URLSearchParams({ municipality })}`, { signal, timeoutMs: 180000 }); // la primera vez descarga teselas de CONAFOR
+      if (!Array.isArray(result?.classes) || result.municipality !== municipality) throw new ServiceError('El servidor devolvió un mapa de especies incompleto.', 'respuesta_invalida');
       return result;
     },
     history,

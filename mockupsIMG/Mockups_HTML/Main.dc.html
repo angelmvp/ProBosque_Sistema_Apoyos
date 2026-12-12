@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>HU-04 Solicitud Única</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:Arial,Helvetica,sans-serif}
+.pg{width:1280px;box-sizing:border-box;background:#F4F6F3;color:#1F2A24;padding:32px 48px;display:flex;flex-direction:column;gap:18px}
+.k{font-size:12px;color:#4A5A52}h1{margin:2px 0 0;font-size:26px}
+.card{background:#fff;border:1px solid #C9D2CC;border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.t{font-weight:700;font-size:16px;color:#1F4D3A;border-bottom:2px solid #1F4D3A;padding-bottom:6px}
+.st{font-weight:700;font-size:13px;margin-top:4px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.fl{display:flex;flex-direction:column;gap:5px}label{font-size:13px;font-weight:700}
+.in{height:40px;border:1px solid #8A9A91;border-radius:6px;padding:0 10px;font-size:14px;box-sizing:border-box;background:#fff;font-family:Arial,Helvetica,sans-serif}
+.ro{background:#EEF1EE;color:#4A5A52}
+.op{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:400}
+.ops{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.b1{height:44px;padding:0 22px;border:0;background:#1F4D3A;color:#fff;border-radius:6px;font-size:14px;text-decoration:none;display:inline-flex;align-items:center}
+.b2{height:44px;padding:0 20px;border:1px solid #1F4D3A;background:#fff;color:#1F4D3A;border-radius:6px;font-size:14px;text-decoration:none;display:inline-flex;align-items:center}
+.ft{font-size:12px;color:#4A5A52}
+.note{font-size:12px;background:#FFF1D6;padding:8px 12px;border-radius:6px;color:#5A4300}
+.tag{font-size:12px;padding:4px 8px;border-radius:4px;width:fit-content;background:#E1F0E6}.bad{background:#FFE3DC}.warn{background:#FFF1D6}
+.sp{display:flex;gap:6px;font-size:12px;flex-wrap:wrap}.sp a,.sp span{padding:6px 10px;border-radius:14px;background:#E3E8E4;color:#4A5A52;text-decoration:none}
+.sp .on{background:#1F4D3A;color:#fff;font-weight:700}
+.up{display:grid;grid-template-columns:34px 1fr 260px 110px;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #E3E8E4;font-size:14px}
+.n{width:26px;height:26px;border-radius:13px;background:#E3E8E4;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+.sub{font-size:12px;color:#4A5A52}
+.hd{display:flex;justify-content:space-between;align-items:flex-end}
+</style>
+</helmet>
+<div class="pg">
+<div class="hd"><div><div class="k">HU-04 · MK-04-1 · Rol: persona solicitante · Formulario web editable basado en FO-PB-501-A (versión 15, rev. 29-ene-2026)</div><h1>Solicitud Única 2026</h1></div><div class="tag warn">Borrador sin enviar</div></div>
+<div class="sp"><span class="on">1 · Solicitud Única (FO-PB-501)</span><a href="HU04b.dc.html">2 · Registro de Información (FO-PB-502)</a><a href="HU04c.dc.html">3 · Propuesta de actividades (FO-PB-520-B)</a><a href="HU05.dc.html">4 · Documentos: identidad y representación</a><a href="HU06.dc.html">5 · Documentos: propiedad, posesión y requisitos</a><a href="HU04d.dc.html">6 · Revisar y enviar</a></div>
+<div class="card"><div class="t">Encabezado</div>
+ <div class="g4"><div class="fl"><label for="fr">Fecha de recepción (dd/mm/aaaa)</label><input id="fr" class="in ro" type="text" placeholder="se registra al enviar" readonly></div><div class="fl"><label for="fp">Folio del Programa 2026</label><input id="fp" class="in ro" type="text" placeholder="lo asigna el sistema al enviar" readonly></div><div class="fl"><label for="r23">Folio de refrendo/mantenimiento 2023</label><input id="r23" class="in" type="text" placeholder=""></div><div class="fl"><label for="r24">Folio de refrendo/mantenimiento 2024</label><input id="r24" class="in" type="text" placeholder=""></div></div>
+ <div class="g4"><div class="fl"><label for="r25">Folio de refrendo/mantenimiento 2025</label><input id="r25" class="in" type="text" placeholder=""></div></div>
+ <div class="sub">Folios de refrendo/mantenimiento: solo si aplica. Folio del Programa y fecha de recepción: comportamiento por confirmar (se muestran de solo lectura).</div></div>
+<div class="card"><div class="t">I. Datos generales de la persona solicitante</div>
+ <div class="fl"><label>I.1 Tipo de persona</label><div class="ops"><label class="op"><input type="radio" name="tp"> Propietario</label><label class="op"><input type="radio" name="tp"> Poseedor</label><label class="op"><input type="radio" name="tp"> Núcleo agrario</label><label class="op"><input type="radio" name="tp"> Sociedad</label><label class="op"><input type="radio" name="tp"> Otro</label></div></div>
+ <div class="fl"><label for="rs">I.2 Denominación o razón social (si es persona jurídica colectiva)</label><input id="rs" class="in" type="text" placeholder=""></div>
+ <div class="st">I.3 Persona solicitante o representante</div>
+ <div class="st">Persona solicitante / Presidente(a)</div><div class="g3" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="fl"><label for="psn">Nombre(s)</label><input id="psn" class="in" type="text" placeholder=""></div><div class="fl"><label for="psa">Primer apellido</label><input id="psa" class="in" type="text" placeholder=""></div><div class="fl"><label for="psb">Segundo apellido</label><input id="psb" class="in" type="text" placeholder=""></div></div><div class="st">Secretario(a)</div><div class="g3" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="fl"><label for="secn">Nombre(s)</label><input id="secn" class="in" type="text" placeholder=""></div><div class="fl"><label for="seca">Primer apellido</label><input id="seca" class="in" type="text" placeholder=""></div><div class="fl"><label for="secb">Segundo apellido</label><input id="secb" class="in" type="text" placeholder=""></div></div><div class="st">Tesorero(a)</div><div class="g3" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="fl"><label for="tesn">Nombre(s)</label><input id="tesn" class="in" type="text" placeholder=""></div><div class="fl"><label for="tesa">Primer apellido</label><input id="tesa" class="in" type="text" placeholder=""></div><div class="fl"><label for="tesb">Segundo apellido</label><input id="tesb" class="in" type="text" placeholder=""></div></div><div class="st">Segunda persona beneficiaria</div><div class="g3" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="fl"><label for="segn">Nombre(s)</label><input id="segn" class="in" type="text" placeholder=""></div><div class="fl"><label for="sega">Primer apellido</label><input id="sega" class="in" type="text" placeholder=""></div><div class="fl"><label for="segb">Segundo apellido</label><input id="segb" class="in" type="text" placeholder=""></div></div>
+ <div class="st">I.4 ¿La persona solicitante pertenece a alguno de estos grupos?</div>
+ <div class="ops" style="flex-direction:column;align-items:flex-start;gap:8px"><label class="op"><input type="checkbox" name="gr"> Mujeres / pueblos indígenas</label><label class="op"><input type="checkbox" name="gr"> Afromexicanas</label><label class="op"><input type="checkbox" name="gr"> Enfermedades crónico degenerativas</label><label class="op"><input type="checkbox" name="gr"> Víctimas u ofendidas en delitos con perspectiva de género</label><label class="op"><input type="checkbox" name="gr"> Repatriadas</label><label class="op"><input type="checkbox" name="gr"> Mujeres cuidadoras de hijas/hijos menores de mujeres privadas de la libertad</label><label class="op"><input type="checkbox" name="gr"> Ninguno</label></div>
+</div>
+<div class="card"><div class="t">II. Datos generales del predio</div>
+ <div class="g3"><div class="fl" style="grid-column:span 3"><label for="np">Nombre del predio (según documentación legal)</label><input id="np" class="in" type="text" placeholder=""></div><div class="fl"><label for="mu">Municipio</label><input id="mu" class="in" type="text" placeholder=""></div><div class="fl"><label for="lo">Población o localidad</label><input id="lo" class="in" type="text" placeholder=""></div></div>
+ <div class="g3"><div class="fl"><label>Predio con PMF vigente</label><div class="ops"><label class="op"><input type="radio" name="pmf"> Sí</label><label class="op"><input type="radio" name="pmf"> No</label></div></div><div class="fl"><label>Cuenta con certificado</label><div class="ops"><label class="op"><input type="radio" name="cert"> Sí</label><label class="op"><input type="radio" name="cert"> No</label></div></div><div class="fl"><label for="tc">Tipo de certificado</label><input id="tc" class="in" type="text" placeholder=""></div></div>
+</div>
+<div class="card"><div class="t">III. Programa a solicitar</div>
+ <div class="note">*Cancelar los espacios no utilizados (igual que en el formato impreso): la persona solicitante llena solo el bloque del programa que solicita. Si el sistema debe mostrar solo el bloque elegido: por confirmar.</div>
+ <div class="st" style="color:#1F4D3A">Servicios Ambientales Hidrológicos (PSAHEM)</div>
+ <div class="g3"><div class="fl"><label for="sa1">Superficie a incorporar (ha)</label><input id="sa1" class="in" type="number" placeholder=""></div><div class="fl"><label for="sa2">Fondos concurrentes PSA-CONAFOR: año de convenio</label><input id="sa2" class="in" type="number" placeholder=""></div><div class="fl"><label for="sa3">Superficie con fondos concurrentes (ha)</label><input id="sa3" class="in" type="number" placeholder=""></div><div class="fl" style="grid-column:span 3"><label for="sa4">Observaciones</label><input id="sa4" class="in" type="text" placeholder=""></div></div>
+ <div class="st" style="color:#1F4D3A">Restauración Hidrológico-Forestal (RHF)</div>
+ <div class="g4"><div class="fl"><label for="rh1">Superficie total (ha)</label><input id="rh1" class="in" type="number" placeholder=""></div><div class="fl"><label for="rh2">Restauración Forestal Integral, modalidad uno (ha)</label><input id="rh2" class="in" type="number" placeholder=""></div><div class="fl"><label for="rh3">Restauración Forestal Integral, modalidad dos (ha)</label><input id="rh3" class="in" type="number" placeholder=""></div><div class="fl"><label for="rh4">Bosques de Agua (ha)</label><input id="rh4" class="in" type="number" placeholder=""></div></div>
+ <div class="g3"><div class="fl"><label for="rh5">Preservación de reforestaciones establecidas 2023 (ha)</label><input id="rh5" class="in" type="number" placeholder=""></div><div class="fl"><label for="rh6">Preservación de reforestaciones establecidas 2024 (ha)</label><input id="rh6" class="in" type="number" placeholder=""></div><div class="fl"><label for="rh7">Preservación de reforestaciones establecidas 2025 (ha)</label><input id="rh7" class="in" type="number" placeholder=""></div></div>
+ <div class="st" style="color:#1F4D3A">Plantaciones Sustentables</div>
+ <div class="g4"><div class="fl"><label for="ps1">Superficie total (ha)</label><input id="ps1" class="in" type="number" placeholder=""></div><div class="fl"><label for="ps2">Plantación forestal comercial: maderable (ha)</label><input id="ps2" class="in" type="number" placeholder=""></div><div class="fl"><label for="ps3">Navideño (ha)</label><input id="ps3" class="in" type="number" placeholder=""></div><div class="fl"><label for="ps4">Agave (ha)</label><input id="ps4" class="in" type="number" placeholder=""></div><div class="fl"><label for="ps5">Celulósico (ha)</label><input id="ps5" class="in" type="number" placeholder=""></div><div class="fl"><label for="ps6">Dendroenergéticos (ha)</label><input id="ps6" class="in" type="number" placeholder=""></div><div class="fl"><label for="ps7">Follaje (ha)</label><input id="ps7" class="in" type="number" placeholder=""></div><div class="fl"><label for="ps8">Biocombustible (ha)</label><input id="ps8" class="in" type="number" placeholder=""></div><div class="fl"><label for="ps9">Agroforestal (ha)</label><input id="ps9" class="in" type="number" placeholder=""></div><div class="fl"><label for="ps10">Otros (ha)</label><input id="ps10" class="in" type="number" placeholder=""></div></div>
+ <div class="g3"><div class="fl"><label for="pm1">Mantenimiento de plantaciones forestales comerciales 2023 (ha)</label><input id="pm1" class="in" type="number" placeholder=""></div><div class="fl"><label for="pm2">Mantenimiento 2024 (ha)</label><input id="pm2" class="in" type="number" placeholder=""></div><div class="fl"><label for="pm3">Mantenimiento 2025 (ha)</label><input id="pm3" class="in" type="number" placeholder=""></div><div class="fl"><label for="pn1">Mantenimiento de plantaciones navideñas: año de establecimiento</label><input id="pn1" class="in" type="number" placeholder=""></div><div class="fl"><label for="pn2">Superficie (ha)</label><input id="pn2" class="in" type="number" placeholder=""></div></div>
+ <div class="g2"><div class="fl"><label>¿El predio fue beneficiado por otro programa federal, estatal o municipal con el mismo propósito?</label><div class="ops"><label class="op"><input type="radio" name="otro"> Sí</label><label class="op"><input type="radio" name="otro"> No</label></div></div><div class="fl"><label for="otrod">Si respondió Sí: ¿cuál programa / dónde?</label><input id="otrod" class="in" type="text" placeholder=""></div></div>
+ <div class="st" style="color:#1F4D3A">Capturando Carbono</div>
+ <div class="g4"><div class="fl"><label for="cc1">Superficie total (ha)</label><input id="cc1" class="in" type="number" placeholder=""></div><div class="fl"><label for="cc2">Plantación forestal comercial maderable (ha)</label><input id="cc2" class="in" type="number" placeholder=""></div><div class="fl"><label for="cc3">Plantación forestal comercial navideña (ha)</label><input id="cc3" class="in" type="number" placeholder=""></div><div class="fl"><label for="cc4">Reforestación (ha)</label><input id="cc4" class="in" type="number" placeholder=""></div></div>
+</div>
+<div class="card"><div class="t">Declaratoria</div>
+ <label class="op" style="align-items:flex-start"><input type="checkbox" style="margin-top:3px"> Declaro bajo protesta de decir verdad que el predio no se encuentra en litigio ni tiene condicionante (Declaratoria de no litigio ni condicionante, según el comprobante de recepción del FO-PB-501-A).</label>
+ <div class="sub">El trámite es gratuito. Guardabosques tiene su propia Solicitud Única: <a href="HU04e.dc.html">ver variante Guardabosques</a>. Manejo Forestal Sustentable no aparece en la 501-A: por confirmar cómo se presenta su solicitud.</div></div>
+<div style="display:flex;gap:10px;justify-content:space-between"><div style="display:flex;gap:10px"><button class="b2">Guardar borrador</button><a class="b2" href="HU02.dc.html">Cancelar</a></div><a class="b1" href="HU04b.dc.html">Guardar y continuar: Registro de Información →</a></div>
+<div class="ft">Verifica: HU-04-CA-1 · HU-04-CA-2 · Servicios: SRV-04, SRV-07 · Campos tomados del FO-PB-501-A; lo marcado «por confirmar» no consta en el formato.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

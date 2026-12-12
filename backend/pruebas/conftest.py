@@ -26,13 +26,19 @@ def _url_pruebas() -> str:
 URL_PRUEBAS = _url_pruebas()
 os.environ["URL_BASE_DATOS"] = URL_PRUEBAS
 os.environ["CARGAR_DATOS_DEMO"] = "false"
+# Las pruebas del acuse de recepción (HU-07) siguen vigentes: aquí se activa el interruptor.
+os.environ["ACUSE_RECEPCION_ACTIVO"] = "true"
+# HU-10.5: la validación del polígono por la Delegación se prueba activa, como queda por omisión.
+os.environ["VALIDACION_POLIGONO_ACTIVA"] = "true"
+# HU-28: las pruebas del detalle (siguiente paso, resultado, puntaje y avance) siguen vigentes: aquí se activa.
+os.environ["MI_RESULTADO_DETALLE_VISIBLE"] = "true"
 os.environ.setdefault("CLAVE_SECRETA", "clave-solo-para-pruebas")
 
 from app.main import crear_app  # noqa: E402  (después de fijar el entorno)
 from app.nucleo import base_datos  # noqa: E402
 from app.nucleo.configuracion import obtener_configuracion  # noqa: E402
 from app.modelos import Base  # noqa: E402
-from app.semillas import catalogos, roles  # noqa: E402
+from app.semillas import catalogos, comite, roles  # noqa: E402
 
 
 def _crear_base_si_falta() -> None:
@@ -68,6 +74,14 @@ def _datos_limpios():
     sesion = base_datos.nueva_sesion()
     catalogos.cargar(sesion)
     roles.cargar(sesion)
+    comite.cargar(sesion)
+    # Muestra del catálogo SEPOMEX (en desarrollo lo carga la migración 0012 completo).
+    from app.servicios.catalogo.modelos import CodigoPostal
+    sesion.add_all([
+        CodigoPostal(codigo_postal="52140", asentamiento="Casa Magna", municipio="Metepec", estado="Estado de México"),
+        CodigoPostal(codigo_postal="50000", asentamiento="Toluca de Lerdo Centro", municipio="Toluca",
+                     estado="Estado de México"),
+    ])
     sesion.commit()
     sesion.close()
 

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>HU-61 Tablero de indicadores</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:Arial,Helvetica,sans-serif}
+.pg{width:1280px;height:760px;box-sizing:border-box;background:#F4F6F3;color:#1F2A24;padding:32px 48px;display:flex;flex-direction:column;gap:20px}
+.k{font-size:12px;color:#4A5A52}h1{margin:2px 0 0;font-size:26px}
+.card{background:#fff;border:1px solid #C9D2CC;border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.fl{display:flex;flex-direction:column;gap:6px}label{font-size:13px;font-weight:700}
+.in{height:44px;border:1px solid #8A9A91;border-radius:6px;padding:0 10px;font-size:14px;box-sizing:border-box}
+.ft{margin-top:auto;font-size:12px;color:#4A5A52}
+.kp{flex:1;background:#fff;border:1px solid #C9D2CC;border-radius:8px;padding:16px;font-size:13px;color:#4A5A52}.kp b{display:block;font-size:26px;color:#1F2A24;margin-top:4px}
+.tr{display:grid;grid-template-columns:1fr 130px 130px 130px;gap:8px;padding:10px 0;border-bottom:1px solid #E3E8E4;font-size:14px}.th{font-size:12px;color:#4A5A52}
+</style>
+</helmet>
+<div class="pg">
+  <div><div class="k">HU-61 · Rol: Dirección General / Estadística</div><h1>Tablero de indicadores</h1></div>
+  <div style="display:flex;gap:12px;align-items:flex-end">
+    <div class="fl" style="width:220px"><label for="p">Programa</label><select id="p" class="in"><option>Todos</option></select></div>
+    <div class="fl" style="width:180px"><label for="e">Ejercicio</label><select id="e" class="in"><option>[AÑO]</option></select></div>
+    <div class="fl" style="width:220px"><label for="m">Municipio</label><select id="m" class="in"><option>Todos</option></select></div></div>
+  <div style="display:flex;gap:16px"><div class="kp">Solicitudes<b>[N]</b></div><div class="kp">Apoyos otorgados<b>[N]</b></div><div class="kp">Superficie atendida<b>[HA] ha</b></div><div class="kp">Monto ejercido<b>$[M]</b></div></div>
+  <div class="card" style="flex:1"><div style="font-weight:700;font-size:15px">Por municipio</div>
+    <div class="tr th"><div>Municipio</div><div>Solicitudes</div><div>Apoyos</div><div>Monto</div></div>
+    <div class="tr"><div>[MUNICIPIO]</div><div>[N]</div><div>[N]</div><div>$[M]</div></div>
+    <div class="tr"><div>[MUNICIPIO]</div><div>[N]</div><div>[N]</div><div>$[M]</div></div>
+    <div class="tr"><div>[MUNICIPIO]</div><div>[N]</div><div>[N]</div><div>$[M]</div></div></div>
+  <div class="ft">Verifica: HU-61-CA-1 · HU-61-CA-2 · Servicios: SRV-10, SRV-11 · Indicadores definitivos por confirmar.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":760}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

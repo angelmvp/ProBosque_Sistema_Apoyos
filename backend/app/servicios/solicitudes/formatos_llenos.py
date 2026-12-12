@@ -1,0 +1,291 @@
+"""La Solicitud Única (FO-PB-501-A) y el Registro de Información (FO-PB-502) llenos.
+
+Se toman las plantillas oficiales de `docs/formatos/` (las mismas que se descargan en blanco en
+HU-02) y se escriben en ellas los datos capturados en el asistente. El resultado es un .docx con
+el mismo diseño del formato. Las celdas se ubican por su posición en las tablas de la plantilla:
+si el área cambia el formato, hay que revisar este archivo.
+"""
+import re
+from datetime import datetime
+from io import BytesIO
+from zoneinfo import ZoneInfo
+
+from docx import Document
+from docx.oxml.ns import qn
+from docx.shared import Pt
+from docx.text.paragraph import Paragraph
+from sqlalchemy.orm import Session
+
+from app.nucleo.excepciones import NoEncontrado
+from app.servicios.catalogo.formatos import FORMATOS, ruta_formato
+from app.servicios.requisitos.servicio import checklist
+from app.servicios.solicitudes.modelos import Solicitud
+
+ZONA = ZoneInfo("America/Mexico_City")
+CLAVES = ("fo-pb-501a", "fo-pb-502")
+MARCA = "  X  "
+TAMANO = Pt(9)
+
+# Grupo del sistema -> texto que lo identifica en el formato (I.4).
+GRUPOS_EN_FORMATO = {
+    "Mujeres": "Grupos de mujeres",
+    "Pueblos y comunidades indígenas": "Grupos de mujeres",
+    "Personas que se autoreconocen como afromexicanas": "afromexicanas",
+    "Personas con enfermedades crónico degenerativas": "enfermedades",
+    "Víctimas u ofendidas en delitos con perspectiva de género": "Víctimas",
+    "Personas repatriadas": "Repatriadas",
+    "Mujeres cuidadoras de hijas e hijos menores de mujeres privadas de la libertad": "Mujeres cuidadoras",
+    "Ninguno": "Ninguno",
+}
+TIPOS_PERSONA = ("propietario", "poseedor", "nucleo_agrario", "sociedad")
+
+
+# ---------- utilidades sobre el documento ----------
+def _celda(tabla, fila: int, columna: int):
+    return tabla.rows[fila].cells[columna]
+
+
+def _escribir(celda, texto) -> None:
+    """Escribe en una celda vacía de la plantilla."""
+    texto = "" if texto is None else str(texto).strip()
+    if not texto:
+        return
+    corrida = celda.paragraphs[0].add_run(texto)
+    corrida.font.size = TAMANO
+
+
+def _texto(parrafo) -> str:
+    return "".join(t.text or "" for t in parrafo.iter(qn("w:t")))
+
+
+def _parrafos(celda) -> list:
+    return list(celda._tc.iter(qn("w:p")))
+
+
+def _parrafo(celda, contiene: str):
+    return next((p for p in _parrafos(celda) if contiene in _texto(p)), None)
+
+
+def _sustituir(parrafo, patron: str, valores: list) -> None:
+    """Reemplaza la n-ésima coincidencia de `patron` por valores[n] (None la deja igual),
+    aunque el texto esté repartido en varias corridas de Word."""
+    if parrafo is None:
+        return
+    nodos = list(parrafo.iter(qn("w:t")))
+    textos = [t.text or "" for t in nodos]
+    coincidencias = list(re.finditer(patron, "".join(textos)))
+    for n in reversed(range(len(coincidencias))):
+        nuevo = valores[n] if n < len(valores) else None
+        if nuevo is None:
+            continue
+        inicio, fin = coincidencias[n].span()
+        posicion, primero = 0, True
+        for i, texto in enumerate(textos):
+            a, b = posicion, posicion + len(texto)
+            posicion = b
+            if b <= inicio or a >= fin:
+                continue
+            desde, hasta = max(inicio, a) - a, min(fin, b) - a
+            textos[i] = texto[:desde] + (nuevo if primero else "") + texto[hasta:]
+            primero = False
+    for nodo, texto in zip(nodos, textos):
+        if nodo.text != texto:
+            nodo.text = texto
+            nodo.set(qn("xml:space"), "preserve")
+
+
+def _guiones(parrafo, valores: list) -> None:
+    """Escribe los valores sobre las líneas «_____» del formato (vacío: deja la línea)."""
+    _sustituir(parrafo, r"_{2,}", [f" {v} " if _hay(v) else None for v in valores])
+
+
+def _marcar(parrafo, indice: int = 0) -> None:
+    """Marca con X el paréntesis número `indice` del párrafo: «Si (   )»."""
+    valores = [None] * (indice + 1)
+    valores[indice] = f"({MARCA})"
+    _sustituir(parrafo, r"\(\s*\)", valores)
+
+
+def _agregar(parrafo, texto: str) -> None:
+    if parrafo is None:
+        return
+    corrida = Paragraph(parrafo, None).add_run(texto)
+    corrida.bold = True
+
+
+def _hay(valor) -> bool:
+    return valor is not None and str(valor).strip() not in ("", "0", "0.0")
+
+
+def _fecha(valor) -> str:
+    if not valor:
+        return ""
+    if isinstance(valor, str):
+        try:
+            valor = datetime.fromisoformat(valor)
+        except ValueError:
+            return valor
+    if isinstance(valor, datetime) and valor.tzinfo:
+        valor = valor.astimezone(ZONA)
+    return valor.strftime("%d/%m/%Y")
+
+
+def _guardar(documento) -> bytes:
+    salida = BytesIO()
+    documento.save(salida)
+    return salida.getvalue()
+
+
+def _folios_refrendo(datos_501: dict) -> str:
+    refrendo = datos_501.get("refrendo") or {}
+    if refrendo.get("aplica") != "si":
+        return ""
+    return "; ".join(f"{fila.get('anio')}: {fila.get('folio')}"
+                     for fila in refrendo.get("folios") or [] if fila.get("folio"))
+
+
+# ---------- FO-PB-501-A ----------
+def _llenar_501(sesion: Session, solicitud: Solicitud, folio: str) -> bytes:
+    documento = Document(str(ruta_formato("fo-pb-501a")))
+    tablas = documento.tables
+    datos = solicitud.datos_501 or {}
+    sup = datos.get("superficies") or {}
+
+    # Encabezado: los valores van en los recuadros de arriba de cada rótulo.
+    _escribir(_celda(tablas[0], 0, 0), _fecha(solicitud.recibida_en))
+    _escribir(_celda(tablas[0], 0, 2), folio)
+    _escribir(_celda(tablas[0], 0, 4), _folios_refrendo(datos))
+
+    # I. Datos generales de la persona solicitante
+    t = tablas[1]
+    tipo = datos.get("tipo_persona", "")
+    for columna, clave in zip((2, 4, 5, 7), TIPOS_PERSONA):
+        if tipo == clave:
+            _marcar(_parrafos(_celda(t, 1, columna))[0])
+    if tipo == "otro":
+        _agregar(_parrafo(_celda(t, 2, 2), "Otro"), f" {datos.get('tipo_persona_otro', '')}")
+    _escribir(_celda(t, 3, 2), datos.get("denominacion"))
+    personas = datos.get("personas") or {}
+    for fila, clave in zip((5, 6, 7, 8), ("solicitante", "secretario", "tesorero", "segunda_beneficiaria")):
+        persona = personas.get(clave) or {}
+        _escribir(_celda(t, fila, 1), persona.get("nombre"))
+        _escribir(_celda(t, fila, 3), persona.get("primer_apellido"))
+        _escribir(_celda(t, fila, 6), persona.get("segundo_apellido"))
+    marcados = set()
+    for grupo in datos.get("grupos") or []:
+        texto = GRUPOS_EN_FORMATO.get(grupo)
+        if not texto or texto in marcados:
+            continue
+        marcados.add(texto)
+        for columna in (2, 5):
+            parrafo = _parrafo(_celda(t, 9, columna), texto)
+            if parrafo is not None:
+                _agregar(parrafo, f" ({MARCA})")
+                break
+
+    # II. Datos generales del predio
+    t = tablas[2]
+    _escribir(_celda(t, 2, 0), datos.get("predio_nombre"))
+    _escribir(_celda(t, 4, 0), solicitud.municipio.nombre)
+    _escribir(_celda(t, 4, 1), datos.get("poblacion_localidad"))
+    if datos.get("pmf_vigente") in ("si", "no"):
+        _marcar(_parrafo(_celda(t, 4, 2), "Si"), 0 if datos["pmf_vigente"] == "si" else 1)
+    if datos.get("cuenta_certificado") in ("si", "no"):
+        _marcar(_parrafo(_celda(t, 4, 3), "Si"), 0 if datos["cuenta_certificado"] == "si" else 1)
+    _guiones(_parrafo(_celda(t, 4, 3), "Tipo"), [datos.get("tipo_certificado")])
+
+    # III. Programa a solicitar: solo el renglón del programa elegido.
+    t = tablas[3]
+    total = datos.get("superficie_total")
+    programa = solicitud.programa.clave
+    if programa == "restauracion_hidrologico_forestal":
+        _guiones(_parrafo(_celda(t, 2, 1), "Superficie"), [total])
+        celda = _celda(t, 3, 0)
+        _guiones(_parrafo(celda, "Modalidad uno"), [sup.get("rhf_modalidad_uno"), sup.get("rhf_modalidad_dos")])
+        _guiones(_parrafo(celda, "Bosques de Agua"), [sup.get("rhf_bosques_agua")])
+        _guiones(_parrafo(celda, "Preservación"), [sup.get("rhf_preservacion_2023"),
+                                                   sup.get("rhf_preservacion_2024"),
+                                                   sup.get("rhf_preservacion_2025")])
+    elif programa == "plantaciones_sustentables":
+        _guiones(_parrafo(_celda(t, 4, 1), "Superficie"), [total])
+        celda = _celda(t, 5, 0)
+        plantacion = ("ps_maderable", "ps_navidena", "ps_agave", "ps_celulosico", "ps_dendroenergeticos",
+                      "ps_follaje", "ps_biocombustible", "ps_agroforestal", "ps_otros")
+        suma = sum(float(sup.get(c) or 0) for c in plantacion)
+        _guiones(_parrafo(celda, "1. Plantación"), [f"{suma:g}" if suma else None])
+        _guiones(_parrafo(celda, "Maderable:"), [sup.get(c) for c in plantacion[:5]])
+        _guiones(_parrafo(celda, "Follaje"), [sup.get(c) for c in plantacion[5:]])
+        _guiones(_parrafo(celda, "Superficie:  2023"), [sup.get("ps_mantenimiento_2023"),
+                                                        sup.get("ps_mantenimiento_2024"),
+                                                        sup.get("ps_mantenimiento_2025")])
+        _guiones(_parrafo(celda, "Año de establecimiento"), [datos.get("mantenimiento_navidena_anio"),
+                                                             sup.get("ps_mantenimiento_navidena")])
+        if datos.get("otro_programa_beneficiado") == "si":
+            _marcar(_parrafo(celda, "Si ("))
+            _guiones(_parrafo(celda, "Donde"), [datos.get("otro_programa_detalle")])
+        elif datos.get("otro_programa_beneficiado") == "no":
+            _marcar(_parrafo(celda, "No ("))
+    elif programa == "capturando_carbono":
+        celda = _celda(t, 6, 0)
+        _guiones(_parrafo(celda, "Superficie total"), [f"{total} ha" if _hay(total) else None])
+        _guiones(_parrafo(celda, "Superficie por tipo"), [sup.get("cc_maderable"), sup.get("cc_navidena"),
+                                                          sup.get("cc_reforestacion")])
+
+    # Hoja 2: comprobante de recepción y documentación presentada.
+    t = tablas[5]
+    _escribir(_celda(t, 0, 1), datos.get("predio_nombre"))
+    _escribir(_celda(t, 1, 1), solicitud.municipio.nombre)
+    _escribir(_celda(t, 2, 1), folio)
+    entregados = {item["numero"] for item in checklist(
+        sesion, solicitud.id, programa, tipo, datos) if item["entregado"] and item["aplica"]}
+    t = tablas[6]
+    for numero in range(1, 12):
+        if numero in entregados:
+            _escribir(_celda(t, numero, 1), "X")
+    return _guardar(documento)
+
+
+# ---------- FO-PB-502 ----------
+CAMPOS_502 = (  # (fila, columna, clave en datos_502)
+    (3, 1, "primer_apellido"), (5, 1, "segundo_apellido"), (7, 1, "nombres"),
+    (9, 10, "sexo"), (9, 20, "estado_civil"), (11, 1, "grado_estudios"),
+    (13, 1, "tipo_identificacion"), (13, 20, "folio_identificacion"),
+    (15, 1, "nacionalidad"), (17, 1, "entidad_nacimiento"), (19, 1, "curp"),
+    (21, 1, "telefono_fijo"), (21, 18, "telefono_celular"), (23, 1, "correo_electronico"),
+    (25, 1, "cuenta_red_social"), (29, 1, "calle"), (31, 1, "numero_exterior"),
+    (31, 19, "numero_interior"), (33, 1, "entre_calle"), (33, 19, "y_calle"),
+    (35, 1, "otra_referencia"), (35, 19, "colonia"), (37, 1, "localidad"), (37, 19, "municipio"),
+    (39, 1, "entidad"), (39, 19, "codigo_postal"),
+)
+
+
+def _llenar_502(solicitud: Solicitud, folio: str) -> bytes:
+    documento = Document(str(ruta_formato("fo-pb-502")))
+    tablas = documento.tables
+    datos = solicitud.datos_502 or {}
+    _escribir(_celda(tablas[0], 0, 0), folio)
+    _escribir(_celda(tablas[0], 0, 1), _folios_refrendo(solicitud.datos_501 or {}))
+    # «Fecha del alta en el Programa» la asigna PROBOSQUE: se deja en blanco.
+    t = tablas[1]
+    _escribir(_celda(t, 9, 1), _fecha(datos.get("fecha_nacimiento")))
+    for fila, columna, clave in CAMPOS_502:
+        _escribir(_celda(t, fila, columna), datos.get(clave))
+    lugar = datos.get("lugar_elaboracion", "")
+    fecha = _fecha(datos.get("fecha_elaboracion"))
+    _escribir(_celda(tablas[2], 1, 0), ", ".join(filter(None, [lugar, fecha])))
+    _escribir(_celda(tablas[2], 1, 2), datos.get("nombre_beneficiario"))
+    return _guardar(documento)
+
+
+def formato_lleno(sesion: Session, solicitud: Solicitud, clave: str) -> tuple[str, bytes]:
+    """Devuelve (nombre de archivo, contenido .docx) del formato pedido."""
+    if clave not in CLAVES or ruta_formato(clave) is None:
+        raise NoEncontrado("El formato no existe.")
+    from app.servicios.solicitudes.servicio import folio_de
+
+    registro = folio_de(sesion, solicitud.id)
+    folio = registro.valor if registro else ""
+    contenido = (_llenar_501(sesion, solicitud, folio) if clave == "fo-pb-501a"
+                 else _llenar_502(solicitud, folio))
+    nombre = next(f.archivo for f in FORMATOS if f.clave == clave).replace("_2026.docx", "")
+    return f"{nombre}_{folio or solicitud.prefolio}.docx", contenido

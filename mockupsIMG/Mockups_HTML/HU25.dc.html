@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>HU-25 Incumplimiento</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:Arial,Helvetica,sans-serif}
+.pg{width:1280px;height:760px;box-sizing:border-box;background:#F4F6F3;color:#1F2A24;padding:32px 48px;display:flex;flex-direction:column;gap:20px}
+.k{font-size:12px;color:#4A5A52}h1{margin:2px 0 0;font-size:26px}
+.card{background:#fff;border:1px solid #C9D2CC;border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.t{font-weight:700;font-size:15px}.fl{display:flex;flex-direction:column;gap:6px}label{font-size:13px;font-weight:700}
+.in{height:44px;border:1px solid #8A9A91;border-radius:6px;padding:0 10px;font-size:14px;box-sizing:border-box}
+.b1{height:44px;padding:0 22px;border:0;background:#8A2B12;color:#fff;border-radius:6px;font-size:14px}
+.b2{height:44px;padding:0 20px;border:1px solid #1F4D3A;background:#fff;color:#1F4D3A;border-radius:6px;font-size:14px}
+.ft{margin-top:auto;font-size:12px;color:#4A5A52}.note{background:#EAF1EC;border-radius:6px;padding:12px 14px;font-size:13px}
+.tag{font-size:12px;padding:4px 8px;border-radius:4px;width:fit-content;background:#FFE3DC}
+</style>
+</helmet>
+<div class="pg">
+  <div style="display:flex;justify-content:space-between;align-items:flex-end"><div><div class="k">HU-25 · Rol: Técnico verificador / Jurídico · Folio [FOLIO]</div><h1>Registro de incumplimiento</h1></div><span class="tag">Verificación: No cumple</span></div>
+  <div style="display:flex;gap:20px;flex:1">
+    <div class="card" style="flex:1">
+      <div class="fl"><label for="ca">Causa del incumplimiento</label><select id="ca" class="in"><option>Selecciona (catálogo por confirmar)</option></select></div>
+      <div class="fl"><label for="fe">Fecha en que se detectó</label><input id="fe" class="in" type="date"></div>
+      <div class="fl"><label for="de">Descripción</label><textarea id="de" style="height:120px;border:1px solid #8A9A91;border-radius:6px;padding:10px;font-size:14px;font-family:Arial,Helvetica,sans-serif"></textarea></div></div>
+    <div class="card" style="flex:1"><div class="t">Acción derivada</div>
+      <div class="fl"><label for="ac">Acción</label><select id="ac" class="in"><option>Suspensión del pago</option><option>Requerimiento al beneficiario</option><option>Reintegro</option></select></div>
+      <div class="note">Las acciones posibles y sus plazos están por confirmar con jurídico. El pago queda detenido mientras exista un incumplimiento abierto.</div>
+      <div style="display:flex;gap:10px;margin-top:auto"><button class="b2">Cancelar</button><button class="b1">Registrar incumplimiento</button></div></div>
+  </div>
+  <div class="ft">Verifica: HU-25-CA-1 · HU-25-CA-2 · Servicios: SRV-05, SRV-07</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":760}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

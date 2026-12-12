@@ -92,8 +92,8 @@ def guardar_archivo(sesion: Session, nombre_original: str, contenido: bytes) -> 
                     raise DatosInvalidos("El archivo no tiene una firma DOCX/XLSX válida.")
         except (zipfile.BadZipFile, KeyError):
             raise DatosInvalidos("El archivo no tiene una firma DOCX/XLSX válida.")
-    if extension in {".jpg", ".jpeg"} and not contenido.startswith(b"\xff\xd8\xff"):
-        raise DatosInvalidos("El archivo no tiene una firma JPG válida.")
+    # JPG sin validación de firma (pedido del equipo, 2026-12-09): fotos de celular o descargadas
+    # con extensión .jpg pero otro formato interno no se dejaban subir. Ver docs/decisiones.md.
     if extension == ".png" and not contenido.startswith(b"\x89PNG\r\n\x1a\n"):
         raise DatosInvalidos("El archivo no tiene una firma PNG válida.")
     ruta = obtener_almacenamiento().guardar(contenido, extension)
@@ -137,7 +137,8 @@ def guardar_documento_solicitud(sesion: Session, nombre_original: str, contenido
     if extension not in firmas:
         raise DatosInvalidos("Solo se permiten archivos PDF, JPG y PNG.")
     firma, tipo_mime = firmas[extension]
-    if not contenido.startswith(firma):
+    # JPG sin validación de firma (pedido del equipo, 2026-12-09), igual que en guardar_archivo.
+    if extension not in {".jpg", ".jpeg"} and not contenido.startswith(firma):
         raise DatosInvalidos(f"El archivo no tiene una firma {extension[1:].upper()} válida.")
     ruta = obtener_almacenamiento().guardar(contenido, extension)
     archivo = Archivo(

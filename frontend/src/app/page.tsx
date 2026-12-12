@@ -10,6 +10,13 @@ export default function PaginaPortal() {
   const [filtros, setFiltros] = useState<ValoresFiltro>({ q: "", estado: "", regionId: "", municipioId: "" });
   const [programas, setProgramas] = useState<ProgramaPortal[] | null>(null);
   const [error, setError] = useState("");
+  const [resultados, setResultados] = useState<number[]>([]);
+
+  // HU-16: convocatorias con resultados publicados, para el botón de cada tarjeta.
+  useEffect(() => {
+    api.obtener<{ convocatorias: { id: number }[] }>("/api/publico/resultados")
+      .then((r) => setResultados(r.convocatorias.map((c) => c.id))).catch(() => setResultados([]));
+  }, []);
 
   useEffect(() => {
     const parametros = new URLSearchParams();
@@ -32,7 +39,7 @@ export default function PaginaPortal() {
       {programas === null && !error && <p>Cargando…</p>}
       {programas?.length === 0 && <div className="aviso">No hay programas que coincidan con tu búsqueda.</div>}
       <div className="rejilla">
-        {programas?.map((p) => <TarjetaPrograma key={p.clave} programa={p} municipioId={filtros.municipioId} />)}
+        {programas?.map((p) => <TarjetaPrograma key={p.clave} programa={p} municipioId={filtros.municipioId} resultados={resultados} />)}
       </div>
     </>
   );

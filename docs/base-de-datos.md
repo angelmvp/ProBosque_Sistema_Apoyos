@@ -73,3 +73,24 @@ solicitudes 1─1 expedientes 1─* expediente_documentos *─1 archivos
 - `poligonos(solicitud_id único, vertices JSON, superficie_calculada_ha, superficie_declarada_ha, diferencia_porcentaje, elegible, motivo)`.
 - `dictamenes_tecnicos(solicitud_id único, criterios JSON, resultado, fundamento, observaciones, restriccion, estado borrador|emitido, emitido_en, archivo_id)`.
 - Estados nuevos: `solicitudes.estado` ∈ `desechada`, `no_procedente`, `dictaminada`; `expedientes.estado` ∈ `abierto`, `en_visita`, `en_espera`, `diagnosticado`, `poligono_registrado`, `no_elegible`, `dictaminado`.
+
+## HU-12 a HU-16 (migración 0008)
+- `personas_incumplidas(identificador, nombre, tipo incumplimiento|adeudo, motivo, vigente)`: catálogo ficticio que consulta HU-12.
+- `dictamenes_juridicos(solicitud_id único, estado borrador|emitido, resultado procedente|no_procedente, motivo, marcas de impedimento, sancion_profepa, observaciones, archivo_id)`.
+- `puntajes(solicitud_id único, total, detalle JSON, congelado)`; `priorizaciones(publicacion_id único, estado propuesta|enviada_comite|cerrada, presupuesto_total, cupos_maximos)`; `priorizacion_items(posicion, puntaje, monto, resultado_propuesto asignada|lista_espera, motivo, orden_lista_espera, presupuesto_restante)`.
+- `integrantes_comite` (5 ficticios), `actas_comite(priorizacion_id único, numero_acuerdo, fecha_sesion, estado borrador|emitida, quorum_requerido, archivo_id)`, `votos_comite(acta_id, integrante_id)` y `acuerdos_comite(decision aprobada|lista_espera|no_aprobada, motivo, modifica_propuesta, orden_lista_espera, monto_aprobado)`.
+- `resultados_publicados(publicacion_id único, acta_id, listados JSON, fecha_emision, publicado_en, archivo_id)` y `resultados_items(listado, folio, programa, nombre_censurado, fecha_solicitud, estado, orden_lista_espera)`: **nunca** guarda el nombre completo.
+- `publicaciones` gana `presupuesto_total`, `cupos_maximos` y `tarifa_por_ha`; `solicitudes.monto_solicitado`. Estados nuevos de `solicitudes.estado`: `factible`, `aprobada`, `lista_espera`, `no_aprobada`.
+
+## HU-17 a HU-26 (migraciones 0009 y 0010)
+- `contratos(solicitud_id único, tipo, estado borrador|en_revision|observado|liberado|firma_cargada|firmado|vencido, superficie_ha, actividades, monto_total, observaciones_juridico, liberado_en, fecha_limite_firma, archivo_id, archivo_firmado_id, motivo_rechazo_firma, firmado_en, fecha_fin)`.
+- `calculos_apoyo(solicitud_id único, superficie_considerada_ha, tope_aplicado, monto_total)` y `ministraciones(calculo_id, numero, porcentaje, monto, condicion firma_contrato|verificacion, estado programada|solicitada|pagada)`.
+- `informes_finales(solicitud_id único, archivo_id, evidencias JSON, extemporaneo)` y `verificaciones_cumplimiento(solicitud_id, porcentaje_cumplimiento, minimo_requerido, cumple, minuta_archivo_id, pago_solicitado_en)`.
+- `solicitudes_pago(ministracion_id único, solicitud_id, estado solicitada|pagada|vencida, fecha_limite_pago, oficio_archivo_id)`, `pagos(solicitud_pago_id único, fecha, monto, medio, referencia, con_retraso)` y `cierres_convocatoria(publicacion_id único, resumen JSON, archivo_id)`.
+- Estados nuevos de `solicitudes.estado`: `contratada`, `baja`, `verificada`, `posible_incumplimiento`, `pagada`, `concluida` y `suspendida` (este último lo usa la entrega 2). Dinero en `Numeric(14,2)` con `Decimal`. `cuentas_bancarias`, incidencias y sustituciones llegan con la entrega 2.
+
+## HU-19, HU-25 y HU-35 (migración 0011)
+- `cuentas_bancarias(solicitud_id único, titular, banco, clabe, caratula_archivo_id, registrada_en, actualizada_en)`: la API solo la devuelve enmascarada.
+- `incidencias(solicitud_id, causa, fecha_deteccion, descripcion, accion suspension|baja, estado vigente|levantada|superada, estado_previo, evidencias JSON, registrada_por_id, motivo_levantamiento, levantada_en)`.
+- `sustituciones(baja_solicitud_id único, sustituta_solicitud_id único, monto_liberado, monto_aprobado, motivo, omitidas JSON, aplicada_por_id, aplicada_en)`: el acta del comité no se edita, el contrato de la sustituta toma de aquí su monto.
+- `ministraciones.estado` y `solicitudes_pago.estado` ganan el valor `cancelada` (baja por HU-25).

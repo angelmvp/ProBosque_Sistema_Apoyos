@@ -1,0 +1,40 @@
+"""HU-26: cierre del ejercicio de la convocatoria (Dirección General)."""
+from fastapi import APIRouter, Depends
+from fastapi.responses import FileResponse
+from sqlalchemy.orm import Session
+
+from app.nucleo.base_datos import obtener_sesion
+from app.servicios.archivos.almacenamiento import ruta_de_archivo
+from app.servicios.archivos.modelos import Archivo
+from app.servicios.autenticacion.dependencias import requiere_permiso
+from app.servicios.autenticacion.modelos import Usuario
+from app.servicios.cierre import servicio
+
+router = APIRouter(prefix="/api/cierre", tags=["HU-26 Cierre del ejercicio"])
+CERRAR = "cierre.ejecutar"
+
+
+@router.get("/convocatorias", summary="Convocatorias con acta emitida y su situación de cierre")
+def convocatorias(_usuario=Depends(requiere_permiso(CERRAR)), sesion: Session = Depends(obtener_sesion)):
+    return {"convocatorias": servicio.convocatorias(sesion)}
+
+
+@router.get("/convocatorias/{publicacion_id}", summary="Resumen y bloqueos del cierre")
+def detalle(publicacion_id: int, _usuario=Depends(requiere_permiso(CERRAR)), sesion: Session = Depends(obtener_sesion)):
+    return servicio.contexto(sesion, publicacion_id)
+
+
+@router.post("/convocatorias/{publicacion_id}/cerrar", summary="Cierra el ejercicio de la convocatoria")
+def cerrar(publicacion_id: int, usuario: Usuario = Depends(requiere_permiso(CERRAR)),
+           sesion: Session = Depends(obtener_sesion)):
+    servicio.cerrar(sesion, publicacion_id, usuario)
+    return servicio.contexto(sesion, publicacion_id)
+
+
+@router.get("/convocatorias/{publicacion_id}/archivo", summary="PDF de resultados del cierre")
+def archivo(publicacion_id: int, descargar: bool = False, _usuario=Depends(requiere_permiso(CERRAR)),
+            sesion: Session = Depends(obtener_sesion)):
+    registro = sesion.get(Archivo, servicio.archivo_id(sesion, publicacion_id))
+    disposicion = "attachment" if descargar else "inline"
+    return FileResponse(ruta_de_archivo(registro), media_type="application/pdf",
+                        headers={"Content-Disposition": f'{disposicion}; filename="{registro.nombre_original}"'})

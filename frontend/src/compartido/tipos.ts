@@ -24,6 +24,7 @@ export interface Region { id: number; clave: string; nombre: string }
 export interface Municipio { id: number; nombre: string; region_id: number }
 export interface PublicacionAdmin extends PublicacionResumen {
   programa_clave: string; programa_nombre: string; nombre_archivo: string | null;
+  presupuesto_total: string | null; cupos_maximos: number | null; tarifa_por_ha: string | null;
 }
 export interface OpcionMenu { clave: string; etiqueta: string; ruta: string }
 export interface Sesion {
@@ -34,7 +35,8 @@ export interface Sesion {
 export interface BloqueInicio {
   clave: string; titulo: string; descripcion: string; ruta: string;
 }
-export type EstadoSolicitud = "borrador" | "enviada" | "recibida" | "con_faltantes" | "desechada" | "no_procedente" | "dictaminada";
+export type EstadoSolicitud = "borrador" | "enviada" | "recibida" | "con_faltantes" | "desechada" | "no_procedente" | "dictaminada"
+  | "factible" | "aprobada" | "lista_espera" | "no_aprobada";
 export interface ConvocatoriaSolicitud {
   id: number; titulo: string; vigencia_inicio: string; vigencia_fin: string;
 }
@@ -44,7 +46,7 @@ export interface Solicitud {
   recibida_en: string | null; folio: string | null; faltantes: RequisitoSolicitud[];
   datos_501: Record<string, unknown>; datos_502: Record<string, unknown>;
   aviso_privacidad: boolean; nombre_solicitante: string; correo_solicitante: string;
-  acuse_disponible: boolean; acuse_envio_disponible: boolean; observacion_recepcion: string;
+  acuse_disponible: boolean; acuse_envio_disponible: boolean; estado_contrato?: string | null; firma_rechazada?: boolean; observacion_recepcion: string;
   anio_convocatoria: number | null; anios_refrendo: number[];
   convocatoria: ConvocatoriaSolicitud | null;
 }

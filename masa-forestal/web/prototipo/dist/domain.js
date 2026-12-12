@@ -491,3 +491,57 @@ export function buildFireSummary(comparison, suddenYears, payload) {
   const fireText = parts.slice(changeText ? 1 : 0).map(t => ` ${t}`).join('');
   return { large, pct, ha: haChange, sudden, fires, areaHa, byYear, missingYears: missing, text: parts.join(' '), changeText, fireText };
 }
+
+// Mapa de uso de suelo por categorías (forestal, agrícola, ganadero, urbano…) a partir de las clases MapBiomas.
+// El color sigue a la categoría, en orden fijo; la leyenda permite ocultar categorías.
+export const LAND_USE_CATEGORIES = [
+  { key: 'forestal', name: 'Forestal', detail: 'bosques, manglar y plantaciones forestales', codes: [88, 89, 3, 5, 9], color: '#008a17' },
+  { key: 'natural', name: 'Vegetación natural no forestal', detail: 'matorral, pastizal natural y humedal', codes: [66, 45, 11], color: '#00b894' },
+  { key: 'agricola', name: 'Agrícola', detail: 'cultivos anuales y perennes, mosaico de usos', codes: [19, 36, 21], color: '#f2a600' },
+  { key: 'ganadero', name: 'Ganadero', detail: 'pastizal cultivado e inducido', codes: [15], color: '#ee7fac' },
+  { key: 'urbano', name: 'Urbano y construido', detail: 'zonas urbanas e infraestructura', codes: [24], color: '#ec4647' },
+  { key: 'agua', name: 'Agua', detail: 'ríos, lagos y presas', codes: [33, 34], color: '#257de0' },
+  { key: 'otros', name: 'Sin vegetación o no observado', detail: 'suelo desnudo, nubes', codes: [25, 27], color: '#a3a8b0' }];
+export function landUseCategories(landUse) {
+  if (!landUse) return [];
+  const byCode = new Map(landUse.groups.flatMap(g => g.classes).map(c => [c.code, c]));
+  return LAND_USE_CATEGORIES.map(cat => {
+    const classes = cat.codes.map(code => byCode.get(code)).filter(Boolean);
+    const ha = classes.reduce((n, c) => n + c.ha, 0);
+    return { ...cat, ha, territoryPct: 100 * ha / landUse.areaHa, classes: classes.map(c => c.name) };
+  });
+}
+// Géneros registrados por el INFyS (árboles medidos) en el municipio o en todo el estado.
+export function speciesGenera(catalog, municipality, limit = 6) {
+  const source = municipality === STATE_ID ? Object.values(catalog?.municipalities || {}) : [catalog?.municipalities?.[municipality]].filter(Boolean);
+  const trees = new Map();
+  for (const m of source) for (const s of m.species || []) {
+    const genus = String(s.name || '').split(/\s+/)[0];
+    if (!genus || /^zz/i.test(genus)) continue;
+    trees.set(genus, (trees.get(genus) || 0) + (s.trees || 0));
+  }
+  const total = [...trees.values()].reduce((a, b) => a + b, 0);
+  return [...trees].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([name, n]) => ({ name, trees: n, pct: total ? 100 * n / total : 0 }));
+}
+
+// Mapa de cambios por origen probable: cada grupo de transiciones (mismas reglas que «Origen de los cambios»)
+// con su color. Pérdida en tonos cálidos y ganancia en tonos fríos; el color sigue al grupo, no a su tamaño.
+const CHANGE_ORIGIN_COLORS = {
+  'perdida:agricola': '#f2a600', 'perdida:pastizal': '#ee7fac', 'perdida:plantacion': '#8c564b', 'perdida:urbano': '#d62728',
+  'perdida:agua': '#6a4ce2', 'perdida:sin_vegetacion': '#f47230', 'perdida:degradacion': '#b5651d', 'perdida:no_observado': '#9ca3af',
+  'ganancia:recuperacion_agropecuaria': '#0b6e3c', 'ganancia:regeneracion': '#00b894', 'ganancia:plantacion_a_bosque': '#257de0',
+  'ganancia:revegetacion': '#1f3f8f', 'ganancia:no_observado': '#cbd5e1' };
+export const CHANGE_ORIGIN_GROUPS = ['perdida', 'ganancia'].flatMap(kind => ORIGIN_RULES[kind].map(rule => ({
+  kind, key: rule.key, id: `${kind}:${rule.key}`, label: rule.label, detail: rule.detail, codes: [...rule.codes].sort((a, b) => a - b),
+  color: CHANGE_ORIGIN_COLORS[`${kind}:${rule.key}`] || (kind === 'perdida' ? '#f0602b' : '#0b6e3c') })));
+// Grupos con superficie en el periodo, con sus hectáreas y su parte de la pérdida o ganancia total.
+export function changeOriginLayers(origins) {
+  if (!origins || origins.status === 'sin_cambios' && !origins.losses?.length && !origins.gains?.length) return [];
+  const rows = [...(origins.losses || []), ...(origins.gains || [])];
+  return CHANGE_ORIGIN_GROUPS.map(g => {
+    const row = rows.find(r => r.kind === g.kind && r.key === g.key);
+    return row ? { ...g, label: row.label || g.label, ha: Math.abs(row.ha), pct: row.pct } : null;
+  }).filter(g => g && g.ha > 0);
+}
+// Capa de MapBiomas de un grupo: la clase del otro año (pérdida: año final; ganancia: año inicial).
+export const originLayerName = group => `clases-${group.codes.join('.')}`;

@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.nucleo.excepciones import DatosInvalidos
 from app.servicios.autenticacion.modelos import Usuario
+from app.servicios.catalogo import servicio as catalogo
 from app.servicios.requisitos.modelos import ConceptoSuperficie
 from app.servicios.solicitudes import servicio
 from app.servicios.solicitudes.modelos import Solicitud
@@ -27,6 +28,7 @@ def datos_501(sesion: Session, solicitud: Solicitud, tipo_persona: str = "propie
     concepto = sesion.scalar(select(ConceptoSuperficie).where(
         ConceptoSuperficie.programa_clave == solicitud.programa.clave
     ).order_by(ConceptoSuperficie.orden))
+    cp = _cp_de(sesion, solicitud)
     personas = {
         clave: {"nombre": n, "primer_apellido": a, "segundo_apellido": b}
         for clave, (n, a, b) in PERSONAS.items() if clave in servicio.PERSONAS_POR_TIPO[tipo_persona]
@@ -40,7 +42,8 @@ def datos_501(sesion: Session, solicitud: Solicitud, tipo_persona: str = "propie
         "personas": personas,
         "grupos": ["Ninguno"],
         "predio_nombre": "Predio La Sierra (prueba)",
-        "poblacion_localidad": "San Miguel de Prueba",
+        "predio_codigo_postal": cp.codigo_postal if cp else "",
+        "poblacion_localidad": cp.asentamiento if cp else "San Miguel de Prueba",
         "pmf_vigente": "si", "cuenta_certificado": "si", "tipo_certificado": "Certificado de plantación",
         "superficie_total": "5",
         "superficies": {concepto.clave: "5"} if concepto else {},
@@ -50,20 +53,28 @@ def datos_501(sesion: Session, solicitud: Solicitud, tipo_persona: str = "propie
     }
 
 
-def datos_502(solicitud: Solicitud) -> dict:
+def datos_502(solicitud: Solicitud, sesion: Session | None = None) -> dict:
+    cp = _cp_de(sesion, solicitud)
     return {
         "primer_apellido": "Pérez", "segundo_apellido": "García", "nombres": "Juan Carlos",
-        "fecha_nacimiento": "1984-03-15", "sexo": "H", "estado_civil": "Casado",
+        "fecha_nacimiento": "1984-03-15", "sexo": "H", "estado_civil": "Casado(a)",
         "grado_estudios": "Bachillerato", "tipo_identificacion": "INE",
-        "folio_identificacion": "0123456789012", "nacionalidad": "Mexicana",
+        "folio_identificacion": "PRGRJN84031515H400", "nacionalidad": "México",
         "entidad_nacimiento": "Estado de México", "curp": "PEGJ840315HMCRRN08",
         "telefono_fijo": "", "telefono_celular": "7221234567",
         "correo_electronico": "prueba@probosque.test", "cuenta_red_social": "",
         "calle": "Camino a la Sierra", "numero_exterior": "12", "numero_interior": "",
-        "colonia": "Centro", "entre_calle": "", "y_calle": "", "otra_referencia": "",
-        "localidad": "San Miguel de Prueba", "municipio": solicitud.municipio.nombre,
-        "entidad": servicio.ENTIDAD_PREDETERMINADA, "codigo_postal": "52140",
+        "colonia": cp.asentamiento if cp else "Centro", "entre_calle": "", "y_calle": "", "otra_referencia": "",
+        "localidad": cp.asentamiento if cp else "San Miguel de Prueba", "municipio": solicitud.municipio.nombre,
+        "entidad": servicio.ENTIDAD_PREDETERMINADA, "codigo_postal": cp.codigo_postal if cp else "52140",
     }
+
+
+def _cp_de(sesion: Session | None, solicitud: Solicitud):
+    """Un código postal real del municipio de la solicitud, para que el autollenado pase las validaciones."""
+    if sesion is None:
+        return None
+    return catalogo.primer_codigo_postal(sesion, servicio.ENTIDAD_PREDETERMINADA, solicitud.municipio.nombre)
 
 
 def adjuntar_documentos(sesion: Session, solicitud: Solicitud, usuario: Usuario, paso: int) -> int:

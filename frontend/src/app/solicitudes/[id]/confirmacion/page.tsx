@@ -11,7 +11,10 @@ import { PanelFaltantes } from "./PanelFaltantes";
 
 const ETIQUETA_ESTADO: Record<string, string> = {
   con_faltantes: "Con documentos faltantes", desechada: "Desechada por vencer el plazo",
-  no_procedente: "No procedente", dictaminada: "Dictaminada",
+  no_procedente: "No procedente", dictaminada: "Dictaminada", factible: "Factible",
+  aprobada: "Aprobada", lista_espera: "En lista de espera", no_aprobada: "No aprobada",
+  contratada: "Contratada", baja: "Baja", verificada: "Verificada", posible_incumplimiento: "Posible incumplimiento",
+  pagada: "Pagada", concluida: "Concluida", suspendida: "Suspendida",
 };
 
 function Contenido() {
@@ -29,7 +32,7 @@ function Contenido() {
       <p className="eyebrow">HU-06 · HU-07 · Rol: persona solicitante</p>
       <article className="s2-tarjeta-acuse">
         <span className="s2-etiqueta s2-exito">Solicitud enviada</span>
-        <h1>{recibida ? "Acuse de recepción" : "Acuse de envío"}</h1>
+        <h1>{recibida ? (solicitud.acuse_disponible ? "Acuse de recepción" : "Solicitud recibida") : "Acuse de envío"}</h1>
         <p className="nota">Prefolio</p>
         <strong className="s2-folio">{solicitud.prefolio ?? "—"}</strong>
         <p className="nota">Folio definitivo</p>
@@ -54,7 +57,17 @@ function Contenido() {
           <VisorPdf ruta={`/api/solicitudes/${id}/acuse-envio`} titulo="Acuse de envío"
             nombreDescarga={`acuse-envio-${solicitud.prefolio}.pdf`} alto={recibida ? "30vh" : "50vh"} />
         </>}
+        <h2>Mi solicitud llena</h2>
+        <p className="nota">Los formatos oficiales con los datos que capturaste, en Word.</p>
         <div className="acciones">
+          <a className="s2-boton secundario" href={`/api/solicitudes/${id}/formatos/fo-pb-501a`}>
+            Descargar Solicitud Única (FO-PB-501-A)</a>
+          <a className="s2-boton secundario" href={`/api/solicitudes/${id}/formatos/fo-pb-502`}>
+            Descargar Registro de Información (FO-PB-502)</a>
+        </div>
+        <div className="acciones">
+          {["aprobada", "contratada", "verificada", "pagada", "concluida", "baja"].includes(solicitud.estado) &&
+            <Link className="s2-boton primario" href={`/solicitudes/${id}/contrato`}>Mi contrato</Link>}
           <Link className="s2-boton secundario" href="/solicitudes">Mis solicitudes</Link>
         </div>
       </article>

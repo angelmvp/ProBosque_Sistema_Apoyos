@@ -6,11 +6,14 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.nucleo.configuracion import obtener_configuracion
 from app.nucleo.excepciones import AccesoDenegado, Conflicto, DatosInvalidos, NoEncontrado
+from app.servicios.apoyos import calculo as apoyos
 from app.servicios.archivos.almacenamiento import guardar_documento_solicitud, guardar_archivo
 from app.servicios.archivos.modelos import Archivo
 from app.servicios.autenticacion.modelos import Usuario
 from app.servicios.bitacora.servicio import registrar
+from app.servicios.catalogo import servicio as catalogo
 from app.servicios.catalogo.modelos import Municipio, Programa
 from app.servicios.expedientes.modelos import Expediente, ExpedienteDocumento
 from app.servicios.publicacion import servicio as publicaciones
@@ -20,12 +23,14 @@ from app.servicios.requisitos.servicio import (
     GRUPOS, NINGUNO, anios_previos, asegurar_catalogo, checklist, faltantes, guardar_grupos,
     guardar_superficies,
 )
-from app.servicios.solicitudes import folios
+from app.servicios.solicitudes import folios, identidad
 from app.servicios.solicitudes.modelos import Acuse, Folio, Recepcion, Solicitud
 from app.servicios.solicitudes.pdf import construir_pdf
 
 ZONA = ZoneInfo("America/Mexico_City")
-ESTADOS = ("borrador", "enviada", "recibida", "con_faltantes", "desechada", "no_procedente", "dictaminada")
+ESTADOS = ("borrador", "enviada", "recibida", "con_faltantes", "desechada", "no_procedente", "dictaminada",
+           "factible", "aprobada", "lista_espera", "no_aprobada", "contratada", "baja", "verificada",
+           "posible_incumplimiento", "pagada", "concluida", "suspendida")
 ENTIDAD_PREDETERMINADA = "Estado de México"
 # Personas que se capturan según el tipo de persona (I.1). Las demás no se muestran ni se guardan.
 PERSONAS_POR_TIPO = {
@@ -132,6 +137,8 @@ def normalizar_501(datos: dict) -> dict:
     filas = refrendo.get("folios") if isinstance(refrendo.get("folios"), list) else []
     if refrendo.get("aplica") != "si":
         filas = []
+    if datos.get("representante_legal") not in ("si", "no"):
+        datos["representante_legal"] = ""
     datos["refrendo"] = {
         "aplica": refrendo.get("aplica", "") if refrendo.get("aplica") in ("si", "no") else "",
         "folios": [{"anio": fila.get("anio"), "folio": str(fila.get("folio", "")).strip()}
@@ -154,6 +161,15 @@ def estampar_502(solicitud: Solicitud, datos: dict) -> dict:
     datos = dict(datos)
     for obsoleto in ("folio_refrendo_2023", "folio_refrendo_2024", "folio_refrendo_2025"):
         datos.pop(obsoleto, None)
+    if datos.get("tipo_identificacion") == "CURP":
+        datos["folio_identificacion"] = str(datos.get("curp", "")).strip().upper()
+    deducidos = identidad.deducir(datos)
+    if deducidos:
+        # El sexo ya no se captura: se toma de la CURP o de la clave de elector.
+        datos["sexo"] = deducidos["sexo"]
+        for campo in ("fecha_nacimiento", "entidad_nacimiento"):
+            if not str(datos.get(campo, "")).strip():
+                datos[campo] = deducidos[campo]
     ahora = datetime.now(ZONA)
     municipio = str(datos.get("municipio", "")).strip() or solicitud.municipio.nombre
     datos["fecha_elaboracion"] = ahora.isoformat(timespec="seconds")
@@ -228,6 +244,16 @@ def validar_501(solicitud: Solicitud, sesion: Session | None = None) -> None:
     for campo in ("predio_nombre", "poblacion_localidad"):
         if not str(datos.get(campo, "")).strip():
             errores.append({"campo": f"datos_501.{campo}", "mensaje": "Campo obligatorio"})
+    cp_predio = str(datos.get("predio_codigo_postal", "")).strip()
+    if cp_predio and sesion is not None:
+        encontrado = catalogo.buscar_codigo_postal(sesion, cp_predio) if re.fullmatch(r"\d{5}", cp_predio) else None
+        if encontrado is None:
+            errores.append({"campo": "datos_501.predio_codigo_postal",
+                            "mensaje": "El código postal no está en el catálogo de SEPOMEX."})
+        elif encontrado["municipio"] != solicitud.municipio.nombre:
+            errores.append({"campo": "datos_501.predio_codigo_postal",
+                            "mensaje": f"El código postal es de {encontrado['municipio']}, "
+                                       f"no de {solicitud.municipio.nombre}."})
     superficie = datos.get("superficie_total")
     try:
         superficie_total = float(superficie)
@@ -316,6 +342,7 @@ def _validar_formatos_502(sesion: Session, datos: dict) -> None:
     cp = str(datos.get("codigo_postal", domicilio.get("codigo_postal", ""))).strip()
     if cp and not re.fullmatch(r"\d{5}", cp):
         errores.append({"campo": "datos_502.codigo_postal", "mensaje": "El código postal debe tener 5 dígitos."})
+    errores.extend(_validar_cp_e_identificacion(sesion, datos))
     for campo in ("telefono_fijo", "telefono_celular"):
         valor = str(datos.get(campo, "")).strip()
         if valor and not re.fullmatch(r"\d{10}", valor):
@@ -327,13 +354,28 @@ def _validar_formatos_502(sesion: Session, datos: dict) -> None:
     _error_campos(errores, "Revisa los datos del Registro de Información.")
 
 
+def _validar_cp_e_identificacion(sesion: Session, datos: dict) -> list[dict[str, str]]:
+    """El CP debe existir en el catálogo SEPOMEX y la clave de elector debe tener su formato."""
+    errores: list[dict[str, str]] = []
+    cp = str(datos.get("codigo_postal", "")).strip()
+    if re.fullmatch(r"\d{5}", cp) and catalogo.buscar_codigo_postal(sesion, cp) is None:
+        errores.append({"campo": "datos_502.codigo_postal",
+                        "mensaje": "El código postal no está en el catálogo de SEPOMEX."})
+    folio = str(datos.get("folio_identificacion", "")).strip()
+    if datos.get("tipo_identificacion") == "INE" and folio and identidad.desde_clave_elector(folio) is None:
+        errores.append({"campo": "datos_502.folio_identificacion",
+                        "mensaje": "Ingresa la clave de elector de 18 caracteres como aparece en la credencial."})
+    return errores
+
+
 def _validar_municipio_502(sesion: Session, datos: dict) -> list[dict[str, str]]:
-    """Con entidad Estado de México el municipio debe ser del catálogo; en otra entidad es texto libre."""
+    """Con entidad Estado de México el municipio debe ser del catálogo (del proyecto o de SEPOMEX);
+    en otra entidad es texto libre."""
     entidad = str(datos.get("entidad", "")).strip()
     municipio = str(datos.get("municipio", "")).strip()
     if entidad == ENTIDAD_PREDETERMINADA and municipio and sesion.scalar(
         select(Municipio.id).where(Municipio.nombre == municipio)
-    ) is None:
+    ) is None and not catalogo.municipio_en_catalogo_cp(sesion, ENTIDAD_PREDETERMINADA, municipio):
         return [{"campo": "datos_502.municipio",
                  "mensaje": "Selecciona un municipio del catálogo del Estado de México."}]
     return []
@@ -342,7 +384,7 @@ def _validar_municipio_502(sesion: Session, datos: dict) -> list[dict[str, str]]
 def validar_502(sesion: Session, solicitud: Solicitud, *, marcar: bool = True) -> None:
     datos = solicitud.datos_502 or {}
     requeridos = (
-        "primer_apellido", "segundo_apellido", "nombres", "fecha_nacimiento", "sexo", "estado_civil",
+        "primer_apellido", "segundo_apellido", "nombres", "fecha_nacimiento", "estado_civil",
         "grado_estudios", "tipo_identificacion", "folio_identificacion", "nacionalidad",
         "entidad_nacimiento", "curp", "telefono_celular", "correo_electronico",
         "calle", "numero_exterior", "colonia", "localidad", "municipio", "entidad",
@@ -370,7 +412,10 @@ def validar_502(sesion: Session, solicitud: Solicitud, *, marcar: bool = True) -
             errores.append({"campo": "datos_502.fecha_nacimiento",
                             "mensaje": "Usa el formato de fecha AAAA-MM-DD."})
     if datos.get("sexo") and datos["sexo"] not in {"H", "M"}:
-        errores.append({"campo": "datos_502.sexo", "mensaje": "Selecciona H o M."})
+        errores.append({"campo": "datos_502.curp", "mensaje": "No se pudo deducir el sexo: revisa la CURP."})
+    if not datos.get("sexo") and not any(e["campo"] == "datos_502.curp" for e in errores):
+        errores.append({"campo": "datos_502.curp", "mensaje": "No se pudo deducir el sexo: revisa la CURP."})
+    errores.extend(_validar_cp_e_identificacion(sesion, datos))
     errores.extend(_validar_municipio_502(sesion, datos))
     _error_campos(errores, "Completa los campos obligatorios del Registro de Información.")
     if marcar:
@@ -391,13 +436,18 @@ def validar_paso(sesion: Session, solicitud: Solicitud, paso: int) -> None:
             (solicitud.datos_501 or {}).get("tipo_persona", ""), solicitud.datos_501,
         )
         grupos = {"identidad_representacion"} if paso == 3 else {"propiedad_modalidad", "programa"}
+        # El FO-PB-502 (documento 3) se valida en el paso 2, no aquí: en el paso 3 ni se muestra.
         faltantes_paso = [
             item for item in requisitos
             if item["aplica"] and item["obligatorio"] and item["grupo"] in grupos and not item["entregado"]
+            and item["clave"] != "registro_502"
         ]
+        sin_respuesta = paso == 3 and (solicitud.datos_501 or {}).get("representante_legal") not in ("si", "no")
         _error_campos(
-            [{"campo": f"documentos.{item['clave']}", "mensaje": f"Falta adjuntar: {item['nombre']}."}
-             for item in faltantes_paso],
+            ([{"campo": "datos_501.representante_legal",
+               "mensaje": "Indica si tienes representante legal."}] if sin_respuesta else [])
+            + [{"campo": f"documentos.{item['clave']}", "mensaje": f"Falta adjuntar: {item['nombre']}."}
+               for item in faltantes_paso],
             "Completa los documentos obligatorios de este paso.",
         )
     elif paso == 5:
@@ -605,11 +655,16 @@ def recibir(sesion: Session, solicitud: Solicitud, usuario: Usuario, *,
     solicitud.estado = "recibida"
     solicitud.recibida_en = datetime.now(ZONA)
     folio = folios.crear_folio(sesion, solicitud)
+    solicitud.monto_solicitado = apoyos.monto_para_solicitud(sesion, solicitud)
     expediente = _crear_expediente(sesion, solicitud, folio)
-    generar_acuse(sesion, solicitud, usuario, tipo="recepcion")
+    if acuse_recepcion_activo():
+        generar_acuse(sesion, solicitud, usuario, tipo="recepcion")
     _vincular_documentos_expediente(sesion, solicitud, expediente)
     registrar(sesion, accion="solicitud_recibida", recurso=f"solicitud:{solicitud.id}",
               resultado="exitoso", detalle=folio.valor, usuario_id=usuario.id)
+    # HU-09 (corrección del profesor): con el folio, la solicitud entra sola a la cola de visitas.
+    from app.servicios.seguimiento import visitas  # import local: seguimiento importa a solicitudes
+    visitas.asignar(sesion, solicitud, usuario)
     return solicitud
 
 
@@ -648,10 +703,18 @@ def _vincular_documentos_expediente(sesion: Session, solicitud: Solicitud, exped
                                   f"acuse_{tipo}", etiqueta)
 
 
+def acuse_recepcion_activo() -> bool:
+    """Interruptor del acuse de recepción (ACUSE_RECEPCION_ACTIVO). Desactivado, no se genera ni se
+    muestra; los que ya existan se ocultan."""
+    return obtener_configuracion().acuse_recepcion_activo
+
+
 def generar_acuse(sesion: Session, solicitud: Solicitud, usuario: Usuario, tipo: str = "recepcion") -> Acuse:
     """Acuse de envío (con prefolio) o de recepción (con folio). Se genera una sola vez."""
     if tipo not in {"envio", "recepcion"}:
         raise DatosInvalidos("El tipo de acuse no es válido.")
+    if tipo == "recepcion" and not acuse_recepcion_activo():
+        raise Conflicto("El acuse de recepción está desactivado.")
     if tipo == "recepcion" and solicitud.estado != "recibida":
         raise Conflicto("Solo se puede generar acuse de recepción de una solicitud recibida.")
     if tipo == "envio" and solicitud.estado == "borrador":
@@ -674,6 +737,8 @@ def generar_acuse(sesion: Session, solicitud: Solicitud, usuario: Usuario, tipo:
 
 
 def acuse_de(sesion: Session, solicitud_id: int, tipo: str = "recepcion") -> Acuse:
+    if tipo == "recepcion" and not acuse_recepcion_activo():
+        raise NoEncontrado("El acuse de recepción está desactivado.")
     acuse = sesion.scalar(select(Acuse).where(Acuse.solicitud_id == solicitud_id, Acuse.tipo == tipo))
     if acuse is None:
         raise NoEncontrado("El acuse todavía no está disponible.")

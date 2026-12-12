@@ -12,11 +12,13 @@ from app.servicios.autenticacion.modelos import Usuario
 from app.servicios.requisitos.modelos import ConceptoSuperficie, DocumentoSolicitud, Requisito
 from app.servicios.publicacion import servicio as publicaciones
 from app.servicios.requisitos.servicio import anios_previos, checklist, faltantes, nombre_concepto
-from app.servicios.solicitudes import autollenado
+from app.servicios.solicitudes import autollenado, formatos_llenos
 from app.servicios.archivos.almacenamiento import ruta_de_archivo
 from app.servicios.archivos.modelos import Archivo
 from app.servicios.solicitudes.modelos import Acuse, Recepcion
 from app.servicios.catalogo import servicio as catalogo
+from app.servicios.contratos.modelos import Contrato
+from app.servicios.consulta import servicio as consulta
 from app.servicios.seguimiento import requerimientos
 from app.servicios.solicitudes import servicio
 
@@ -37,6 +39,11 @@ def _salida(sesion: Session, solicitud) -> SolicitudSalida:
                                                          Acuse.tipo == "envio"))
     convocatoria = servicio.convocatoria_de(sesion, solicitud)
     anio = servicio.anio_convocatoria(sesion, solicitud)
+    contrato = sesion.scalar(select(Contrato).where(Contrato.solicitud_id == solicitud.id))
+    estado_contrato = contrato.estado if contrato else None
+    if estado_contrato in ("borrador", "en_revision", "observado"):
+        estado_contrato = None  # la persona solo ve el contrato liberado para firma
+    firma_rechazada = estado_contrato == "liberado" and bool(contrato.motivo_rechazo_firma)
     return SolicitudSalida(id=solicitud.id, prefolio=solicitud.prefolio,
                            programa=solicitud.programa.nombre,
                            programa_clave=solicitud.programa.clave,
@@ -53,8 +60,9 @@ def _salida(sesion: Session, solicitud) -> SolicitudSalida:
                            datos_502=solicitud.datos_502 or {},
                            aviso_privacidad=solicitud.aviso_privacidad,
                            nombre_solicitante=nombre, correo_solicitante=persona.correo,
-                           acuse_disponible=acuse_disponible is not None,
+                           acuse_disponible=acuse_disponible is not None and servicio.acuse_recepcion_activo(),
                            acuse_envio_disponible=acuse_envio is not None,
+                           estado_contrato=estado_contrato, firma_rechazada=firma_rechazada,
                            observacion_recepcion=recepcion.observacion if recepcion else "",
                            anio_convocatoria=anio, anios_refrendo=anios_previos(anio),
                            convocatoria=({
@@ -99,6 +107,16 @@ def municipios(usuario: Usuario = Depends(requiere_permiso(PERMISO)),
             for municipio in catalogo.listar_municipios(sesion)]
 
 
+@router.get("/catalogos/codigos-postales/{codigo_postal}",
+            summary="Entidad, municipio y asentamientos de un código postal (catálogo SEPOMEX)")
+def codigo_postal(codigo_postal: str, usuario: Usuario = Depends(requiere_permiso(PERMISO)),
+                  sesion: Session = Depends(obtener_sesion)):
+    encontrado = catalogo.buscar_codigo_postal(sesion, codigo_postal)
+    if encontrado is None:
+        raise NoEncontrado("El código postal no está en el catálogo de SEPOMEX.")
+    return encontrado
+
+
 @router.get("/catalogos/conceptos")
 def conceptos(programa: str, anio: int | None = None, usuario: Usuario = Depends(requiere_permiso(PERMISO)),
               sesion: Session = Depends(obtener_sesion)):
@@ -109,6 +127,12 @@ def conceptos(programa: str, anio: int | None = None, usuario: Usuario = Depends
         select(ConceptoSuperficie).where(ConceptoSuperficie.programa_clave == programa)
         .order_by(ConceptoSuperficie.orden)
     )]
+
+
+@router.get("/resultado", summary="HU-28: resultado de mi solicitud, consultado por folio")
+def resultado(folio: str = "", usuario: Usuario = Depends(requiere_permiso(PERMISO)),
+              sesion: Session = Depends(obtener_sesion)):
+    return consulta.consultar(sesion, usuario, folio)
 
 
 @router.post("", response_model=SolicitudSalida, status_code=201)
@@ -173,7 +197,8 @@ def resumen(solicitud_id: int, usuario: Usuario = Depends(requiere_permiso(PERMI
     )
     for paso, grupos in ((3, {"identidad_representacion"}), (4, {"propiedad_modalidad", "programa"})):
         aplicables = [item for item in documentos
-                      if item["aplica"] and item["obligatorio"] and item["grupo"] in grupos]
+                      if item["aplica"] and item["obligatorio"] and item["grupo"] in grupos
+                      and item["clave"] != "registro_502"]  # el 502 cuenta en el paso 2
         entregados = sum(item["entregado"] for item in aplicables)
         resultado.append({
             "paso": paso, "completo": entregados == len(aplicables),
@@ -264,6 +289,18 @@ def acuse_envio(solicitud_id: int, descargar: bool = False,
     return _respuesta_acuse(sesion, solicitud.id, "envio", descargar)
 
 
+@router.get("/{solicitud_id}/formatos/{clave}",
+            summary="La solicitud llena en el formato oficial (fo-pb-501a o fo-pb-502, .docx)")
+def formato_lleno(solicitud_id: int, clave: str,
+                  usuario: Usuario = Depends(requiere_permiso(PERMISO)),
+                  sesion: Session = Depends(obtener_sesion)):
+    solicitud = servicio.exigir_propietario(sesion, solicitud_id, usuario)
+    nombre, contenido = formatos_llenos.formato_lleno(sesion, solicitud, clave)
+    return Response(contenido,
+                    media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    headers={"Content-Disposition": f'attachment; filename="{nombre}"'})
+
+
 def _exigir_autollenado() -> None:
     if not obtener_configuracion().habilitar_autollenado:
         raise NoEncontrado("El autollenado no está habilitado.")
@@ -283,5 +320,5 @@ def autollenar(solicitud_id: int, paso: int, tipo_persona: str = "propietario",
     if paso == 1:
         return {"datos_501": autollenado.datos_501(sesion, solicitud, tipo_persona)}
     if paso == 2:
-        return {"datos_502": autollenado.datos_502(solicitud), "aviso_privacidad": True}
+        return {"datos_502": autollenado.datos_502(solicitud, sesion), "aviso_privacidad": True}
     return {"adjuntados": autollenado.adjuntar_documentos(sesion, solicitud, usuario, paso)}

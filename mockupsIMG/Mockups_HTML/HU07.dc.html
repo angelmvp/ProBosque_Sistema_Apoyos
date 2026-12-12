@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>HU-07 Acuse con folio</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:Arial,Helvetica,sans-serif}
+.pg{width:1280px;height:760px;box-sizing:border-box;background:#F4F6F3;color:#1F2A24;padding:32px 48px;display:flex;flex-direction:column;gap:20px;align-items:center}
+.k{font-size:12px;color:#4A5A52}
+.card{background:#fff;border:1px solid #C9D2CC;border-radius:8px;padding:28px;display:flex;flex-direction:column;gap:14px;width:640px;box-sizing:border-box}
+.b1{height:44px;padding:0 22px;border:0;background:#1F4D3A;color:#fff;border-radius:6px;font-size:14px}
+.b2{height:44px;padding:0 20px;border:1px solid #1F4D3A;background:#fff;color:#1F4D3A;border-radius:6px;font-size:14px}
+.r{display:flex;justify-content:space-between;font-size:14px;border-bottom:1px solid #E3E8E4;padding-bottom:10px}
+.ft{margin-top:auto;font-size:12px;color:#4A5A52;align-self:flex-start}
+</style>
+</helmet>
+<div class="pg">
+  <div class="k" style="align-self:flex-start">HU-07 · Rol: Solicitante</div>
+  <div class="card">
+    <div style="font-size:12px;background:#E1F0E6;padding:4px 8px;border-radius:4px;width:fit-content">Solicitud enviada</div>
+    <div style="font-size:24px;font-weight:700">Acuse de recepción</div>
+    <div style="font-size:13px;color:#4A5A52">Folio asignado</div>
+    <div style="font-size:32px;font-weight:700;letter-spacing:1px">[FOLIO]</div>
+    <div class="r"><span>Programa</span><span>[PROGRAMA]</span></div>
+    <div class="r"><span>Solicitante</span><span>[NOMBRE]</span></div>
+    <div class="r"><span>Fecha de envío</span><span>[FECHA]</span></div>
+    <div class="r"><span>Estado del trámite</span><span>En revisión documental</span></div>
+    <div style="display:flex;gap:10px"><button class="b1">Descargar acuse (PDF)</button><button class="b2">Ver mi solicitud</button></div>
+  </div>
+  <div class="ft">Verifica: HU-07-CA-1 · HU-07-CA-2 · Servicios: SRV-06, SRV-07</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":760}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

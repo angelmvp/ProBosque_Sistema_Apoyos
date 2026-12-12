@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>HU-53 Entrega de cheque</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:Arial,Helvetica,sans-serif}
+.pg{width:1280px;height:760px;box-sizing:border-box;background:#F4F6F3;color:#1F2A24;padding:32px 48px;display:flex;flex-direction:column;gap:20px}
+.k{font-size:12px;color:#4A5A52}h1{margin:2px 0 0;font-size:26px}
+.card{background:#fff;border:1px solid #C9D2CC;border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.t{font-weight:700;font-size:15px}.fl{display:flex;flex-direction:column;gap:6px}label{font-size:13px;font-weight:700}
+.in{height:44px;border:1px solid #8A9A91;border-radius:6px;padding:0 10px;font-size:14px;box-sizing:border-box}
+.b1{height:44px;padding:0 22px;border:0;background:#1F4D3A;color:#fff;border-radius:6px;font-size:14px}
+.ft{margin-top:auto;font-size:12px;color:#4A5A52}.tag{font-size:12px;padding:4px 8px;border-radius:4px;width:fit-content;background:#FFF1D6}
+.r{display:flex;justify-content:space-between;font-size:14px;border-bottom:1px solid #E3E8E4;padding-bottom:8px}
+</style>
+</helmet>
+<div class="pg">
+  <div style="display:flex;justify-content:space-between;align-items:flex-end"><div><div class="k">HU-53 · Programa: Guardabosques (PEG) · Rol: Administración</div><h1>Entrega de cheque</h1></div><span class="tag">Cheque pendiente de entrega</span></div>
+  <div style="display:flex;gap:20px;flex:1">
+    <div class="card" style="flex:1"><div class="t">Beneficiario</div>
+      <div class="r"><span>Persona</span><span>[NOMBRE]</span></div>
+      <div class="r"><span>Concepto</span><span>[PERIODO DE APOYO]</span></div>
+      <div class="r"><span>Monto</span><span style="font-weight:700">$[MONTO]</span></div>
+      <div class="r"><span>Número de cheque</span><span>[N.º]</span></div>
+      <div class="r"><span>Vigencia del cheque</span><span>[FECHA]</span></div></div>
+    <div class="card" style="flex:1"><div class="t">Registrar entrega</div>
+      <div class="fl"><label for="fe">Fecha de entrega</label><input id="fe" class="in" type="date"></div>
+      <div class="fl"><label for="ac">Acuse de recibido firmado</label><input id="ac" type="file" style="font-size:14px"></div>
+      <button class="b1" style="margin-top:auto">Registrar entrega</button></div>
+  </div>
+  <div class="ft">Verifica: HU-53-CA-1 · HU-53-CA-2 · Servicios: SRV-08, SRV-07 · Entrega física; sin conexión con sistemas bancarios.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":760}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

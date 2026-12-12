@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>HU-54 Reporte mensual</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:Arial,Helvetica,sans-serif}
+.pg{width:1280px;height:760px;box-sizing:border-box;background:#F4F6F3;color:#1F2A24;padding:32px 48px;display:flex;flex-direction:column;gap:20px}
+.k{font-size:12px;color:#4A5A52}h1{margin:2px 0 0;font-size:26px}
+.card{background:#fff;border:1px solid #C9D2CC;border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.t{font-weight:700;font-size:15px}.fl{display:flex;flex-direction:column;gap:6px}label{font-size:13px;font-weight:700}
+.in{height:44px;border:1px solid #8A9A91;border-radius:6px;padding:0 10px;font-size:14px;box-sizing:border-box}
+.b1{height:44px;padding:0 22px;border:0;background:#1F4D3A;color:#fff;border-radius:6px;font-size:14px}
+.b2{height:44px;padding:0 20px;border:1px solid #1F4D3A;background:#fff;color:#1F4D3A;border-radius:6px;font-size:14px}
+.ft{margin-top:auto;font-size:12px;color:#4A5A52}
+.map{background:repeating-linear-gradient(45deg,#E3EAE5,#E3EAE5 10px,#EDF2EE 10px,#EDF2EE 20px);border:1px dashed #8A9A91;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#4A5A52;font-size:13px;flex:1}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+</style>
+</helmet>
+<div class="pg">
+  <div><div class="k">HU-54 · Programa: Guardabosques (PEG) · Rol: Guardabosques</div><h1>Reporte mensual</h1></div>
+  <div style="display:flex;gap:20px;flex:1">
+    <div class="card" style="flex:1.2"><div class="g2">
+      <div class="fl"><label for="me">Mes que se reporta</label><select id="me" class="in"><option>[MES]</option></select></div>
+      <div class="fl"><label for="re">Recorridos realizados</label><input id="re" class="in" type="number"></div>
+      <div class="fl"><label for="ca">Capacitaciones impartidas</label><input id="ca" class="in" type="number"></div>
+      <div class="fl"><label for="pa">Personas capacitadas</label><input id="pa" class="in" type="number"></div></div>
+      <div class="fl"><label for="ob">Actividades y observaciones</label><textarea id="ob" style="height:110px;border:1px solid #8A9A91;border-radius:6px;padding:10px;font-size:14px;font-family:Arial,Helvetica,sans-serif"></textarea></div></div>
+    <div class="card" style="flex:1"><div class="t">Mapa del recorrido</div><div class="map">Espacio de mapa con la ruta registrada</div>
+      <div style="display:flex;gap:10px"><button class="b2">Guardar borrador</button><button class="b1">Enviar reporte</button></div></div>
+  </div>
+  <div class="ft">Verifica: HU-54-CA-1 · HU-54-CA-2 · Servicios: SRV-04, SRV-09 · Campos del reporte por confirmar con el programa.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":760}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

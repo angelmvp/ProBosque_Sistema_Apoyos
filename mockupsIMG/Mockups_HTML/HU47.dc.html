@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>HU-47 Integración de grupo FSC</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:Arial,Helvetica,sans-serif}
+.pg{width:1280px;height:760px;box-sizing:border-box;background:#F4F6F3;color:#1F2A24;padding:32px 48px;display:flex;flex-direction:column;gap:20px}
+.k{font-size:12px;color:#4A5A52}h1{margin:2px 0 0;font-size:26px}
+.card{background:#fff;border:1px solid #C9D2CC;border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.t{font-weight:700;font-size:15px}.fl{display:flex;flex-direction:column;gap:6px}label{font-size:13px;font-weight:700}
+.in{height:44px;border:1px solid #8A9A91;border-radius:6px;padding:0 10px;font-size:14px;box-sizing:border-box}
+.b1{height:44px;padding:0 22px;border:0;background:#1F4D3A;color:#fff;border-radius:6px;font-size:14px}
+.b2{height:44px;padding:0 20px;border:1px solid #1F4D3A;background:#fff;color:#1F4D3A;border-radius:6px;font-size:14px}
+.ft{margin-top:auto;font-size:12px;color:#4A5A52}.tag{font-size:12px;padding:4px 8px;border-radius:4px;width:fit-content;background:#FFF1D6}
+.tr{display:grid;grid-template-columns:1fr 130px 110px;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid #E3E8E4;font-size:14px}.th{font-size:12px;color:#4A5A52}
+.bar{height:14px;background:#E3E8E4;border-radius:7px;overflow:hidden}.bar div{width:60%;height:100%;background:#1F4D3A}
+</style>
+</helmet>
+<div class="pg">
+  <div><div class="k">HU-47 · Programa: Manejo Forestal Sustentable · Rol: Técnico</div><h1>Integración de grupo FSC</h1></div>
+  <div style="display:flex;gap:20px;flex:1">
+    <div class="card" style="flex:1"><div class="t">Grupo</div>
+      <div class="fl"><label for="gr">Nombre del grupo</label><input id="gr" class="in" type="text"></div>
+      <div class="t" style="margin-top:6px">Integrantes frente al mínimo</div>
+      <div class="bar"><div></div></div>
+      <div style="font-size:13px">[N] de [MÍNIMO] integrantes · <span class="tag">Mínimo no alcanzado</span></div>
+      <div style="font-size:12px;color:#4A5A52">Mínimo de integrantes: por confirmar.</div>
+      <button class="b1" style="margin-top:auto" disabled>Cerrar integración</button></div>
+    <div class="card" style="flex:1.4"><div class="t">Predios vinculados</div>
+      <div class="tr th"><div>Predio / titular</div><div>Superficie</div><div>Acción</div></div>
+      <div class="tr"><div>[FOLIO] · [TITULAR]</div><div>[HA] ha</div><button class="b2" style="height:36px">Quitar</button></div>
+      <div class="tr"><div>[FOLIO] · [TITULAR]</div><div>[HA] ha</div><button class="b2" style="height:36px">Quitar</button></div>
+      <button class="b2" style="align-self:flex-start">+ Vincular predio</button></div>
+  </div>
+  <div class="ft">Verifica: HU-47-CA-1 · HU-47-CA-2 · Servicios: SRV-04, SRV-07</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":760}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>
