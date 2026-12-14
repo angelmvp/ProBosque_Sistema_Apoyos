@@ -65,7 +65,6 @@ async def crear(
     programa: Annotated[str, Form()], titulo: Annotated[str, Form()],
     vigencia_inicio: Annotated[date, Form()], vigencia_fin: Annotated[date, Form()],
     presupuesto_total: Annotated[Decimal | None, Form()] = None,
-    cupos_maximos: Annotated[int | None, Form()] = None,
     tarifa_por_ha: Annotated[Decimal | None, Form()] = None,
     accion: Annotated[str, Form()] = "borrador", archivo: UploadFile | None = File(default=None),
     archivos: list[UploadFile] = File(default=[]),
@@ -78,7 +77,7 @@ async def crear(
     p = servicio.crear(sesion, usuario_id=usuario.id, programa_clave=programa, titulo=titulo,
                        vigencia_inicio=vigencia_inicio, vigencia_fin=vigencia_fin,
                        nombre_pdf=nombre, contenido_pdf=contenido, publicar=False,
-                       presupuesto_total=presupuesto_total, cupos_maximos=cupos_maximos,
+                       presupuesto_total=presupuesto_total,
                        tarifa_por_ha=tarifa_por_ha)
     await _agregar_archivos_multiples(sesion, p, usuario, archivos, tipos, etiquetas)
     if publicar:
@@ -97,7 +96,6 @@ async def editar(
     publicacion_id: int, programa: Annotated[str, Form()], titulo: Annotated[str, Form()],
     vigencia_inicio: Annotated[date, Form()], vigencia_fin: Annotated[date, Form()],
     presupuesto_total: Annotated[Decimal | None, Form()] = None,
-    cupos_maximos: Annotated[int | None, Form()] = None,
     tarifa_por_ha: Annotated[Decimal | None, Form()] = None,
     accion: Annotated[str, Form()] = "borrador", archivo: UploadFile | None = File(default=None),
     archivos: list[UploadFile] = File(default=[]),
@@ -111,7 +109,7 @@ async def editar(
         sesion, publicacion_id, usuario_id=usuario.id, programa_clave=programa, titulo=titulo,
         vigencia_inicio=vigencia_inicio, vigencia_fin=vigencia_fin, nombre_pdf=nombre,
         contenido_pdf=contenido, publicar=False,
-        presupuesto_total=presupuesto_total, cupos_maximos=cupos_maximos, tarifa_por_ha=tarifa_por_ha)
+        presupuesto_total=presupuesto_total, tarifa_por_ha=tarifa_por_ha)
     await _agregar_archivos_multiples(sesion, p, usuario, archivos, tipos, etiquetas)
     if publicar:
         servicio.publicar_borrador(sesion, p.id, usuario.id)

@@ -76,5 +76,4 @@ class PublicacionAdmin(PublicacionResumen):
     programa_nombre: str
     nombre_archivo: str | None
     presupuesto_total: Decimal | None = None
-    cupos_maximos: int | None = None
     tarifa_por_ha: Decimal | None = None
