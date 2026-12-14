@@ -147,7 +147,15 @@ class LandUseTiles:
                 cached = self.cache.get(key)
             if cached: return cached
         try:
-            data = self.request(municipality, int(year), layer)
+            try:
+                data = self.request(municipality, int(year), layer)
+            except TileError as exc:
+                # Internet inestable (2026-12-13): con la caché vencida se entrega el último mapa guardado en vez de fallar.
+                if exc.code in ('mapbiomas_sin_conexion', 'mapbiomas_demora'):
+                    with self.lock:
+                        viejo = self.cache.get(key)
+                    if viejo: return {**viejo, 'stale': True}
+                raise
             url = data.get('url') if isinstance(data, dict) else None
             if not isinstance(url, str) or not TEMPLATE.fullmatch(url):
                 raise TileError(502, 'mapbiomas_respuesta', 'MapBiomas devolvió una dirección de mapa no reconocida.')
