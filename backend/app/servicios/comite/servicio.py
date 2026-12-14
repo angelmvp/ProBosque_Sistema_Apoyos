@@ -432,6 +432,17 @@ def emitir_acta(sesion: Session, publicacion_id: int, usuario: Usuario) -> ActaC
         cuerpo = [f"Folio {expediente.folio}: el comité resolvió su solicitud como "
                   f"«{ETIQUETA_DECISION[acuerdo.decision]}» (acuerdo {acta.numero_acuerdo}, sesión del "
                   f"{acta.fecha_sesion.strftime('%d/%m/%Y')})."]
+        if acuerdo.decision == "aprobada":
+            exp.agregar_pdf(sesion, expediente, f"constancia-aprobacion-{expediente.folio}.pdf", [
+                "PROBOSQUE - CONSTANCIA DE APROBACIÓN EN EL PROGRAMA (documento de demostración)",
+                f"Folio: {expediente.folio}", f"Programa: {expediente.programa.nombre}",
+                f"Persona beneficiaria: {priorizaciones._nombre(solicitud)}",
+                f"Monto aprobado: ${acuerdo.monto_aprobado}",
+                f"Acuerdo del comité: {acta.numero_acuerdo}",
+                f"Fecha de la sesión: {acta.fecha_sesion.strftime('%d/%m/%Y')}"],
+                "constancia_aprobacion", "Constancia de aprobación en el programa")
+            exp.minuta_de_paso(sesion, expediente, "Resolución del comité", "comite", [
+                f"Acuerdo {acta.numero_acuerdo}: solicitud aprobada por ${acuerdo.monto_aprobado}."], nombre)
         if acuerdo.decision == "lista_espera":
             cuerpo.append(f"Su lugar en la lista de espera es el {acuerdo.orden_lista_espera}.")
         if acuerdo.motivo:
