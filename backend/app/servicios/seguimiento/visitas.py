@@ -242,6 +242,10 @@ def cerrar(sesion: Session, visita: Visita, usuario: Usuario) -> Visita:
     exp.agregar_documento(sesion, expediente, archivo.id, "diagnostico_visita", "Diagnóstico del predio")
     for evidencia in visita.evidencias:
         exp.agregar_documento(sesion, expediente, evidencia, "evidencia_visita", "Evidencia de la visita")
+    exp.minuta_de_paso(sesion, expediente, "Visita técnica", "visita", [
+        f"Cobertura forestal: {visita.diagnostico['cobertura']}.",
+        f"Accesibilidad: {visita.diagnostico['accesibilidad']}.",
+        f"Evidencias adjuntas: {len(visita.evidencias)}."], _nombre(usuario))
     registrar(sesion, accion="visita_realizada", recurso=f"solicitud:{solicitud.id}",
               resultado="exitoso", usuario_id=usuario.id)
     return visita

@@ -204,6 +204,9 @@ def emitir(sesion: Session, solicitud: Solicitud, usuario: Usuario, datos: dict)
     archivo = guardar_archivo(sesion, f"dictamen-tecnico-{expediente.folio}.pdf", construir_pdf(lineas))
     dictamen.archivo_id = archivo.id
     exp.agregar_documento(sesion, expediente, archivo.id, "dictamen_tecnico", "Dictamen técnico")
+    exp.minuta_de_paso(sesion, expediente, "Dictamen técnico", "dictamen_tecnico", [
+        f"Resultado: {'PROCEDE' if dictamen.resultado == 'procede' else 'NO PROCEDE'}.",
+        f"Fundamento: {dictamen.fundamento}"], _nombre(usuario))
     expediente.estado = "dictaminado"
     # D14: un dictamen técnico «no procede» cierra la solicitud como no procedente.
     solicitud.estado = "dictaminada" if dictamen.resultado == "procede" else "no_procedente"
