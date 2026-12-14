@@ -251,7 +251,13 @@ def hasta_acta(como, pdf, acuerdos=None, **kwargs):
 # ---------- ciclo de vida completo (3 programas completos) ----------
 PRIORIZACION_CICLO = {"presupuesto_total": "1000000", "tarifa_por_ha": "8000"}
 VIABILIDAD_CICLO = {"zona_prioritaria": True, "sin_sobreposicion": True, "primera_vez": True}
-ACTIVIDADES = "Establecimiento y mantenimiento de la superficie apoyada."
+
+
+def marcar_actividades(direccion, contrato):
+    """Marca toda la lista de actividades del contrato."""
+    claves = [a["clave"] for g in contrato["actividades_opciones"] for a in g["actividades"]]
+    r = direccion.put(f"/api/contratos/{contrato['id']}", json={"actividades": claves})
+    assert r.status_code == 200, r.text
 
 
 def _pdf(contenido: bytes):
@@ -269,9 +275,10 @@ def hasta_aprobada(como, pdf, programa="capturando_carbono", hectareas=5, usuari
 def contrato_hasta_liberado(como, solicitud_id, observar_primero=False):
     """Dirección elabora y envía; Jurídica (observa y luego) libera. Devuelve el id del contrato."""
     direccion = como("direccion.restauracion")
-    r = direccion.post(f"/api/contratos/solicitudes/{solicitud_id}", json={"actividades": ACTIVIDADES})
+    r = direccion.post(f"/api/contratos/solicitudes/{solicitud_id}", json={})
     assert r.status_code == 201, r.text
     contrato_id = r.json()["id"]
+    marcar_actividades(direccion, r.json())
     juridica = como("unidad.juridica")
     if observar_primero:
         assert direccion.post(f"/api/contratos/{contrato_id}/enviar").status_code == 200

@@ -222,8 +222,10 @@ def _juridico(app, numero: int) -> str:
 
 def _contrato(app, paso: str, numero: int) -> str:
     if paso == "elaborar":
-        Persona(app, "direccion.restauracion").post(f"/api/contratos/solicitudes/{numero}", json={
-            "actividades": "Establecimiento y mantenimiento de la superficie apoyada (dato de prueba)."})
+        direccion = Persona(app, "direccion.restauracion")
+        contrato = direccion.post(f"/api/contratos/solicitudes/{numero}", json={}).json()
+        direccion.put(f"/api/contratos/{contrato['id']}", json={"actividades": [
+            a["clave"] for g in contrato["actividades_opciones"] for a in g["actividades"]]})
         return "contrato elaborado"
     if paso == "enviar":
         Persona(app, "direccion.restauracion").post(f"/api/contratos/{numero}/enviar")

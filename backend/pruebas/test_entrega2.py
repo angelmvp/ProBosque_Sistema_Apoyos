@@ -317,7 +317,7 @@ def test_hu35_ca1_la_sustituta_sale_de_la_lista_de_espera_y_recibe_contrato(como
     assert [o["motivo"] for o in sustitucion["omitidas"]] == ["No cabe en el presupuesto liberado"]
     assert _estado(como, chica, "solicitante4") == "aprobada"
     # Entra al flujo de contrato con el monto de la sustitución (el acta del comité no se edita).
-    r = como("direccion.restauracion").post(f"/api/contratos/solicitudes/{chica}", json={"actividades": "Plantar."})
+    r = como("direccion.restauracion").post(f"/api/contratos/solicitudes/{chica}", json={})
     assert r.status_code == 201 and r.json()["monto_total"] == "40000.00", r.text
     assert _incorporar(como, primera, candidata_id=chica).status_code == 409  # una sola vez
     assert direccion.get("/api/sustituciones").json()["pendientes"] == []

@@ -651,3 +651,10 @@ El profesor pidió que el dictamen lleve su fundamento («con fundamento en…»
 ## Filtros en la lista de expedientes (pedido del equipo, 2026-12-14)
 
 `/expedientes` se puede filtrar por programa y por estado, para todos los roles que ven la lista. **No hay mockup:** se usan las mismas listas desplegables de la cola de visitas. Las opciones son los programas y estados de los expedientes que ya se ven; no cambia qué expedientes ve cada rol.
+
+## HU-17: actividades del contrato por casillas (2026-12-14)
+
+- Las actividades se marcan de una lista; ya no se escriben. El mockup HU17 no trae el campo.
+- **De las Reglas de Operación 2026:** Plantaciones Sustentables (mantenimiento, protección), Restauración Hidrológico-Forestal (cada modalidad y concepto, con su número mínimo de actividades alternas) y las dos obligatorias de Capturando Carbono (vigilancia y monitoreo, 8.1.7).
+- **Propuesta del equipo, por confirmar con PROBOSQUE:** las actividades opcionales de Capturando Carbono (las reglas remiten al formato FO-PB-520-B, que no tenemos), las de «Cuidado de la plantación» en PS y el mínimo de una en CC y en la modalidad uno de RHF.
+- En la bandeja, «Elaborar contrato» ya no pide texto; las casillas están dentro del contrato. Los contratos anteriores conservan su texto hasta que se vuelvan a guardar.

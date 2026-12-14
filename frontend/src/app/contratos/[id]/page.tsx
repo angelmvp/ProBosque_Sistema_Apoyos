@@ -9,7 +9,9 @@ import { ProtegidaPorSesion } from "@/compartido/ProtegidaPorSesion";
 import { VisorPdf } from "@/compartido/VisorPdf";
 import { useSesion } from "@/modulos/acceso/ContextoSesion";
 
-type Contrato = { id: number; folio: string; programa: string; nombre: string; estado: string; estado_solicitud: string;
+type Actividad = { clave: string; texto: string; obligatoria: boolean; marcada: boolean };
+type Grupo = { titulo: string; minimo: number; actividades: Actividad[] };
+type Contrato = { actividades_opciones: Grupo[]; id: number; folio: string; programa: string; nombre: string; estado: string; estado_solicitud: string;
   superficie_ha: string; monto_total: string; actividades: string; observaciones_juridico: string; fecha_limite_firma: string | null;
   dias_habiles_restantes: number | null; fecha_fin: string | null; firmado_en: string | null; motivo_rechazo_firma: string;
   tiene_archivo: boolean; tiene_firmado: boolean; archivo_id: number | null; archivo_firmado_id: number | null };
@@ -23,16 +25,19 @@ function Contenido() {
   const { id } = useParams<{ id: string }>();
   const { tiene } = useSesion();
   const [c, setC] = useState<Contrato | null>(null);
-  const [actividades, setActividades] = useState("");
+  const [actividades, setActividades] = useState<string[]>([]);
   const [texto, setTexto] = useState("");
   const [mensaje, setMensaje] = useState("");
-  const aplicar = (x: Contrato) => { setC(x); setActividades(x.actividades); };
+  const aplicar = (x: Contrato) => { setC(x);
+    setActividades(x.actividades_opciones.flatMap((g) => g.actividades).filter((a) => a.marcada).map((a) => a.clave)); };
   useEffect(() => { api.obtener<Contrato>(`/api/contratos/${id}`).then(aplicar).catch((e) => setMensaje(e.message)); }, [id]);
   async function llamar(ruta: string, cuerpo: unknown, ok: string, metodo = "POST") {
     try { aplicar(await api.enviarJson<Contrato>(`/api/contratos/${id}${ruta}`, cuerpo, metodo)); setMensaje(ok); setTexto(""); }
     catch (e) { setMensaje((e as Error).message); }
   }
-  /** «Generar convenio» guarda primero lo escrito en las actividades y después lo envía a Jurídica. */
+  const marcar = (clave: string, si: boolean) =>
+    setActividades((antes) => si ? [...antes, clave] : antes.filter((x) => x !== clave));
+  /** «Generar convenio» guarda primero lo marcado en las actividades y después lo envía a Jurídica. */
   async function generar() {
     try {
       await api.enviarJson<Contrato>(`/api/contratos/${id}`, { actividades }, "PUT");
@@ -92,8 +97,13 @@ function Contenido() {
         <p>Monto autorizado: {dinero(c.monto_total)}</p>
         <p>Vigencia del convenio: {c.fecha_fin ? `hasta ${fechaCorta(c.fecha_fin)}` : "se fija al firmarse"}</p>
         <p>Plantilla: {c.programa}</p>
-        {editable ? <label className="s2-campo">Actividades del convenio<textarea rows={4} value={actividades} onChange={(e) => setActividades(e.target.value)} /></label>
-          : <p>Actividades: {c.actividades}</p>}
+        {editable ? c.actividades_opciones.map((g) => <fieldset key={g.titulo}>
+          <legend>{g.titulo}{g.minimo > 0 && ` (marca al menos ${g.minimo} además de las obligatorias)`}</legend>
+          {g.actividades.map((a) => <label key={a.clave} className="s2-check s2-checklist-recepcion">
+            <input type="checkbox" disabled={a.obligatoria} checked={actividades.includes(a.clave)}
+              onChange={(e) => marcar(a.clave, e.target.checked)} /> {a.texto}{a.obligatoria && " (obligatoria)"}</label>)}
+        </fieldset>)
+          : <><p>Actividades:</p><ul>{c.actividades.split("\n").map((a) => <li key={a}>{a}</li>)}</ul></>}
         {editable && <div className="acciones">
           {c.tiene_archivo && <a className="s2-boton secundario" href={`${pdf}&descargar=true`}>Descargar borrador</a>}
           <button className="s2-boton secundario" onClick={() => void llamar("", { actividades }, "Actividades guardadas.", "PUT")}>Guardar</button>

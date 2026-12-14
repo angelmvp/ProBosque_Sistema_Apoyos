@@ -2,7 +2,7 @@ from pydantic import BaseModel, Field
 
 
 class ContratoEntrada(BaseModel):
-    actividades: str = Field(default="", max_length=4000)
+    actividades: list[str] = Field(default_factory=list, max_length=60)  # claves de la lista
 
 
 class ObservacionEntrada(BaseModel):

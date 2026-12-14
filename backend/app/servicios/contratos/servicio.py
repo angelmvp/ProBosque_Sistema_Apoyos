@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.nucleo.excepciones import Conflicto, DatosInvalidos, NoEncontrado
 from app.nucleo.tiempo import ZONA, fecha_hoy
 from app.servicios.apoyos import calculo, ministraciones
+from app.servicios.contratos import actividades as catalogo
 from app.servicios.archivos.almacenamiento import guardar_archivo, guardar_pdf
 from app.servicios.archivos.pdf_documento import Columna, DocumentoPdf
 from app.servicios.autenticacion.modelos import Rol, Usuario
@@ -64,7 +65,7 @@ def _exigir_estado(contrato: Contrato, *estados: str, accion: str) -> None:
         raise Conflicto(f"No se puede {accion}: el contrato está «{contrato.estado}».")
 
 
-def crear(sesion: Session, solicitud_id: int, usuario: Usuario, actividades: str) -> Contrato:
+def crear(sesion: Session, solicitud_id: int, usuario: Usuario, actividades: list[str]) -> Contrato:
     """HU-17-CA-1: con la solicitud aprobada, el contrato se llena con superficie, actividades y monto aprobado."""
     solicitud = obtener_solicitud(sesion, solicitud_id)
     exigir_abierta(sesion, solicitud)
@@ -83,7 +84,8 @@ def crear(sesion: Session, solicitud_id: int, usuario: Usuario, actividades: str
         raise Conflicto("La solicitud no tiene un acuerdo de aprobación con monto.")
     superficie = calculo.superficie_apoyable(sesion, solicitud)
     contrato = Contrato(solicitud_id=solicitud_id, superficie_ha=superficie, monto_total=monto,
-                        actividades=(actividades or "").strip(), elaborado_por_id=usuario.id)
+                        actividades=catalogo.texto_de(sesion, solicitud, actividades),
+                        elaborado_por_id=usuario.id)
     sesion.add(contrato)
     sesion.flush()
     _regenerar_pdf(sesion, contrato)  # borrador para la vista previa (mockup HU17)
@@ -92,10 +94,11 @@ def crear(sesion: Session, solicitud_id: int, usuario: Usuario, actividades: str
     return contrato
 
 
-def editar(sesion: Session, contrato: Contrato, usuario: Usuario, actividades: str) -> Contrato:
+def editar(sesion: Session, contrato: Contrato, usuario: Usuario, actividades: list[str]) -> Contrato:
     _exigir_estado(contrato, "borrador", "observado", accion="editar")
-    exigir_abierta(sesion, obtener_solicitud(sesion, contrato.solicitud_id))
-    contrato.actividades = (actividades or "").strip()
+    solicitud = obtener_solicitud(sesion, contrato.solicitud_id)
+    exigir_abierta(sesion, solicitud)
+    contrato.actividades = catalogo.texto_de(sesion, solicitud, actividades)
     _regenerar_pdf(sesion, contrato)
     sesion.flush()
     return contrato
@@ -227,7 +230,8 @@ def _pdf(sesion: Session, contrato: Contrato) -> bytes:
                                   "Los pagos se hacen por transferencia electrónica a la cuenta bancaria que registre "
                                   "LA PERSONA BENEFICIARIA, de acuerdo con la disponibilidad de recursos del "
                                   "Programa."),
-        ("Actividades comprometidas", f"LA PERSONA BENEFICIARIA se obliga a realizar: {contrato.actividades}"),
+        ("Actividades comprometidas", f"LA PERSONA BENEFICIARIA se obliga a realizar: "
+                                      f"{'; '.join(contrato.actividades.splitlines())}."),
         ("Obligaciones de la persona beneficiaria",
          obligaciones),
         ("Informe y verificación", f"LA PERSONA BENEFICIARIA entregará {documentos}, firmado por ella y por el "
@@ -298,10 +302,12 @@ def _regenerar_pdf(sesion: Session, contrato: Contrato) -> None:
 
 def enviar(sesion: Session, contrato: Contrato, usuario: Usuario) -> Contrato:
     _exigir_estado(contrato, "borrador", "observado", accion="enviar a revisión")
-    exigir_abierta(sesion, obtener_solicitud(sesion, contrato.solicitud_id))
+    solicitud = obtener_solicitud(sesion, contrato.solicitud_id)
+    exigir_abierta(sesion, solicitud)
     if not contrato.actividades:
-        raise DatosInvalidos("Captura las actividades del contrato.",
+        raise DatosInvalidos("Marca las actividades del contrato.",
                              [{"campo": "actividades", "mensaje": "Las actividades son obligatorias."}])
+    catalogo.exigir_minimos(sesion, solicitud, contrato.actividades)
     contrato.estado = "en_revision"
     _regenerar_pdf(sesion, contrato)
     registrar(sesion, accion="contrato_en_revision", recurso=f"solicitud:{contrato.solicitud_id}",
@@ -478,7 +484,9 @@ def a_dict(sesion: Session, contrato: Contrato) -> dict:
         "nombre": nombre_de(solicitud), "estado": contrato.estado, "tipo": contrato.tipo,
         "estado_solicitud": solicitud.estado, "delegacion": solicitud.region.nombre,
         "superficie_ha": str(contrato.superficie_ha), "monto_total": dinero(contrato.monto_total),
-        "actividades": contrato.actividades, "observaciones_juridico": contrato.observaciones_juridico,
+        "actividades": contrato.actividades,
+        "actividades_opciones": catalogo.opciones(sesion, solicitud, contrato.actividades),
+        "observaciones_juridico": contrato.observaciones_juridico,
         "firma_aplicada_en": contrato.firma_aplicada_en, "liberado_en": contrato.liberado_en, "fecha_limite_firma": contrato.fecha_limite_firma,
         "dias_habiles_restantes": dias, "firmado_en": contrato.firmado_en, "fecha_fin": contrato.fecha_fin,
         "motivo_rechazo_firma": contrato.motivo_rechazo_firma,

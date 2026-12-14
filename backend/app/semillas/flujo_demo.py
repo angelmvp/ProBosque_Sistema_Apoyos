@@ -265,8 +265,10 @@ class Escenario:
     def contrato_elaborado(self, solicitud_id: int, hasta: str = "liberado") -> int:
         """`hasta`: `borrador`, `en_revision` o `liberado`. Devuelve el id del contrato."""
         direccion = self.como("direccion.restauracion")
-        contrato_id = direccion.post(f"/api/contratos/solicitudes/{solicitud_id}", json={
-            "actividades": "Establecimiento y mantenimiento de la superficie apoyada (dato ficticio)."}).json()["id"]
+        contrato = direccion.post(f"/api/contratos/solicitudes/{solicitud_id}", json={}).json()
+        contrato_id = contrato["id"]
+        direccion.put(f"/api/contratos/{contrato_id}", json={"actividades": [
+            a["clave"] for g in contrato["actividades_opciones"] for a in g["actividades"]]})
         if hasta in ("en_revision", "liberado"):
             direccion.post(f"/api/contratos/{contrato_id}/enviar")
         if hasta == "liberado":
