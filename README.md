@@ -72,26 +72,38 @@ Para ver y probar cada pantalla paso a paso (usuario, datos de prueba y qué deb
 
 #### Demostración en vivo con otras tres solicitudes (CC, PS y RHF)
 
-El script hace lo de `solicitante2` a `4` (ficticio, por la API y con las mismas reglas que las pantallas) mientras tú llevas la solicitud de `solicitante` en el navegador. Requiere la convocatoria del programa vigente.
+Herramienta de consola para la demostración (no es parte del sistema). Se abre en PowerShell mientras llevas la solicitud de `solicitante` en el navegador:
 
 ```bash
-docker compose exec backend python -m app.semillas.acompanantes cc --automatico    # Capturando Carbono
-docker compose exec backend python -m app.semillas.acompanantes ps --automatico    # Plantaciones Sustentables
-docker compose exec backend python -m app.semillas.acompanantes rhf --automatico   # Restauración Hidrológico-Forestal
+docker compose exec backend python -m app.semillas.acompanantes ps   # o cc, rhf
 ```
 
-| Modo | Qué hace |
-|---|---|
-| sin nada | Envía las 3 solicitudes de inmediato |
-| `--esperar` | Las envía en cuanto `solicitante` mande la suya |
-| `--pasos` | Hace una vez lo que les toque en ese momento: firmar el contrato, registrar la CLABE, entregar el informe de actividades (solo CC) y confirmar la recepción del pago |
-| `--automatico` | Espera, envía y sigue atendiendo esos pasos cada 3 segundos hasta `Ctrl+C` |
+Muestra las solicitudes de `solicitante2` a `4` y el siguiente paso de cada una. Nada avanza solo: `1`, `2` o `3` hacen el paso de esa acompañante, `t` el de las tres, `p` cambia de programa y `q` sale. La propuesta de priorización, el acta del comité, los resultados, la nómina y el cierre se hacen en las pantallas. Lo que se rechaza en las pantallas (documento «no cumple», polígono devuelto, «no procede», contrato observado, fuera en el comité) detiene a esa acompañante.
 
-Recibir, visitar, dictaminar, aprobar, validar la firma, calcular el apoyo, verificar y pagar se hace desde las pantallas. Se puede repetir sin duplicar nada. Las 3 solicitudes son de 5 ha; si el presupuesto no alcanza para las 4, habrá lista de espera (en PS, con $160,000 y $10,000 por hectárea, queda una).
+Las 3 solicitudes son de 5 ha; si el presupuesto no alcanza para las 4, habrá lista de espera (en PS, con $160,000 y $10,000 por hectárea, queda una).
 
 Prueba de acceso denegado (HU-01): entra como solicitante y abre <http://localhost:3000/dictamenes>.
 
 Los datos de demostración (convocatorias y 3 expedientes ficticios) no se cargan por omisión. Para cargarlos: copia `.env.ejemplo` a `.env` y pon `CARGAR_DATOS_DEMO=true`.
+
+### Scripts del proyecto
+
+Todo se corre con Docker, sin instalar Python. «Solo» = no hay que hacer nada; «A mano» = se lanza cuando se necesita.
+
+| Script | Para qué | Cómo se corre | ¿Solo o a mano? |
+|---|---|---|---|
+| `entrada.sh` | Arranque del backend: espera la base, migra, carga semillas y levanta la API | `docker compose up` | Solo |
+| `semillas` | Catálogos, roles, usuarios de prueba y comité | `docker compose up` | Solo, en cada arranque |
+| `server/http_server.py` | Servidor de masa forestal (servicio `masa-forestal`) | `docker compose up` | Solo |
+| `acompanantes` | Menú de demostración: siguiente paso de `solicitante2` a `4` | `docker compose exec backend python -m app.semillas.acompanantes ps` (o `cc`, `rhf`) | A mano |
+| `flujo_demo` | Deja solicitudes ya armadas en cada etapa. Pide datos demo y una base sin solicitudes | `docker compose exec backend python -m app.semillas.flujo_demo` | A mano |
+| `generar_matriz_roles.py` | Regenera `docs/matriz-de-roles.xlsx` (PowerShell, desde la raíz) | `docker compose run --rm --no-deps -v "${PWD}:/repo" backend sh -c "pip install -q openpyxl && python /repo/scripts/generar_matriz_roles.py"` | A mano, al cambiar roles |
+| `preparar_especies.py` | Masa forestal: regenera la composición forestal por municipio | `docker compose exec masa-forestal python scripts/preparar_especies.py` | A mano; el servidor usa el resultado ya generado |
+| `importar_incendios_conafor.py` | Masa forestal: regenera los incendios de CONAFOR (requiere internet) | `docker compose exec masa-forestal python scripts/importar_incendios_conafor.py` | A mano; el servidor también reutiliza su código |
+| `cdse_piloto.py` | Masa forestal: cliente de Copernicus (CDSE) y pruebas de conexión | `docker compose exec masa-forestal python scripts/cdse_piloto.py inventario-publico` (o `comprobar-acceso`, `comprobar-calidad`, con credenciales) | El servidor usa su código; los comandos, a mano |
+| `calidad_temporal.py` | Masa forestal: auditoría temporal de calidad de imagen (requiere credenciales CDSE) | `docker compose exec masa-forestal python scripts/calidad_temporal.py` | El servidor usa su código; la auditoría, a mano |
+
+`masa-forestal/iniciar-web.ps1` solo sirve para correr masa forestal **sin** Docker; con Docker no se usa (mismo puerto).
 
 ### 4. Interruptores (funciones apagadas o encendidas)
 

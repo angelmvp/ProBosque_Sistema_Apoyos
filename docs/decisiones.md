@@ -269,6 +269,14 @@ El profesor indicó que, después de que el técnico de campo levanta el polígo
 - **Pantalla (diferencia por confirmar con el equipo, no hay mockup):** la Delegación entra por «Polígonos» (`/poligonos`), con la columna «Validación de la Delegación» y el enlace «Validar». La pantalla de validación reutiliza el acomodo del mockup HU10: a la izquierda el mapa del predio en solo lectura, con municipio y zona cercana; a la derecha la tarjeta «Validación de la Delegación», con quién lo levantó, superficies, los 2 puntos como casillas, observaciones y los dos botones. Si el equipo hace el mockup, se ajusta.
 - **Pruebas:** `HU-10.5-CA-1` (valida y pasa al dictamen), `HU-10.5-CA-2` (devuelve y el técnico corrige) y `HU-10.5-CA-3` (desactivada) en `pruebas/test_hu08_a_hu11.py`. Las ayudas de las pruebas y el escenario de demostración (`flujo_demo.py`) ahora validan el polígono antes del dictamen.
 
+### HU-10.5: datos, documentos y expediente al validar el polígono (corrección del profesor, 2026-12-14)
+
+El profesor indicó que quien valida el polígono debe tener acceso a los documentos pertinentes de la solicitud. Es **decisión tomada**; no hay mockup y se reutiliza el acomodo de los documentos del dictamen jurídico (HU12).
+
+- En `/poligonos/{solicitud}`, la Delegación ve los datos registrados (solicitante, CURP, identificación, teléfono, correo, domicilio, predio y su ubicación), un visor con la identificación y los documentos del predio (propiedad o posesión, acta de incorporación, registro de plantación, proyecto técnico y certificado de manejo, los que apliquen) y el botón «Ver expediente».
+- Los datos personales y los archivos solo se entregan con el permiso `poligonos.validar`, y solo de la propia región.
+- Prueba: `HU-10.5-CA-4` en `pruebas/test_hu08_a_hu11.py`.
+
 ### Archivos JPG sin validación de firma (2026-12-09)
 
 En la prueba manual, la evidencia fotográfica de la visita (HU-09) rechazaba archivos `.jpg` con «El archivo no tiene una firma JPG válida»: eran imágenes con extensión `.jpg` cuyo contenido interno no empieza con la firma JPEG (fotos de celular o descargadas, que suelen venir en otro formato). El equipo pidió **quitar esa validación** (decisión tomada).
@@ -625,3 +633,7 @@ Pedido por el equipo: **INE es el tipo de identificación por defecto** en el fo
 ## HU-21 partida en HU-21 y HU-21.5 en los diagramas (pedido del equipo, 2026-12-14)
 
 - En los 6 `ciclo-de-vida-*.html`: HU-21 es la visita y el reporte del técnico de campo; HU-21.5 es la resolución de la Delegación, con minuta y solicitud de pago. Solo cambian los diagramas y su tabla: el código y las pruebas siguen bajo HU-21.
+
+## Menú de consola para las solicitudes acompañantes (pedido del equipo, 2026-12-14)
+
+En la demostración, las otras solicitudes tienen que avanzar a la vista y cuando el equipo lo decida. Es **decisión tomada**: un menú de consola (`python -m app.semillas.acompanantes`) con el «siguiente paso» de cada una de las tres, incluidos los pasos del personal. No avanza nada solo, no es un servicio de Docker y no agrega nada al sistema ni cambia reglas. Las trabas que se ponen en las pantallas se respetan.

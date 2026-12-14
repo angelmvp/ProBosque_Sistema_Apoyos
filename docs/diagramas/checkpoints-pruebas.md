@@ -45,6 +45,27 @@ Cómo trabajamos (sigue el «Orden de trabajo por paso» del checkpoint):
   para la siguiente sesión.
 ```
 
+## Scripts del proyecto
+
+Misma lista del README (si cambia una, cambia la otra).
+
+Todo se corre con Docker, sin instalar Python. «Solo» = no hay que hacer nada; «A mano» = se lanza cuando se necesita.
+
+| Script | Para qué | Cómo se corre | ¿Solo o a mano? |
+|---|---|---|---|
+| `entrada.sh` | Arranque del backend: espera la base, migra, carga semillas y levanta la API | `docker compose up` | Solo |
+| `semillas` | Catálogos, roles, usuarios de prueba y comité | `docker compose up` | Solo, en cada arranque |
+| `server/http_server.py` | Servidor de masa forestal (servicio `masa-forestal`) | `docker compose up` | Solo |
+| `acompanantes` | Menú de demostración: siguiente paso de `solicitante2` a `4` | `docker compose exec backend python -m app.semillas.acompanantes ps` (o `cc`, `rhf`) | A mano |
+| `flujo_demo` | Deja solicitudes ya armadas en cada etapa. Pide datos demo y una base sin solicitudes | `docker compose exec backend python -m app.semillas.flujo_demo` | A mano |
+| `generar_matriz_roles.py` | Regenera `docs/matriz-de-roles.xlsx` (PowerShell, desde la raíz) | `docker compose run --rm --no-deps -v "${PWD}:/repo" backend sh -c "pip install -q openpyxl && python /repo/scripts/generar_matriz_roles.py"` | A mano, al cambiar roles |
+| `preparar_especies.py` | Masa forestal: regenera la composición forestal por municipio | `docker compose exec masa-forestal python scripts/preparar_especies.py` | A mano; el servidor usa el resultado ya generado |
+| `importar_incendios_conafor.py` | Masa forestal: regenera los incendios de CONAFOR (requiere internet) | `docker compose exec masa-forestal python scripts/importar_incendios_conafor.py` | A mano; el servidor también reutiliza su código |
+| `cdse_piloto.py` | Masa forestal: cliente de Copernicus (CDSE) y pruebas de conexión | `docker compose exec masa-forestal python scripts/cdse_piloto.py inventario-publico` (o `comprobar-acceso`, `comprobar-calidad`, con credenciales) | El servidor usa su código; los comandos, a mano |
+| `calidad_temporal.py` | Masa forestal: auditoría temporal de calidad de imagen (requiere credenciales CDSE) | `docker compose exec masa-forestal python scripts/calidad_temporal.py` | El servidor usa su código; la auditoría, a mano |
+
+`masa-forestal/iniciar-web.ps1` solo sirve para correr masa forestal **sin** Docker; con Docker no se usa (mismo puerto).
+
 ## Prueba manual de PS (desde el 2026-12-13): en curso
 
 Orden del diagrama `ciclo-de-vida-ps_conUsuarios.html`. Misma metodología por paso: la persona prueba en el navegador **la solicitud original** (`solicitante`, 5 ha); Claude hace por la API las acompañantes (`solicitante2` a `4`) y revisa la base.
@@ -54,7 +75,7 @@ El equipo pidió borrar las convocatorias y solicitudes de las pruebas anteriore
 - Para reconstruir: `CARGAR_DATOS_DEMO=false docker compose up --build -d`. Sin la variable, la semilla vuelve a crear las convocatorias de ejemplo.
 - Convocatoria de PS **id 5**: 13 al **20 de diciembre de 2026**, $160,000, $10,000/ha, tope 150 ha. Tres solicitudes de 5 ha caben; la cuarta va a lista de espera.
 - Datos y archivos de prueba: `Downloads/Documentos Para el sistema PROBOSQUE` (`datos-de-prueba.txt`).
-- **Acompañantes para la demostración (2026-12-14):** `docker compose exec backend python -m app.semillas.acompanantes ps` (también `cc` y `rhf`) envía las de `solicitante2` a `4` (modos `--esperar`, `--pasos` y `--automatico`: firma, CLABE, informe de CC y confirmación de pago; ver README). Ya se corrió: ids 91 a 93, `PRE-PS2026-04` a `06`, 5 ha, `enviada`. Solo funciona con la convocatoria vigente (hasta el 20 de diciembre).
+- **Acompañantes para la demostración (2026-12-14):** `docker compose exec backend python -m app.semillas.acompanantes ps` (o `cc`, `rhf`) abre un menú con el siguiente paso de `solicitante2` a `4`; nada avanza solo (ver README). PS: ids 91 a 93, `PS2026-02` a `04`, con visita cerrada y polígono levantado, **pendiente de validar** (regresadas a «por validar» a pedido del equipo). `PS2026-01` ya está validada. Falta probar el menú completo en vivo.
 
 | # | HU | Usuario | Resultado esperado | Estado |
 |---|----|---------|--------------------|--------|
@@ -67,7 +88,7 @@ El equipo pidió borrar las convocatorias y solicitudes de las pruebas anteriore
 | — | formatos llenos en PDF (pedido del equipo) | `delegacion.toluca`, expediente | 501-A y 502 en PDF desde `/recepcion/{id}` y en «Documentos generados» del expediente | ✅ aplicado y confirmado por el equipo el 2026-12-14 |
 | 4 | HU-07 y 08 | `delegacion.toluca` | folio `PS2026-01`, `recibida` (con faltantes: `con_faltantes`) | ✅ hecho (2026-12-14): id 90 → `PS2026-01`, recibida a mano. Las ids 91 a 93 → `PS2026-02` a `04`, recibidas por la API. HU-08 (faltantes) no se probó |
 | 5 | HU-09 | `coordinador.tecnico`, técnico asignado | visita y diagnóstico, `diagnosticado` | ✅ hecho: visita de `PS2026-01` cerrada con evidencias. `PS2026-02` a `04` siguen en la cola de visitas |
-| 6 | HU-10 y 10.5 | técnico, `delegacion.toluca` | polígono levantado y validado | ▶ siguiente: polígono de `PS2026-01` levantado, falta que `delegacion.toluca` lo valide (deja su minuta en el expediente) |
+| 6 | HU-10 y 10.5 | técnico, `delegacion.toluca` | polígono levantado y validado | ▶ siguiente: `PS2026-01` validada por `delegacion.toluca` (2026-12-14); faltan `PS2026-02` a `04`, con el menú de acompañantes. 🔧 2026-12-14 (profesor): la pantalla ahora trae los datos registrados, visor de identificación y documentos del predio y «Ver expediente»; **falta revisarla a mano**. Sirve para los 3 programas |
 | 7 | HU-11 | `tecnico.dictaminador` | `dictaminada` | |
 | 8 | HU-12 | `unidad.juridica` | `factible` | |
 | 9 | HU-13 y 14 | `direccion.restauracion` | propuesta con corte por presupuesto y lista de espera | |
