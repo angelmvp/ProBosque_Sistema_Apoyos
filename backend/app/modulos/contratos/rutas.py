@@ -143,6 +143,12 @@ def firmado(contrato_id: int, archivo: UploadFile = File(...), usuario: Usuario 
     return servicio.a_dict(sesion, contrato)
 
 
+@router.post("/{contrato_id}/firmar", summary="La persona beneficiaria firma con un botón; el sistema incrusta la firma")
+def firmar(contrato_id: int, usuario: Usuario = Depends(requiere_permiso(PROPIAS)),
+           sesion: Session = Depends(obtener_sesion)):
+    return servicio.a_dict(sesion, servicio.firmar(sesion, servicio.obtener(sesion, contrato_id), usuario))
+
+
 @router.post("/{contrato_id}/validar-firma", summary="La Delegación acepta o rechaza el contrato firmado")
 def validar_firma(contrato_id: int, entrada: ValidacionFirmaEntrada,
                   usuario: Usuario = Depends(requiere_permiso(VALIDAR_FIRMA)),
