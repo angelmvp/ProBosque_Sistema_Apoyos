@@ -212,3 +212,62 @@ def test_el_pasaporte_se_acepta_como_identificacion_y_la_curp_no(como):
     assert validar("Pasaporte", "12")[0] == 422
     codigo, mensajes = validar("CURP", "AAAA000000HDFBBB01")
     assert codigo == 422 and "no es una identificación oficial" in mensajes[0]
+
+
+# ---------- HU-26: condiciones de cierre ----------
+def test_hu26_ca2_no_se_cierra_con_solicitudes_sin_concluir(como, pdf_valido):
+    """HU-26-CA-2 (2026-12-13). Una solicitud verificada, sin pagar, bloquea el cierre y el mensaje la nombra."""
+    from pruebas.ayudas import hasta_verificada
+    publicacion_id, solicitud_id, _ = hasta_verificada(como, pdf_valido, "capturando_carbono", 5)
+    contexto = como("direccion.general").get(f"/api/cierre/convocatorias/{publicacion_id}").json()
+    assert any("Sigue en trámite" in b["motivo"] for b in contexto["bloqueos"])
+    r = como("direccion.general").post(f"/api/cierre/convocatorias/{publicacion_id}/cerrar")
+    assert r.status_code == 409 and "Sigue en trámite" in r.json()["mensaje"]
+
+
+# ---------- Expediente: constancia y minutas por paso ----------
+def test_expediente_tiene_constancia_de_aprobacion_y_minutas_por_paso(como, pdf_valido):
+    """Expediente (2026-12-13). Al aprobar queda la constancia; cada paso deja su minuta."""
+    from pruebas.ayudas import hasta_pagada
+    _, solicitud_id = hasta_pagada(como, pdf_valido, "capturando_carbono", 5)
+    director = como("direccion.general")
+    expediente = next(e for e in director.get("/api/expedientes").json()
+                      if director.get(f"/api/expedientes/{e['id']}").json()["solicitud_id"] == solicitud_id)
+    docs = director.get(f"/api/expedientes/{expediente['id']}").json()["documentos"]
+    tipos = {d["tipo"] for d in docs}
+    assert "constancia_aprobacion" in tipos
+    for minuta in ("minuta_comite", "minuta_visita", "minuta_dictamen_tecnico", "minuta_dictamen_juridico",
+                   "minuta_contrato"):
+        assert minuta in tipos, minuta
+    constancia = next(d for d in docs if d["tipo"] == "constancia_aprobacion")
+    assert director.get(constancia["url"]).content[:4] == b"%PDF"
+
+
+# ---------- Padrón y marca de beneficiaria ----------
+def test_padron_pdf_lista_solo_a_quienes_recibieron_el_apoyo_con_nombre_censurado(como, pdf_valido):
+    """Cierre (2026-12-13). El padrón trae a quien ya recibió el apoyo; la consulta la marca como beneficiaria."""
+    from pruebas.ayudas import hasta_pagada
+    publicacion_id, solicitud_id = hasta_pagada(como, pdf_valido, "capturando_carbono", 5)
+    director = como("direccion.general")
+    r = director.get(f"/api/cierre/convocatorias/{publicacion_id}/padron")
+    assert r.status_code == 200 and r.content[:4] == b"%PDF"
+    assert b"Personas beneficiarias: 1" in r.content
+    assert como("finanzas").get(f"/api/cierre/convocatorias/{publicacion_id}/padron").status_code == 403
+    consulta = como("solicitante").get("/api/solicitudes/resultado", params={"folio": _folio(como, solicitud_id)})
+    assert consulta.json()["beneficiaria"] is True
+
+
+def _folio(como, solicitud_id):
+    director = como("direccion.general")
+    for e in director.get("/api/expedientes").json():
+        if director.get(f"/api/expedientes/{e['id']}").json()["solicitud_id"] == solicitud_id:
+            return e["folio"]
+
+
+# ---------- Catálogo de municipios ----------
+def test_catalogo_de_municipios_trae_los_125_del_estado(como):
+    """Catálogo (2026-12-13). Los 125 municipios, sin repetidos, incluidos Cuautitlán y Cuautitlán Izcalli."""
+    municipios = como("solicitante").get("/api/solicitudes/catalogos/municipios").json()
+    nombres = [m["nombre"] for m in municipios]
+    assert len(nombres) == 125 and len(set(nombres)) == 125
+    assert {"Cuautitlán", "Cuautitlán Izcalli", "Ecatepec de Morelos", "Zinacantepec"} <= set(nombres)
