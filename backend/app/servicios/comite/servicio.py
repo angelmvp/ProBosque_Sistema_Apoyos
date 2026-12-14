@@ -126,6 +126,26 @@ def guardar_acuerdos(sesion: Session, publicacion_id: int, usuario: Usuario, dat
     return acta
 
 
+def actualizar_corte(sesion: Session, publicacion_id: int, usuario: Usuario, monto) -> Priorizacion:
+    """Monto autorizado para el corte: se recalcula qué solicitudes caben y los acuerdos que siguen la propuesta
+    (los que el comité ya cambió con motivo se respetan). El presupuesto de la convocatoria no se modifica."""
+    priorizacion = _priorizacion(sesion, publicacion_id)
+    if priorizacion.estado == "cerrada":
+        raise Conflicto("El acta ya fue emitida y no se puede modificar el monto del corte.")
+    por_solicitud = {i.solicitud_id: i for i in priorizaciones.recalcular_corte(sesion, priorizacion, monto, usuario)}
+    acta = obtener_acta(sesion, priorizacion)
+    if acta is not None:
+        for acuerdo in sesion.scalars(select(AcuerdoComite).where(AcuerdoComite.acta_id == acta.id)):
+            item = por_solicitud.get(acuerdo.solicitud_id)
+            if item is None:
+                continue
+            if not acuerdo.modifica_propuesta:
+                acuerdo.decision = _EQUIVALENTE[item.resultado_propuesto]
+            acuerdo.modifica_propuesta = _cambia(item, acuerdo.decision)
+        sesion.flush()
+    return priorizacion
+
+
 def guardar_votos(sesion: Session, publicacion_id: int, usuario: Usuario, votos: list[dict]) -> ActaComite:
     priorizacion = _priorizacion(sesion, publicacion_id)
     if priorizacion.estado == "cerrada":
@@ -228,8 +248,12 @@ def contexto(sesion: Session, publicacion_id: int) -> dict:
     monto = sum((Decimal(a["monto"]) for a in aprobadas), Decimal("0"))
     return {
         "convocatoria": priorizaciones.resumen_convocatoria(sesion, priorizaciones.convocatoria(sesion, publicacion_id)),
-        "priorizacion": {"estado": priorizacion.estado, "presupuesto_total": priorizaciones.dinero(priorizacion.presupuesto_total),
-                         "cupos_maximos": priorizacion.cupos_maximos},
+        "priorizacion": {"estado": priorizacion.estado,
+                         "presupuesto_total": priorizaciones.dinero(priorizacion.presupuesto_total),
+                         "presupuesto_publicado": priorizaciones.dinero(priorizacion.presupuesto_total),
+                         "monto_autorizado": priorizaciones.dinero(priorizaciones.monto_del_corte(priorizacion)),
+                         "monto_autorizado_editado": priorizacion.monto_autorizado is not None,
+                         "editable": priorizacion.estado != "cerrada"},
         "acta": {"estado": acta.estado if acta else "sin_acta", "numero_acuerdo": acta.numero_acuerdo if acta else "",
                  "fecha_sesion": acta.fecha_sesion if acta else None, "emitida_en": acta.emitida_en if acta else None,
                  "quorum_requerido": quorum_requerido(len(activos))},
@@ -253,13 +277,11 @@ def validar(sesion: Session, priorizacion: Priorizacion, acta: ActaComite) -> li
     errores = []
     acuerdos = _acuerdos_efectivos(sesion, priorizacion, acta)
     aprobadas = [a for a in acuerdos if a["decision"] == "aprobada"]
-    if len(aprobadas) > priorizacion.cupos_maximos:
-        errores.append({"campo": "acuerdos", "mensaje":
-                        f"Las aprobadas ({len(aprobadas)}) superan los cupos ({priorizacion.cupos_maximos})."})
     monto = sum((Decimal(a["monto"]) for a in aprobadas), Decimal("0"))
-    if monto > priorizacion.presupuesto_total:
+    autorizado = priorizaciones.monto_del_corte(priorizacion)
+    if monto > autorizado:
         errores.append({"campo": "acuerdos", "mensaje":
-                        f"El monto aprobado ({monto}) supera el presupuesto ({priorizacion.presupuesto_total})."})
+                        f"El monto aprobado ({monto}) supera el monto autorizado para el corte ({autorizado})."})
     for a in aprobadas:
         if not a["juridico_procedente"]:
             errores.append({"campo": f"acuerdos.{a['solicitud_id']}", "mensaje":
@@ -362,9 +384,10 @@ def _pdf(sesion: Session, acta: ActaComite, priorizacion: Priorizacion, acuerdos
               [[str(n), x["folio"], x["nombre"], x["motivo"]] for n, x in enumerate(no_procedentes, start=1)],
               vacio="Sin solicitudes no aprobadas.")
 
-    doc.parrafo(f"Presupuesto de la convocatoria {pesos(priorizacion.presupuesto_total)} · monto aprobado "
-                f"{pesos(total)} · presupuesto restante {pesos(priorizacion.presupuesto_total - total)} · cupos "
-                f"{len(aprobadas)} de {priorizacion.cupos_maximos}. El comité resolvió las solicitudes en los "
+    autorizado = priorizaciones.monto_del_corte(priorizacion)
+    doc.parrafo(f"Presupuesto estimado publicado {pesos(priorizacion.presupuesto_total)} · monto autorizado por el "
+                f"comité para el corte {pesos(autorizado)} · monto aprobado {pesos(total)} · restante "
+                f"{pesos(autorizado - total)} · solicitudes aprobadas {len(aprobadas)}. El comité resolvió las solicitudes en los "
                 "términos de esta acta y autorizó la publicación de los listados. El acta es definitiva.")
     doc.firmas([(nombre_usuario, "Secretaría Técnica del Comité"), ("", "Presidencia del Comité")])
     return doc.construir()
