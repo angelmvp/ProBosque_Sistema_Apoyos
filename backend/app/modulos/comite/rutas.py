@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
-from app.modulos.comite.esquemas import AcuerdosEntrada, VotosEntrada
+from app.modulos.comite.esquemas import AcuerdosEntrada, CorteEntrada, VotosEntrada
 from app.nucleo.base_datos import obtener_sesion
 from app.servicios.archivos.almacenamiento import ruta_de_archivo
 from app.servicios.archivos.modelos import Archivo
@@ -30,6 +30,14 @@ def detalle(publicacion_id: int, _usuario=Depends(requiere_permiso(APROBAR)),
 def acuerdos(publicacion_id: int, entrada: AcuerdosEntrada, usuario: Usuario = Depends(requiere_permiso(APROBAR)),
              sesion: Session = Depends(obtener_sesion)):
     servicio.guardar_acuerdos(sesion, publicacion_id, usuario, entrada.model_dump(exclude_unset=True))
+    return servicio.contexto(sesion, publicacion_id)
+
+
+@router.put("/convocatorias/{publicacion_id}/corte",
+            summary="Monto autorizado para el corte: recalcula qué solicitudes caben (puede superar el presupuesto)")
+def corte(publicacion_id: int, entrada: CorteEntrada, usuario: Usuario = Depends(requiere_permiso(APROBAR)),
+          sesion: Session = Depends(obtener_sesion)):
+    servicio.actualizar_corte(sesion, publicacion_id, usuario, entrada.monto_autorizado)
     return servicio.contexto(sesion, publicacion_id)
 
 
