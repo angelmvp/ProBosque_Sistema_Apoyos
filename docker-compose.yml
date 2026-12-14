@@ -75,6 +75,7 @@ services:
       context: ./frontend
     environment:
       URL_BACKEND: http://backend:8000
+      NEXT_PUBLIC_HABILITAR_AUTOCOMPLETAR_INGRESO: ${HABILITAR_AUTOCOMPLETAR_INGRESO:-true}
     ports:
       - "3000:3000"
     volumes:

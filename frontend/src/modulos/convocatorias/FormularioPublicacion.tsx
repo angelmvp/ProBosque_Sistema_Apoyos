@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "@/compartido/api";
+import { CampoMonto } from "@/compartido/CampoMonto";
 import type { ProgramaPortal, PublicacionAdmin } from "@/compartido/tipos";
 
 /** HU-03: alta y edición (solo borradores) de una publicación con múltiples archivos. */
@@ -64,9 +65,9 @@ export function FormularioPublicacion({ existente }: { existente?: PublicacionAd
       <fieldset>
         <legend>Datos para priorizar los apoyos</legend>
         <label className="campo">Presupuesto total (MXN)
-          <input type="number" min="0" step="0.01" value={presupuesto} onChange={(e) => setPresupuesto(e.target.value)} /></label>
+          <CampoMonto valor={presupuesto} alCambiar={setPresupuesto} /></label>
         <label className="campo">Tarifa por hectárea (MXN)
-          <input type="number" min="0" step="0.01" value={tarifa} onChange={(e) => setTarifa(e.target.value)} /></label>
+          <CampoMonto valor={tarifa} alCambiar={setTarifa} /></label>
         <p className="nota">Sin estos dos datos la convocatoria no se puede priorizar.</p>
       </fieldset>
       {existente?.archivos.length ? (
