@@ -246,3 +246,18 @@ Igual que PS: por la API el 2026-12-10, sin navegador. Convocatoria id 4: $1,200
 | 16 | HU-26 | convocatoria 4 cerrada: 16, 17 y 18 en **`concluida`** | ✅ API |
 
 **Nota:** las solicitudes de PS y RHF de `solicitante` (ids 10 y 16) aparecen en su «Mis solicitudes» junto a `CC2026-01`. Con esto quedan también las solicitudes de ejemplo de HU-22 «arriba del tope de 50 ha» en PS y RHF (ids 12 y 18).
+
+
+## Avance de la rama `cambios-2026-12-13` (2026-12-13)
+
+- [x] Quitar el máximo de cupos; el corte es solo por presupuesto (migración 0015).
+- [x] Campo editable «Monto autorizado para el corte» con el presupuesto publicado visible aparte (`/comite/{id}`).
+- [x] Convocatoria cerrada: no se crea ni se envía solicitud; lo enviado se consulta.
+- [x] Nombre censurado en resultados por omisión.
+- [x] Refrendo buscado en registros previos con «no existe» (migración 0016).
+- [x] Firma del contrato con botón «Firmar» (migración 0017).
+- [x] Nómina por lote FIFO por transferencia y confirmación de recepción (migración 0018).
+- [x] HU-21 en dos etapas, técnico de campo y Delegación (migración 0019).
+- [x] HU-25/35: filtro por programa y sustitución decidida por el Comité.
+- [x] Pasaporte como identificación; la CURP ya no cuenta.
+- [ ] Sigue pendiente: documentos del expediente, condiciones de cierre, padrón PDF y marca de beneficiaria, Leaflet local, visor PDF, caché de masa forestal, municipios, matriz de roles y datos de prueba de PS y RHF (ver `docs/decisiones.md`).
