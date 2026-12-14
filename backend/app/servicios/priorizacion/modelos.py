@@ -25,7 +25,10 @@ class Priorizacion(Base):
     publicacion_id: Mapped[int] = mapped_column(ForeignKey("publicaciones.id"), unique=True)
     estado: Mapped[str] = mapped_column(String(20), default="propuesta")  # propuesta | enviada_comite | cerrada
     presupuesto_total: Mapped[Decimal] = mapped_column(Numeric(14, 2))
-    cupos_maximos: Mapped[int] = mapped_column(Integer)
+    # Monto autorizado por el comité para el corte (2026-12-13). Vacío = el presupuesto publicado. Puede ser mayor.
+    monto_autorizado: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)
+    monto_autorizado_por_id: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id"), nullable=True)
+    monto_autorizado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     generada_por_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"))
     generada_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     enviada_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -41,6 +44,6 @@ class PriorizacionItem(Base):
     puntaje: Mapped[int] = mapped_column(Integer)
     monto: Mapped[Decimal] = mapped_column(Numeric(14, 2))
     resultado_propuesto: Mapped[str] = mapped_column(String(20))  # asignada | lista_espera
-    motivo: Mapped[str] = mapped_column(String(30), default="")  # cupo_agotado | presupuesto_insuficiente | ""
+    motivo: Mapped[str] = mapped_column(String(30), default="")  # presupuesto_insuficiente | ""
     orden_lista_espera: Mapped[int | None] = mapped_column(Integer, nullable=True)
     presupuesto_restante: Mapped[Decimal] = mapped_column(Numeric(14, 2))
