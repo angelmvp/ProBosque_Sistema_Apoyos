@@ -64,8 +64,9 @@ El equipo pidió borrar las convocatorias y solicitudes de las pruebas anteriore
 | 2 | HU-02 | sin sesión | `/programas/plantaciones_sustentables` con la convocatoria y los formatos | ❓ sin confirmar por el equipo |
 | 3 | HU-04 a 06 | `solicitante` | solicitud `enviada` con acuse | ✅ hecho (2026-12-14): **`PRE-PS2026-03`, id 90**, `enviada`, 5 ha, Almoloya de Juárez |
 | — | correcciones al paso 3 | `solicitante` | autollenado con los datos de la cuenta; INE por defecto; registro de plantación también en PS con mantenimiento navideño; acuse en dos columnas; 501-A y 502 en PDF de 2 hojas; firmas de muestra en los documentos generados | 🔧 aplicadas el 2026-12-14. Revisados en PDF solo 501-A, 502, acuse de envío y contrato de ejemplo: **mirar cada documento al llegar a su paso** |
-| 4 | HU-07 y 08 | `delegacion.toluca` | folio `PS2026-01`, `recibida` (con faltantes: `con_faltantes`) | ▶ siguiente. Las acompañantes (ids 91 a 93) ya están `enviada`: falta recibirlas |
-| 5 | HU-09 | `coordinador.tecnico`, técnico asignado | visita y diagnóstico, `diagnosticado` | |
+| — | formatos llenos en PDF (pedido del equipo) | `delegacion.toluca`, expediente | 501-A y 502 en PDF desde `/recepcion/{id}` y en «Documentos generados» del expediente | ✅ aplicado y confirmado por el equipo el 2026-12-14 |
+| 4 | HU-07 y 08 | `delegacion.toluca` | folio `PS2026-01`, `recibida` (con faltantes: `con_faltantes`) | ✅ hecho (2026-12-14): id 90 → `PS2026-01`, recibida a mano. Las ids 91 a 93 → `PS2026-02` a `04`, recibidas por la API. HU-08 (faltantes) no se probó |
+| 5 | HU-09 | `coordinador.tecnico`, técnico asignado | visita y diagnóstico, `diagnosticado` | ▶ siguiente. Visitas `programada`: id 31 (`PS2026-01`) y 33 con `tecnico.campo`; 32 y 34 con `tecnico.campo2` |
 | 6 | HU-10 y 10.5 | técnico, `delegacion.toluca` | polígono levantado y validado | |
 | 7 | HU-11 | `tecnico.dictaminador` | `dictaminada` | |
 | 8 | HU-12 | `unidad.juridica` | `factible` | |
@@ -137,62 +138,104 @@ El profesor revisó el flujo de CC con datos de prueba. La solicitante 1 (Juan P
 
 ## Checklist de correcciones del profesor (por hacer)
 
-Marcar con `[x]` al terminar y revisar a mano. Cada ítem nuevo con criterio de aceptación lleva su prueba (ver `CLAUDE.md`) y su nota en `docs/decisiones.md`.
+Marcar con `[x]` **solo después de comprobarlo en pantalla**. Cada ítem nuevo con criterio de aceptación lleva su prueba (ver `CLAUDE.md`) y su nota en `docs/decisiones.md`.
 
-**Demostración y entorno**
-- [ ] Arreglar la importación de Leaflet en la captura del polígono (cargarlo local, sin depender de internet).
-- [ ] Revisar el visor de PDF: falla intermitente al abrir documentos.
-- [ ] Masa forestal: que cargue sus datos con internet inestable (caché o datos locales).
-- [ ] Documentar el arranque de masa forestal (v6) junto con Docker: README, `docs/estado-del-repo.md` y `CLAUDE.md`; confirmar que la rama de masa forestal viaje con la entrega.
-- [ ] Ampliar `LISTA-DE-PRUEBAS.md` con CURP válidas, listas para copiar.
+Los grupos salen de una revisión del 2026-12-14 que comparó la lista contra el historial de git y el código local. **No se ejecutó ni se probó nada:** «en el código» significa programado, no que funcione. Parte de ese código está sin commit (`/mis-pagos`, `/informe-final`, datos bancarios): reconstruye antes de comprobar.
 
-**Expediente y documentos generados**
-- [ ] Agregar al expediente el PDF de constancia de aprobación en el programa.
-- [ ] Revisar qué falta en el expediente y qué documentos se generan en cada paso.
-- [ ] Acuse de visita.
-- [ ] Generar una minuta como documento producido por cada paso.
-- [ ] Documento de la visita más su minuta.
-- [ ] Constancia de aprobación en PDF.
-- [ ] Mostrar en el expediente lo que ya se envió (en algún punto ya hay un «enviado»).
+El mensaje entre paréntesis indica de qué sección venía el ítem.
 
-**Solicitudes y convocatoria**
-- [ ] Validación de solicitudes después del cierre de la convocatoria.
-- [ ] Mejorar «Mi inicio» para que no sea solo texto.
+### A. En el código y completas: comprobar en pantalla
 
-**Contrato**
-- [ ] Jurídico no modifica el contrato: los responsables son el ejecutante y el firmante.
-- [ ] «Liberar para firma» sin observaciones.
-- [ ] Poner firma y fecha en el contrato al aprobarlo.
-- [ ] Firma digital: que firme el usuario.
+- [ ] **A1.** (Demostración) Documentar el arranque de masa forestal (v6) junto con Docker: README, `docs/estado-del-repo.md` y `CLAUDE.md`; confirmar que la rama de masa forestal viaje con la entrega.
+  - *Contra qué:* leer los tres archivos. La rama aún no está en `main`.
+- [ ] **A2.** (Demostración) Ampliar `LISTA-DE-PRUEBAS.md` con CURP válidas, listas para copiar.
+  - *Contra qué:* `docs/lista-de-pruebas.md`.
+- [ ] **A3.** (Expediente) Constancia de aprobación en PDF, agregada al expediente (antes eran dos ítems).
+  - *Contra qué:* expediente de una solicitud aprobada por el comité.
+- [ ] **A4.** (Expediente) Documento de la visita más su minuta.
+  - *Contra qué:* expediente después de cerrar una visita técnica.
+- [ ] **A5.** (Solicitudes) Mejorar «Mi inicio» para que no sea solo texto.
+  - *Contra qué:* `/inicio` con varios roles.
+- [ ] **A6.** (Contrato) «Liberar para firma» sin observaciones.
+  - *Contra qué:* `unidad.juridica`: el botón libera sin enviar el texto (el cuadro de observaciones sigue visible para «Devolver»).
+- [ ] **A7.** (Contrato) Firma digital: que firme el usuario.
+  - *Contra qué:* `solicitante`, «Mi contrato», botón «Firmar».
+- [ ] **A8.** (Verificación) Visita del técnico de campo para verificar los informes finales, con su documento y minuta.
+  - *Contra qué:* `/verificaciones`: primero la visita del técnico, después la resolución de la Delegación.
+- [ ] **A9.** (Pago) Generación de la nómina.
+  - *Contra qué:* `finanzas`, `/pagos`, «Nómina de pagos».
+- [ ] **A10.** (Pago) Botón para pagar.
+  - *Contra qué:* misma pantalla.
+- [ ] **A11.** (Pago) Solicitudes de pago generales (en lote), no una por una.
+  - *Contra qué:* «Procesar nómina».
+- [ ] **A12.** (Cierre) Cerrar con todas las solicitudes: definir las condiciones para poder cerrar el programa.
+  - *Contra qué:* intentar cerrar con una `verificada` sin pagar. Las `enviada` y `recibida` no bloquean.
+- [ ] **A13.** (Cierre) Padrón de beneficiarios en PDF: no solo aprobados, sino quienes ya recibieron el apoyo. Es parte de la conclusión.
+  - *Contra qué:* `/cierre/{id}`.
+- [ ] **A14.** (Cierre) Marcar como beneficiaria a la persona que ya recibió el apoyo.
+  - *Contra qué:* `/mi-resultado` con un folio ya pagado.
+- [ ] **A15.** (Equipo) Identificación oficial: aceptar también el **pasaporte**; la CURP no cuenta como identificación oficial.
+  - *Contra qué:* paso del formato FO-PB-502.
+- [ ] **A16.** (Equipo) Si no existe el registro que se busca (el equipo escribió «referendo», por confirmar a qué pantalla se refiere), mostrar «no existe» en vez de una pantalla vacía.
+  - *Contra qué:* buscar un folio de refrendo inventado.
 
-**Verificación y pago**
-- [ ] Visita del técnico de campo para verificar los informes finales, con su documento y minuta.
-- [ ] Generación de la nómina.
-- [ ] FIFO para el pago y para las solicitudes.
-- [ ] Quitar la condición que hay en la parte de pagos de administración.
-- [ ] Botón para pagar.
-- [ ] Solicitudes de pago generales (en lote), no una por una.
-- [ ] Validar por tipo de pago (efectivo, clave, cheque) para ahorrar captura.
-- [ ] La fecha no se captura: se toma del sistema.
-- [ ] Acuse de recepción del dinero por parte del usuario.
+### B. A medias: falta algo
 
-**Cierre del programa y padrón**
-- [ ] Cerrar con todas las solicitudes: definir las condiciones para poder cerrar el programa.
-- [ ] Padrón de beneficiarios en PDF: no solo aprobados, sino quienes ya recibieron el apoyo. Es parte de la conclusión.
-- [ ] Marcar como beneficiaria a la persona que ya recibió el apoyo (hoy solo aparece como solicitante).
-- [ ] Recuperar a quienes no cumplieron (no hicieron sus actividades o fallecieron) y pasar su cupo; aplica también a la lista de espera.
-- [ ] Estadísticas para el dashboard.
+- [ ] **B1.** (Pago) Acuse de recepción del dinero por parte del usuario.
+  - *Falta:* **no hay botón en ninguna pantalla**; solo existe en la API y en `semillas/acompanantes.py`.
+- [ ] **B2.** (Pago) La fecha no se captura: se toma del sistema.
+  - *Falta:* la nómina sí la toma, pero `/pagos/registrar/{id}` todavía la pide.
+- [ ] **B3.** (Pago) Validar por tipo de pago (efectivo, clave, cheque) para ahorrar captura.
+  - *Falta:* solo hay cheque o depósito; no hay efectivo.
+- [ ] **B4.** (Pago) FIFO para el pago y para las solicitudes.
+  - *Falta:* pagos y visitas sí van en FIFO; la priorización va por puntaje.
+- [ ] **B5.** (Contrato) Poner firma y fecha en el contrato al aprobarlo.
+  - *Falta:* la persona beneficiaria queda con fecha y hora; Jurídico firma sin fecha propia.
+- [ ] **B6.** (Expediente) Acuse de visita.
+  - *Falta:* solo lo genera la visita de verificación (HU-21), no la visita técnica (HU-09).
+- [ ] **B7.** (Expediente) Generar una minuta como documento producido por cada paso.
+  - *Hay:* visita, dictamen técnico, dictamen jurídico, comité, contrato y verificación. *No se vio:* recepción, priorización, resultados, pago ni cierre.
+- [ ] **B8.** (Demostración) Arreglar la importación de Leaflet en la captura del polígono (cargarlo local, sin depender de internet).
+  - *Falta:* va empacado y tiene respaldo; probarlo sin internet.
+- [ ] **B9.** (Demostración) Revisar el visor de PDF: falla intermitente al abrir documentos.
+  - *Falta:* solo se agregó «Recargar visor»; la causa no se reprodujo.
+- [ ] **B10.** (Demostración) Masa forestal: que cargue sus datos con internet inestable (caché o datos locales).
+  - *Falta:* el mapa de uso de suelo usa la última copia; probar las demás fuentes sin red.
+- [ ] **B11.** (Revisión) Cargar más registros de prueba en los distintos programas, para mostrar los diferentes flujos y excepciones.
+  - *Falta:* está el script de acompañantes, pero no hay excepciones cargadas.
 
-**Correcciones que mandó el equipo (2026-12-11)**
-- [ ] Si no existe el registro que se busca (el equipo escribió «referendo», por confirmar a qué pantalla se refiere), mostrar un error o mensaje de «no existe» en vez de una pantalla vacía.
-- [ ] Identificación oficial: aceptar también el **pasaporte**; la CURP no cuenta como identificación oficial.
-- [ ] Filtros por programa en cada unidad, para que no tenga que ver todos los expedientes juntos.
+### C. Sin hacer
+
+- [ ] **C1.** (Equipo) Filtros por programa en cada unidad, para que no tenga que ver todos los expedientes juntos.
+  - *Hoy:* solo se vieron en recepción, priorización e incumplimientos.
+- [ ] **C2.** (Cierre) Estadísticas para el dashboard.
+  - *Hoy:* se descartaron.
+- [ ] **C3.** (Revisión) Armar una convocatoria donde se lleve todo el dinero, para mostrar cómo es el corte.
+  - *Hoy:* hay guía en `docs/lista-de-pruebas.md`, sin datos armados.
+- [ ] **C4.** (Revisión) Recorrer PS y RHF completas en el navegador con los datos de prueba y la lista de CURP a la mano.
+  - *Hoy:* PS va en el paso 4; RHF no ha empezado.
+- [ ] **C5.** (Expediente) Revisar qué falta en el expediente y qué documentos se generan en cada paso.
+  - *Hoy:* no se encontró esa revisión por escrito.
+
+### D. Falta decidir qué se pidió
+
+- [ ] **D1.** (Contrato) Jurídico no modifica el contrato: los responsables son el ejecutante y el firmante.
+  - *Hoy:* Jurídico no tiene permiso de editar, pero sí de devolver con observaciones.
+- [ ] **D2.** (Expediente) Mostrar en el expediente lo que ya se envió (en algún punto ya hay un «enviado»).
+  - *Hoy:* lista documentos presentados y generados.
+- [ ] **D3.** (Solicitudes) Validación de solicitudes después del cierre de la convocatoria.
+  - *Hoy:* se bloquea crear y enviar solicitudes.
+- [ ] **D4.** (Pago) Quitar la condición que hay en la parte de pagos de administración.
+  - *Hoy:* se quitaron las etiquetas «A espera de revisión» y «Validación».
+- [ ] **D5.** (Cierre) Recuperar a quienes no cumplieron (no hicieron sus actividades o fallecieron) y pasar su cupo; aplica también a la lista de espera.
+  - *Hoy:* existe la baja y la sustitución (HU-25 y 35); falta probarlas.
+
+### Riesgo aparte para la demostración
+
+`.env.ejemplo` trae `RESULTADOS_NOMBRE_COMPLETO=true`, contrario a la decisión del 2026-12-13. Si el `.env` se copió de ahí, los PDF de resultados salen con el nombre completo.
 
 **Preparación para la siguiente revisión del profesor**
 - El profesor revisará **solo Plantaciones Sustentables (PS) y Reforestación (RHF)**. Hoy PS y RHF solo se recorrieron por API y sus pantallas **no se han revisado a mano**: hay que recorrerlas en el navegador, como se hizo con CC. Si todo está bien la calificación es 6; si se presenta algo más, sube.
-- [ ] Cargar más registros de prueba en los distintos programas, para mostrar los diferentes flujos y excepciones.
-- [ ] Armar una convocatoria donde se lleve todo el dinero, para mostrar cómo es el corte de la convocatoria.
-- [ ] Recorrer PS y RHF completas en el navegador con los datos de prueba y la lista de CURP a la mano.
 
 **Estado de la base tras la demostración del profesor (2026-12-10, convocatoria 1, `probosque`):** este es el flujo vigente. Sustituye a los registros anteriores del recorrido por solicitud (ids 1 a 9, `CC2026-01` a `08`, y la copia `probosque_copia_cc`), que ya no corresponden a la base.
 
