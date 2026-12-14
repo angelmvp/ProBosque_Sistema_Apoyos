@@ -46,16 +46,39 @@ def _guardar_clabe(como, solicitud_id, clabe=None, usuario="solicitante", **extr
     return como(usuario).put(f"/api/contratos/mio/{solicitud_id}/datos-bancarios", data=datos)
 
 
-# Tres personas con puntajes 75, 55 y 30 (40 000, 80 000 y 40 000 pesos) y un solo cupo: la primera se aprueba y las
+# Tres personas con puntajes 75, 55 y 30 (40 000, 80 000 y 40 000 pesos) y 60 000 pesos de presupuesto: la primera se aprueba y las
 # otras dos quedan en la lista de espera, en ese orden.
 ESPECIFICACIONES = (("solicitante", 5, VIABILIDAD_CICLO), ("solicitante3", 10, {"zona_prioritaria": True}),
                     ("solicitante4", 5, {}))
 
 
 def _con_lista_de_espera(como, pdf, presupuesto="60000", especificaciones=ESPECIFICACIONES):
-    """Acta emitida con un cupo. Devuelve `(publicacion_id, [solicitud_id, ...])` en el orden de las personas."""
-    return hasta_acta(como, pdf, programa=CC, especificaciones=especificaciones,
-                      priorizacion={**PRIORIZACION_CICLO, "presupuesto_total": presupuesto, "cupos_maximos": 1})
+    """Acta emitida con lista de espera. El corte es solo por presupuesto (sin máximo de cupos):
+    con 60 000 pesos solo cabe la primera; con presupuestos mayores, el comité deja a la última en la
+    lista de espera por decisión propia. Devuelve `(publicacion_id, [solicitud_id, ...])`."""
+    from app.nucleo.tiempo import fecha_hoy
+    from pruebas.ayudas import hasta_propuesta_enviada, registrar_votos
+    publicacion_id, ids = hasta_propuesta_enviada(
+        como, pdf, programa=CC, especificaciones=especificaciones,
+        priorizacion={**PRIORIZACION_CICLO, "presupuesto_total": presupuesto})
+    secretaria = como("direccion.general")
+    acuerdos = []
+    if len(ids) == 3 and int(presupuesto) > 60000:
+        acuerdos = [{"solicitud_id": ids[2], "decision": "lista_espera", "motivo": "Decisión del comité."}]
+    r = secretaria.put(f"/api/comite/convocatorias/{publicacion_id}/acuerdos",
+                       json={"fecha_sesion": fecha_hoy().isoformat(), "acuerdos": acuerdos})
+    assert r.status_code == 200, r.text
+    registrar_votos(como, publicacion_id)
+    r = secretaria.post(f"/api/comite/convocatorias/{publicacion_id}/acta/emitir")
+    assert r.status_code == 200, r.text
+    return publicacion_id, ids
+
+
+def _incorporar(como, baja_id, usuario="direccion.general", candidata_id=None, motivo="Acuerdo del Comité."):
+    """El Comité decide a quién incorporar: por omisión, la que el sistema sugiere como primera que cabe."""
+    if candidata_id is None:
+        candidata_id = como(usuario).get(f"/api/sustituciones/bajas/{baja_id}").json()["sugerida_id"]
+    return como(usuario).post(f"/api/sustituciones/bajas/{baja_id}", json={"candidata_id": candidata_id, "motivo": motivo})
 
 
 def _firmar(como, pdf, solicitud_id, usuario="solicitante"):
@@ -284,7 +307,7 @@ def test_hu35_ca1_la_sustituta_sale_de_la_lista_de_espera_y_recibe_contrato(como
     # La primera de la lista (80 000) no cabe en los 60 000 libres: se sigue con la siguiente y queda registrado.
     assert [(c["solicitud_id"], c["cabe"]) for c in contexto["candidatas"]] == [(grande, False), (chica, True)]
     assert contexto["sugerida_id"] == chica
-    r = direccion.post(f"/api/sustituciones/bajas/{primera}", json={})
+    r = _incorporar(como, primera)
     assert r.status_code == 201, r.text
     sustitucion = r.json()["sustitucion"]
     assert sustitucion["sustituta_solicitud_id"] == chica and sustitucion["monto_aprobado"] == "40000.00"
@@ -293,7 +316,7 @@ def test_hu35_ca1_la_sustituta_sale_de_la_lista_de_espera_y_recibe_contrato(como
     # Entra al flujo de contrato con el monto de la sustitución (el acta del comité no se edita).
     r = como("direccion.restauracion").post(f"/api/contratos/solicitudes/{chica}", json={"actividades": "Plantar."})
     assert r.status_code == 201 and r.json()["monto_total"] == "40000.00", r.text
-    assert direccion.post(f"/api/sustituciones/bajas/{primera}", json={}).status_code == 409  # una sola vez
+    assert _incorporar(como, primera, candidata_id=chica).status_code == 409  # una sola vez
     assert direccion.get("/api/sustituciones").json()["pendientes"] == []
 
 
@@ -303,7 +326,7 @@ def test_hu35_ca2_sin_candidatos_responde_que_no_hay(como, pdf_valido):
                                      especificaciones=(("solicitante", 5, VIABILIDAD_CICLO),))
     _firmar(como, pdf_valido, ids[0])
     assert _incidencia(como, ids[0], "baja").status_code == 201
-    r = como("direccion.general").post(f"/api/sustituciones/bajas/{ids[0]}", json={})
+    r = _incorporar(como, ids[0])
     assert r.status_code == 409 and "no hay candidatos en la lista de espera" in r.json()["mensaje"].lower()
 
 
@@ -341,7 +364,7 @@ def test_hu35_una_baja_por_plazo_vencido_tambien_se_sustituye(como, pdf_valido):
     assert _estado(como, ids[0]) == "baja"
     contexto = como("direccion.general").get(f"/api/sustituciones/bajas/{ids[0]}").json()
     assert contexto["baja"]["motivo"] == "No firmó el contrato dentro del plazo."
-    assert como("direccion.general").post(f"/api/sustituciones/bajas/{ids[0]}", json={}).status_code == 201
+    assert _incorporar(como, ids[0]).status_code == 201
 
 
 def test_hu35_roles_y_estados(como, pdf_valido):
@@ -365,7 +388,7 @@ def test_hu35_los_resultados_ya_publicados_no_se_editan_y_el_cierre_cuenta_la_su
     assert antes.status_code == 200, antes.text
     _firmar(como, pdf_valido, ids[0])
     assert _incidencia(como, ids[0], "baja").status_code == 201
-    assert como("direccion.general").post(f"/api/sustituciones/bajas/{ids[0]}", json={}).status_code == 201
+    assert _incorporar(como, ids[0]).status_code == 201
     assert como("direccion.restauracion").get(url).json() == antes.json()
     cierre = como("direccion.general").get(f"/api/cierre/convocatorias/{publicacion_id}").json()
     assert cierre["resumen"]["sustituciones"] == 1 and cierre["resumen"]["bajas"] == 1
@@ -442,7 +465,7 @@ def test_hu28_la_sustitucion_se_ve_en_la_consulta(como, pdf_valido):
     _publicar(como, publicacion_id)
     _firmar(como, pdf_valido, ids[0])
     _incidencia(como, ids[0], "baja")
-    assert como("direccion.general").post(f"/api/sustituciones/bajas/{ids[0]}", json={}).status_code == 201
+    assert _incorporar(como, ids[0]).status_code == 201
     baja = _consultar(como, _folio(como, ids[0])).json()
     assert baja["estado"] == "baja" and "asignó a otra persona" in baja["sustitucion"]
     sustituta = _consultar(como, _folio(como, ids[1], "solicitante3"), "solicitante3").json()
@@ -458,3 +481,45 @@ def test_hu28_solo_la_persona_solicitante_consulta(como, pdf_valido):
         assert _consultar(como, folio, usuario).status_code == 403
     assert como("solicitante").get("/api/solicitudes/resultado").status_code == 404  # sin folio
     assert _consultar(como, folio.lower()).status_code == 200  # el folio no distingue mayúsculas
+
+
+def test_hu35_el_sistema_no_elige_a_quien_reemplaza_lo_decide_el_comite(como, pdf_valido):
+    """HU-35 (2026-12-13): sin candidata y sin la decisión del Comité no se aplica la sustitución."""
+    _, ids = _con_lista_de_espera(como, pdf_valido, presupuesto="60000")
+    _firmar(como, pdf_valido, ids[0])
+    assert _incidencia(como, ids[0], "baja").status_code == 201
+    direccion = como("direccion.general")
+    assert direccion.post(f"/api/sustituciones/bajas/{ids[0]}", json={}).status_code == 422
+    assert direccion.post(f"/api/sustituciones/bajas/{ids[0]}", json={"candidata_id": ids[2]}).status_code == 422
+    assert _incorporar(como, ids[0], candidata_id=ids[2]).status_code == 201
+
+
+def test_hu25_la_bandeja_de_incumplimientos_se_filtra_por_programa(como, pdf_valido):
+    """HU-25 (2026-12-13): Unidad Jurídica filtra a las personas beneficiarias por programa."""
+    _, ids = _con_lista_de_espera(como, pdf_valido, presupuesto="60000")
+    _firmar(como, pdf_valido, ids[0])
+    juridica = como("unidad.juridica")
+    todos = juridica.get("/api/incidencias").json()["casos"]
+    assert ids[0] in [c["solicitud_id"] for c in todos]
+    assert ids[0] in [c["solicitud_id"] for c in juridica.get("/api/incidencias?programa=capturando_carbono").json()["casos"]]
+    assert juridica.get("/api/incidencias?programa=plantaciones_sustentables").json()["casos"] == []
+
+
+def test_hu35_el_presupuesto_libre_usa_el_monto_autorizado_por_el_comite(como, pdf_valido):
+    """Corte (2026-12-13): con un monto autorizado mayor al publicado, el dinero libre de una baja se calcula con él."""
+    from pruebas.ayudas import hasta_propuesta_enviada, registrar_votos
+    from app.nucleo.tiempo import fecha_hoy
+    publicacion_id, ids = hasta_propuesta_enviada(
+        como, pdf_valido, programa=CC, especificaciones=ESPECIFICACIONES,
+        priorizacion={**PRIORIZACION_CICLO, "presupuesto_total": "60000"})
+    secretaria = como("direccion.general")
+    assert secretaria.put(f"/api/comite/convocatorias/{publicacion_id}/corte", json={"monto_autorizado": 100000}).status_code == 200
+    assert secretaria.put(f"/api/comite/convocatorias/{publicacion_id}/acuerdos", json={
+        "fecha_sesion": fecha_hoy().isoformat(), "acuerdos": []}).status_code == 200
+    registrar_votos(como, publicacion_id)
+    assert secretaria.post(f"/api/comite/convocatorias/{publicacion_id}/acta/emitir").status_code == 200
+    _firmar(como, pdf_valido, ids[0])
+    assert _incidencia(como, ids[0], "baja").status_code == 201
+    contexto = secretaria.get(f"/api/sustituciones/bajas/{ids[0]}").json()
+    # 100 000 autorizados - 40 000 de la tercera (que sí cupo) = 60 000; con el publicado (60 000) serían 20 000
+    assert contexto["convocatoria"]["presupuesto_libre"] == "60000.00"

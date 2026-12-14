@@ -17,7 +17,7 @@ MENU_ESPERADO = {
     "direccion.restauracion": {"inicio", "dictamenes", "expedientes_todos", "juridico", "priorizacion", "resultados",
                                "contratos", "pagos", "cierre", "incidencias", "sustituciones"},
     "coordinador.tecnico": {"inicio", "visitas", "expedientes_todos"},
-    "tecnico.campo": {"inicio", "visitas", "poligonos", "expedientes_todos"},
+    "tecnico.campo": {"inicio", "visitas", "poligonos", "expedientes_todos", "visitas_verificacion"},
     "tecnico.dictaminador": {"inicio", "dictamenes", "visitas", "poligonos", "expedientes_todos"},
     "unidad.juridica": {"inicio", "juridico", "priorizacion", "contratos", "incidencias"},
     "finanzas": {"inicio", "apoyos", "pagos"},

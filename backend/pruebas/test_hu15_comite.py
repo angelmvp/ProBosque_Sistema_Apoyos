@@ -7,7 +7,7 @@ from app.nucleo.tiempo import fecha_hoy
 from app.servicios.seguimiento.modelos import Notificacion
 from pruebas.ayudas import hasta_acta, hasta_propuesta_enviada, registrar_votos
 
-GRANDE = {"presupuesto_total": "1000000", "cupos_maximos": 3, "tarifa_por_ha": "8000"}
+GRANDE = {"presupuesto_total": "1000000", "tarifa_por_ha": "8000"}
 
 
 def _url(publicacion_id, sufijo=""):
@@ -91,28 +91,16 @@ def test_hu15_ca3_la_decision_y_la_solicitud_deben_ser_validas(como, pdf_valido)
         "fecha_sesion": "2999-01-01"}).status_code == 422
 
 
-def test_hu15_ca4_no_se_emite_si_se_exceden_los_cupos(como, pdf_valido):
-    """HU-15-CA-4: con presupuesto de sobra, aprobar a la lista de espera por cupo rebasa los cupos."""
-    publicacion_id, (a, b, c, d) = hasta_propuesta_enviada(como, pdf_valido, priorizacion=GRANDE)
-    secretaria = como("direccion.general")
-    secretaria.put(_url(publicacion_id, "/acuerdos"), json={"fecha_sesion": _fecha(), "acuerdos": [
-        {"solicitud_id": d, "decision": "aprobada", "motivo": "Atiende una zona prioritaria."}]})
-    registrar_votos(como, publicacion_id)
-    r = secretaria.post(_url(publicacion_id, "/acta/emitir"))
-    assert r.status_code == 422
-    assert [c_["mensaje"] for c_ in r.json()["campos"]] == ["Las aprobadas (4) superan los cupos (3)."]
-
-
 def test_hu15_ca4_no_se_emite_si_se_excede_el_presupuesto(como, pdf_valido):
-    """HU-15-CA-4: mover a la espera por presupuesto hacia aprobada rebasa el presupuesto."""
+    """HU-15-CA-4: mover a la espera por presupuesto hacia aprobada rebasa el monto autorizado para el corte."""
     publicacion_id, (a, b, c, d) = hasta_propuesta_enviada(como, pdf_valido)
     secretaria = como("direccion.general")
     secretaria.put(_url(publicacion_id, "/acuerdos"), json={"fecha_sesion": _fecha(), "acuerdos": [
-        {"solicitud_id": d, "decision": "no_aprobada", "motivo": "Libera un cupo."},
+        {"solicitud_id": d, "decision": "no_aprobada", "motivo": "Libera presupuesto."},
         {"solicitud_id": c, "decision": "aprobada", "motivo": "Zona prioritaria."}]})
     registrar_votos(como, publicacion_id)
     r = secretaria.post(_url(publicacion_id, "/acta/emitir"))
-    assert r.status_code == 422 and "supera el presupuesto" in r.json()["campos"][0]["mensaje"]
+    assert r.status_code == 422 and "supera el monto autorizado para el corte" in r.json()["campos"][0]["mensaje"]
 
 
 @pytest.mark.parametrize("kwargs,fragmento", [
@@ -179,7 +167,7 @@ def test_hu15_ca5_el_acta_emitida_es_inmutable_y_va_al_expediente_de_cada_solici
 
 def test_hu15_la_propuesta_debe_estar_enviada_al_comite(como, pdf_valido):
     from pruebas.ayudas import hasta_factible
-    hasta_factible(como, pdf_valido, priorizacion={"presupuesto_total": "1000", "cupos_maximos": 1, "tarifa_por_ha": "1"})
+    hasta_factible(como, pdf_valido, priorizacion={"presupuesto_total": "1000", "tarifa_por_ha": "1"})
     publicacion_id = como("direccion.general").get("/api/priorizacion/convocatorias").json()["convocatorias"][0]["id"]
     como("direccion.general").post(f"/api/priorizacion/convocatorias/{publicacion_id}/propuesta")
     assert como("direccion.general").get(_url(publicacion_id)).status_code == 409  # sigue en propuesta

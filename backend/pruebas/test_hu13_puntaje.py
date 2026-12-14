@@ -7,7 +7,7 @@ from app.servicios.priorizacion import puntaje as reglas
 from pruebas.ayudas import hasta_dictaminada, hasta_factible
 
 TODO = {"zona_prioritaria": True, "sin_sobreposicion": True, "primera_vez": True}
-PRIORIZACION = {"presupuesto_total": "1000000", "cupos_maximos": 3, "tarifa_por_ha": "8000"}
+PRIORIZACION = {"presupuesto_total": "1000000", "tarifa_por_ha": "8000"}
 
 
 def _puntos(detalle):

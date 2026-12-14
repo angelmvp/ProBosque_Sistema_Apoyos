@@ -17,7 +17,7 @@ from app.servicios.autenticacion.modelos import Rol, Usuario
 from app.servicios.publicacion.modelos import Publicacion
 from pruebas.ayudas import borrador, enviar, publicar_si_falta, revisar_todo
 
-PRIORIZACION = {"presupuesto_total": "1000000", "cupos_maximos": 3, "tarifa_por_ha": "8000"}
+PRIORIZACION = {"presupuesto_total": "1000000", "tarifa_por_ha": "8000"}
 
 
 # ---------- migración ----------
@@ -47,7 +47,7 @@ def test_migraciones_desde_base_vacia_coinciden_con_los_modelos():
         propias = {"personas_incumplidas", "dictamenes_juridicos", "puntajes", "priorizaciones",
                    "priorizacion_items", "integrantes_comite", "actas_comite", "votos_comite",
                    "acuerdos_comite", "resultados_publicados", "resultados_items"}
-        columnas_nuevas = {("publicaciones", "presupuesto_total"), ("publicaciones", "cupos_maximos"),
+        columnas_nuevas = {("publicaciones", "presupuesto_total"),
                            ("publicaciones", "tarifa_por_ha"), ("solicitudes", "monto_solicitado")}
         for diferencia in diferencias:
             for operacion in (diferencia if isinstance(diferencia, list) else [diferencia]):
@@ -98,11 +98,11 @@ def test_semillas_corridas_dos_veces_no_duplican():
         assert total_integrantes == 5 and personas == 4
         assert sesion.scalar(select(func.count()).select_from(IntegranteComite).where(
             IntegranteComite.ficticio.is_(True))) == 5
-        # las convocatorias vigentes de los tres programas traen presupuesto, cupos y tarifa
+        # las convocatorias vigentes de los tres programas traen presupuesto y tarifa
         vigentes = [p for p in sesion.scalars(select(Publicacion)) if p.presupuesto_total is not None]
         assert {p.programa.clave for p in vigentes} == {
             "capturando_carbono", "plantaciones_sustentables", "restauracion_hidrologico_forestal"}
-        assert all(p.cupos_maximos == 3 and p.tarifa_por_ha > 0 for p in vigentes)
+        assert all(p.tarifa_por_ha > 0 for p in vigentes)
     finally:
         sesion.rollback()
         sesion.close()
@@ -110,17 +110,17 @@ def test_semillas_corridas_dos_veces_no_duplican():
 
 # ---------- datos de la convocatoria (HU-03) ----------
 
-def test_la_convocatoria_guarda_presupuesto_cupos_y_tarifa(como):
+def test_la_convocatoria_guarda_presupuesto_y_tarifa(como):
     publicacion = publicar_si_falta(como, "capturando_carbono", priorizacion=PRIORIZACION)
     assert Decimal(publicacion["presupuesto_total"]) == Decimal("1000000.00")
-    assert publicacion["cupos_maximos"] == 3 and Decimal(publicacion["tarifa_por_ha"]) == Decimal("8000.00")
+    assert "cupos_maximos" not in publicacion and Decimal(publicacion["tarifa_por_ha"]) == Decimal("8000.00")
     leida = como("direccion.general").get(f"/api/publicaciones/{publicacion['id']}").json()
-    assert leida["cupos_maximos"] == 3
+    assert "cupos_maximos" not in leida
 
 
 def test_la_convocatoria_sin_datos_de_priorizacion_los_deja_nulos(como):
     publicacion = publicar_si_falta(como, "capturando_carbono")
-    assert publicacion["presupuesto_total"] is None and publicacion["cupos_maximos"] is None
+    assert publicacion["presupuesto_total"] is None and publicacion["tarifa_por_ha"] is None
 
 
 def test_la_convocatoria_rechaza_valores_negativos(como):
@@ -132,7 +132,7 @@ def test_la_convocatoria_rechaza_valores_negativos(como):
     r = como("direccion.general").post("/api/publicaciones", data={
         "programa": "capturando_carbono", "titulo": "Negativa", "accion": "borrador",
         "vigencia_inicio": hoy.isoformat(), "vigencia_fin": (hoy + timedelta(days=5)).isoformat(),
-        "cupos_maximos": "-1"}, files={"archivo": ("c.pdf", io.BytesIO(generar_pdf("x", ["x"])), "application/pdf")})
+        "tarifa_por_ha": "-1"}, files={"archivo": ("c.pdf", io.BytesIO(generar_pdf("x", ["x"])), "application/pdf")})
     assert r.status_code == 422
 
 
