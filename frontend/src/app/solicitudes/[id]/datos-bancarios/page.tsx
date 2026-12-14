@@ -57,7 +57,6 @@ function Contenido() {
       <label className="s2-campo">Estado de cuenta o carátula bancaria<input name="caratula" type="file" accept="application/pdf,image/png,image/jpeg" /></label>
       <div className="acciones"><button className="s2-boton primario" type="submit">Guardar datos bancarios</button></div>
     </form>}
-    <p className="nota">El titular debe coincidir con el beneficiario del convenio. Esa regla está por confirmar.</p>
   </div>;
 }
 export default function PaginaDatosBancarios() { return <ProtegidaPorSesion permiso="solicitudes.gestionar_propias"><Contenido /></ProtegidaPorSesion>; }

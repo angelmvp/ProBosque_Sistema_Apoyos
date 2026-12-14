@@ -71,6 +71,25 @@ def pagada_por_deposito(sesion: Session, solicitud_id: int) -> bool:
         SolicitudPago.solicitud_id == solicitud_id, Pago.medio == "deposito").limit(1)) is not None
 
 
+def _validar(titular: str, banco: str, clabe: str) -> None:
+    errores = []
+    if not titular:
+        errores.append({"campo": "titular", "mensaje": "Captura el titular de la cuenta."})
+    if not banco:
+        errores.append({"campo": "banco", "mensaje": "Elige el banco."})
+    elif banco not in BANCOS.values():
+        errores.append({"campo": "banco", "mensaje": "Elige un banco del catálogo."})
+    if len(clabe) != 18 or not clabe.isdigit():
+        errores.append({"campo": "clabe", "mensaje": "La CLABE debe tener 18 dígitos."})  # HU-19-CA-2
+    elif not clabe_valida(clabe):
+        errores.append({"campo": "clabe", "mensaje": "El dígito verificador de la CLABE no es válido."})
+    elif banco in BANCOS.values() and BANCOS.get(clabe[:3]) != banco:
+        errores.append({"campo": "clabe", "mensaje": f"La CLABE no es de {banco}: sus 3 primeros dígitos "
+                                                     "corresponden a otro banco."})
+    if errores:
+        raise DatosInvalidos("Los datos bancarios no son válidos.", errores)
+
+
 def guardar(sesion: Session, solicitud_id: int, usuario: Usuario, titular: str, banco: str, clabe: str,
             caratula: tuple[str, bytes] | None = None) -> CuentaBancaria:
     solicitud = solicitudes.exigir_propietario(sesion, solicitud_id, usuario)
@@ -82,24 +101,10 @@ def guardar(sesion: Session, solicitud_id: int, usuario: Usuario, titular: str, 
         raise Conflicto("Ya no se pueden modificar los datos bancarios: existe un pago por depósito o la "
                         "solicitud ya no admite cambios.")
     titular, banco, clabe = (titular or "").strip(), (banco or "").strip(), (clabe or "").strip()
-    errores = []
-    if not titular:
-        errores.append({"campo": "titular", "mensaje": "Captura el titular de la cuenta."})
-    if not banco:
-        errores.append({"campo": "banco", "mensaje": "Elige el banco."})
-    elif banco not in BANCOS.values():
-        errores.append({"campo": "banco", "mensaje": "Elige un banco del catálogo."})
-    if len(clabe) != 18 or not clabe.isdigit():
-        errores.append({"campo": "clabe", "mensaje": "La CLABE debe tener 18 dígitos."})  # HU-19-CA-2
-    elif not obtener_configuracion().validar_clabe:
-        pass  # VALIDAR_CLABE=false: solo se exigen los 18 dígitos (pedido del equipo para las pruebas)
-    elif not clabe_valida(clabe):
-        errores.append({"campo": "clabe", "mensaje": "El dígito verificador de la CLABE no es válido."})
-    elif banco in BANCOS.values() and BANCOS.get(clabe[:3]) != banco:
-        errores.append({"campo": "clabe", "mensaje": f"La CLABE no es de {banco}: sus 3 primeros dígitos "
-                                                     "corresponden a otro banco."})
-    if errores:
-        raise DatosInvalidos("Los datos bancarios no son válidos.", errores)
+    if obtener_configuracion().validar_clabe:
+        _validar(titular, banco, clabe)
+    # VALIDAR_CLABE=false: se guarda lo capturado, sin revisarlo (pedido del equipo); solo se recorta a la columna.
+    titular, banco, clabe = titular[:200], banco[:120], clabe[:18]
     archivo = guardar_documento_solicitud(sesion, *caratula) if caratula else None
     cuenta = de_solicitud(sesion, solicitud_id)
     if cuenta is None:

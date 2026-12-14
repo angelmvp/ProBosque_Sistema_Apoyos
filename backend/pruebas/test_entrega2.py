@@ -8,6 +8,7 @@ from datetime import date, timedelta
 import pytest
 
 from app.nucleo import base_datos
+from app.nucleo.configuracion import obtener_configuracion
 from app.nucleo.tiempo import fecha_hoy
 from app.servicios.contratos.clabe import clabe_valida, digito_verificador, enmascarar
 from pruebas.ayudas import (
@@ -134,8 +135,9 @@ def test_hu19_ca1_solo_con_contrato_firmado(como, pdf_valido):
 
 @pytest.mark.parametrize("clabe", ["", "1234567890123456", "0121800001183597100", "01218000011835971X",
                                    "012180000118359710"])
-def test_hu19_ca2_una_clabe_invalida_se_rechaza(como, pdf_valido, clabe):
+def test_hu19_ca2_una_clabe_invalida_se_rechaza(como, pdf_valido, clabe, monkeypatch):
     """HU-19-CA-2. Una CLABE que no tiene 18 dígitos (o con dígito verificador incorrecto) se rechaza."""
+    monkeypatch.setattr(obtener_configuracion(), "validar_clabe", True)
     _, solicitud_id, _ = hasta_contratada(como, pdf_valido, PS, 5)
     assert _clabe() != "012180000118359710"
     r = _guardar_clabe(como, solicitud_id, clabe or " ")
@@ -143,8 +145,9 @@ def test_hu19_ca2_una_clabe_invalida_se_rechaza(como, pdf_valido, clabe):
     assert como("solicitante").get(f"/api/contratos/mio/{solicitud_id}/datos-bancarios").json()["cuenta"] is None
 
 
-def test_hu19_titular_y_banco_son_obligatorios_y_solo_la_duena_captura(como, pdf_valido):
+def test_hu19_titular_y_banco_son_obligatorios_y_solo_la_duena_captura(como, pdf_valido, monkeypatch):
     """HU-19-CA-4. Titular y banco obligatorios; solo la dueña de la solicitud captura (403 a los demás)."""
+    monkeypatch.setattr(obtener_configuracion(), "validar_clabe", True)
     _, solicitud_id, _ = hasta_contratada(como, pdf_valido, PS, 5)
     r = _guardar_clabe(como, solicitud_id, titular="", banco="")
     assert r.status_code == 422 and {c["campo"] for c in r.json()["campos"]} == {"titular", "banco"}

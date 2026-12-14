@@ -584,3 +584,7 @@ Pedido por el equipo: **INE es el tipo de identificación por defecto** en el fo
 - El equipo no encontraba estos flujos en la demo porque iban dentro de «Mi resultado». Ahora están en `/mis-pagos` e `/informe-final`, con acceso desde el menú, «Mi inicio» y «Mis solicitudes».
 - «Mis pagos» no tiene mockup propio: muestra la misma CLABE y tabla que antes estaban en «Mi resultado». **Por confirmar.**
 - Las acciones de «Mis solicitudes» son botones con icono y las descargas van en un desplegable «Documentos», como en «Mi inicio» (difiere del mockup).
+
+## Datos bancarios sin validación (HU-19, pedido del equipo, 2026-12-14)
+
+- Con `VALIDAR_CLABE=false` no se revisa titular, banco ni CLABE (deja sin efecto HU-19-CA-2 y CA-4 mientras esté apagado). Se quitó la nota del mockup sobre el titular del convenio.
