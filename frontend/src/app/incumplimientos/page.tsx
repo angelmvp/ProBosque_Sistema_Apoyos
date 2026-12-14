@@ -14,12 +14,23 @@ type Registrada = { id: number; solicitud_id: number; folio: string; causa_texto
 function Contenido() {
   const [d, setD] = useState<{ casos: Caso[]; registradas: Registrada[] } | null>(null);
   const [error, setError] = useState("");
-  useEffect(() => { api.obtener<{ casos: Caso[]; registradas: Registrada[] }>("/api/incidencias").then(setD).catch((e) => setError(e.message)); }, []);
+  const [programa, setPrograma] = useState("");
+  useEffect(() => {
+    api.obtener<{ casos: Caso[]; registradas: Registrada[] }>(`/api/incidencias${programa ? `?programa=${programa}` : ""}`)
+      .then(setD).catch((e) => setError(e.message));
+  }, [programa]);
   if (!d) return <p>{error || "Cargando…"}</p>;
   return <div className="sprint2-page">
     <p className="eyebrow">HU-25 · Unidad Jurídica</p>
     <h1>Incumplimientos, suspensiones y bajas</h1>
     <p className="nota">Primero aparecen los posibles incumplimientos de la verificación en campo (HU-21).</p>
+    <label className="s2-campo">Programa
+      <select value={programa} onChange={(e) => setPrograma(e.target.value)}>
+        <option value="">Todos</option>
+        <option value="capturando_carbono">Capturando Carbono</option>
+        <option value="plantaciones_sustentables">Plantaciones Sustentables</option>
+        <option value="restauracion_hidrologico_forestal">Restauración Hidrológico Forestal</option>
+      </select></label>
     <section className="tarjeta"><h2>Casos</h2>
       {!d.casos.length ? <p className="s2-vacio">No hay solicitudes contratadas o con incidencias.</p> :
         <div className="s2-tabla-contenedor"><table className="s2-tabla"><thead><tr><th>Folio</th><th>Programa</th><th>Persona</th><th>Estado</th><th>Verificación</th><th></th></tr></thead>
