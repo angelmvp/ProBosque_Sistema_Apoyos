@@ -132,6 +132,11 @@ def registrar_incidencia(sesion: Session, solicitud_id: int, usuario: Usuario, d
                   asunto=f"Incidencia en su solicitud {folio}", cuerpo=cuerpo)
     registrar(sesion, accion="incidencia_registrada", recurso=f"solicitud:{solicitud_id}", resultado="exitoso",
               detalle=f"{accion}: {causa}", usuario_id=usuario.id)
+    exp.minuta_de_paso(sesion, expediente, f"Incidencia ({ACCIONES[accion]})", "incidencia", [
+        f"Causa: {CAUSAS[causa]}.", f"Acción: {ACCIONES[accion]}.",
+        f"Detectada el {fecha.strftime('%d/%m/%Y')}.", f"Descripción: {descripcion}"],
+        " ".join(filter(None, [usuario.nombre, usuario.apellido_paterno, usuario.apellido_materno])),
+        documentos=[f"Evidencia: {nombre or 'evidencia'}" for nombre, _ in evidencias])
     sesion.flush()
     return incidencia
 
@@ -158,6 +163,9 @@ def levantar(sesion: Session, incidencia_id: int, usuario: Usuario, motivo: str)
                   cuerpo=f"Folio {folio}: {incidencia.motivo_levantamiento}")
     registrar(sesion, accion="suspension_levantada", recurso=f"solicitud:{solicitud.id}", resultado="exitoso",
               detalle=incidencia.motivo_levantamiento[:200], usuario_id=usuario.id)
+    exp.minuta_de_paso(sesion, exp.de_solicitud(sesion, solicitud), "Levantamiento de la suspensión",
+                       "levantamiento", [f"Motivo: {incidencia.motivo_levantamiento}"],
+                       " ".join(filter(None, [usuario.nombre, usuario.apellido_paterno, usuario.apellido_materno])))
     sesion.flush()
     return incidencia
 

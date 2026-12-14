@@ -11,10 +11,11 @@ from app.servicios.archivos.almacenamiento import guardar_pdf
 from app.servicios.autenticacion.modelos import Usuario
 from app.servicios.bitacora.servicio import registrar
 from app.servicios.cierre.modelos import CierreConvocatoria
+from app.servicios.expedientes.modelos import Expediente
 from app.servicios.pagos.modelos import Pago, SolicitudPago
 from app.servicios.priorizacion.modelos import Priorizacion
 from app.servicios.publicacion.modelos import Publicacion
-from app.servicios.seguimiento import correo
+from app.servicios.seguimiento import correo, expediente as exp
 from app.servicios.solicitudes.modelos import Solicitud
 from app.servicios.solicitudes.pdf import construir_pdf
 from app.servicios.solicitudes.resumen import dinero, folio_de
@@ -123,6 +124,16 @@ def cerrar(sesion: Session, publicacion_id: int, usuario: Usuario) -> CierreConv
     cierre = CierreConvocatoria(publicacion_id=publicacion_id, resumen=datos, cerrado_por_id=usuario.id,
                                 cerrado_en=ahora, archivo_id=archivo.id)
     sesion.add(cierre)
+    quien = " ".join(filter(None, [usuario.nombre, usuario.apellido_paterno, usuario.apellido_materno]))
+    for solicitud in _solicitudes(sesion, publicacion_id):
+        expediente = sesion.scalar(select(Expediente).where(Expediente.solicitud_id == solicitud.id))
+        if expediente is None:
+            continue
+        pagado = sesion.scalar(select(func.coalesce(func.sum(Pago.monto), 0)).join(
+            SolicitudPago, SolicitudPago.id == Pago.solicitud_pago_id).where(SolicitudPago.solicitud_id == solicitud.id))
+        exp.minuta_de_paso(sesion, expediente, "Cierre del ejercicio", "cierre", [
+            f"Convocatoria: {publicacion.titulo}.", f"Resultado final: {solicitud.estado.replace('_', ' ')}.",
+            f"Total pagado: ${dinero(Decimal(pagado))}."], quien)
     registrar(sesion, accion="convocatoria_cerrada", recurso=f"convocatoria:{publicacion_id}", resultado="exitoso",
               usuario_id=usuario.id)
     sesion.flush()

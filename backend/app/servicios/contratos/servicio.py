@@ -405,8 +405,12 @@ def validar_firma(sesion: Session, contrato: Contrato, usuario: Usuario, aceptar
         exp.agregar_documento(sesion, expediente, contrato.archivo_firmado_id, "contrato_firmado",
                               "Contrato firmado")
         exp.minuta_de_paso(sesion, expediente, "Validación del contrato firmado", "contrato", [
+            "Resultado: firma ACEPTADA.", f"Monto del contrato: ${contrato.monto_total}.",
+            f"Liberado para firma: {contrato.liberado_en.astimezone(ZONA).strftime('%d/%m/%Y') if contrato.liberado_en else 'sin dato'}. "
+            f"Validado: {contrato.firmado_en.astimezone(ZONA).strftime('%d/%m/%Y')}.",
             f"Vigencia hasta el {contrato.fecha_fin.strftime('%d/%m/%Y')}."],
-            " ".join(filter(None, [usuario.nombre, usuario.apellido_paterno, usuario.apellido_materno])))
+            " ".join(filter(None, [usuario.nombre, usuario.apellido_paterno, usuario.apellido_materno])),
+            documentos=["Contrato firmado"])
         correo.enviar(sesion, destinatario=solicitud.solicitante.correo, tipo="contrato_firmado",
                       solicitud_id=solicitud.id, asunto=f"Su contrato de la solicitud {folio} quedó firmado",
                       cuerpo=f"Folio {folio}: la Delegación validó su contrato firmado. Vigencia hasta el "
@@ -419,6 +423,11 @@ def validar_firma(sesion: Session, contrato: Contrato, usuario: Usuario, aceptar
         contrato.estado = "liberado"
         contrato.motivo_rechazo_firma = motivo.strip()
         contrato.archivo_firmado_id = None
+        exp.minuta_de_paso(sesion, exp.de_solicitud(sesion, solicitud), "Rechazo del contrato firmado",
+                           "rechazo_firma", [f"Motivo: {contrato.motivo_rechazo_firma}",
+                           f"Debe firmarse de nuevo antes del {contrato.fecha_limite_firma.strftime('%d/%m/%Y')}."],
+                           " ".join(filter(None, [usuario.nombre, usuario.apellido_paterno,
+                                                  usuario.apellido_materno])))
         correo.enviar(sesion, destinatario=solicitud.solicitante.correo, tipo="firma_rechazada",
                       solicitud_id=solicitud.id, asunto=f"Su contrato firmado de la solicitud {folio} fue rechazado",
                       cuerpo=f"Motivo: {contrato.motivo_rechazo_firma}. Suba el contrato firmado de nuevo antes del "
@@ -449,6 +458,10 @@ def vencer(sesion: Session, hoy: date | None = None, region_id: int | None = Non
                              f"({contrato.fecha_limite_firma.strftime('%d/%m/%Y')}) y se dio de baja.")
         registrar(sesion, accion="contrato_vencido", recurso=f"solicitud:{solicitud.id}", resultado="exitoso",
                   detalle="baja")
+        exp.minuta_de_paso(sesion, exp.de_solicitud(sesion, solicitud), "Baja por no firmar el contrato",
+                           "baja_contrato", ["Venció el plazo de firma: "
+                           f"{contrato.fecha_limite_firma.strftime('%d/%m/%Y')}. La solicitud causa baja."],
+                           "Sistema (automático)", firmar=False)
         afectadas.append(solicitud)
     sesion.flush()
     return afectadas

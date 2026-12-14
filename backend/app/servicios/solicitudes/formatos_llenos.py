@@ -7,6 +7,7 @@ si el área cambia el formato, hay que revisar este archivo.
 """
 import re
 from datetime import datetime
+from functools import lru_cache
 from io import BytesIO
 from zoneinfo import ZoneInfo
 
@@ -18,6 +19,7 @@ from fastapi import Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.nucleo.configuracion import obtener_configuracion
 from app.nucleo.excepciones import NoEncontrado
 from app.servicios.archivos import firmas
 from app.servicios.solicitudes import conversion
@@ -206,7 +208,7 @@ def _persona_501(datos: dict, clave: str) -> str:
     return " ".join(filter(None, [persona.get(c) for c in ("nombre", "primer_apellido", "segundo_apellido")]))
 
 
-def _firmas_501(sesion: Session, solicitud: Solicitud, tablas) -> None:
+def _firmas_501(sesion: Session, solicitud: Solicitud, tablas, con_recepcion: bool) -> None:
     """Firman las personas capturadas al enviar; la Delegación, solo cuando ya recibió la solicitud."""
     if not solicitud.enviada_en:
         return
@@ -226,7 +228,7 @@ def _firmas_501(sesion: Session, solicitud: Solicitud, tablas) -> None:
     if datos.get("tipo_persona") != "nucleo_agrario":
         _no_aplica(_celda(tablas[8], 0, 0))
     recepcion = sesion.scalar(select(Recepcion).where(Recepcion.solicitud_id == solicitud.id))
-    if recepcion is None:
+    if recepcion is None or not con_recepcion:
         return
     receptor = _nombre_cuenta(sesion.get(Usuario, recepcion.receptor_id))
     celda = _celda(tablas[5], 0, 2)
@@ -253,14 +255,15 @@ def _folios_refrendo(datos_501: dict) -> str:
 
 
 # ---------- FO-PB-501-A ----------
-def _llenar_501(sesion: Session, solicitud: Solicitud, folio: str) -> bytes:
+def _llenar_501(sesion: Session, solicitud: Solicitud, folio: str, con_recepcion: bool = True) -> bytes:
+    """Sin `con_recepcion` sale como la envió la persona: sin folio, fecha de recepción ni firma de la Delegación."""
     documento = Document(str(ruta_formato("fo-pb-501a")))
     tablas = documento.tables
     datos = solicitud.datos_501 or {}
     sup = datos.get("superficies") or {}
 
     # Encabezado: los valores van en los recuadros de arriba de cada rótulo.
-    _escribir(_celda(tablas[0], 0, 0), _fecha(solicitud.recibida_en))
+    _escribir(_celda(tablas[0], 0, 0), _fecha(solicitud.recibida_en) if con_recepcion else "")
     _escribir(_celda(tablas[0], 0, 2), folio)
     _escribir(_celda(tablas[0], 0, 4), _folios_refrendo(datos))
 
@@ -350,7 +353,7 @@ def _llenar_501(sesion: Session, solicitud: Solicitud, folio: str) -> bytes:
     for numero in range(1, 12):
         if numero in entregados:
             _escribir(_celda(t, numero, 1), "X")
-    _firmas_501(sesion, solicitud, tablas)
+    _firmas_501(sesion, solicitud, tablas, con_recepcion)
     _paginar_501(documento)
     return _guardar(documento)
 
@@ -396,27 +399,36 @@ def _llenar_502(sesion: Session, solicitud: Solicitud, folio: str) -> bytes:
     return _guardar(documento)
 
 
-def formato_lleno(sesion: Session, solicitud: Solicitud, clave: str) -> tuple[str, bytes]:
+def formato_lleno(sesion: Session, solicitud: Solicitud, clave: str,
+                  con_recepcion: bool = True) -> tuple[str, bytes]:
     """Devuelve (nombre de archivo, contenido .docx) del formato pedido."""
     if clave not in CLAVES or ruta_formato(clave) is None:
         raise NoEncontrado("El formato no existe.")
     from app.servicios.solicitudes.servicio import folio_de
 
-    registro = folio_de(sesion, solicitud.id)
+    registro = folio_de(sesion, solicitud.id) if con_recepcion else None
     folio = registro.valor if registro else ""
-    contenido = (_llenar_501(sesion, solicitud, folio) if clave == "fo-pb-501a"
+    contenido = (_llenar_501(sesion, solicitud, folio, con_recepcion) if clave == "fo-pb-501a"
                  else _llenar_502(sesion, solicitud, folio))
     nombre = next(f.archivo for f in FORMATOS if f.clave == clave).replace("_2026.docx", "")
     return f"{nombre}_{folio or solicitud.prefolio}.docx", contenido
 
 
-def formato_para_descarga(sesion: Session, solicitud: Solicitud, clave: str, formato: str = "docx",
-                          disposicion: str = "attachment") -> Response:
-    """El formato lleno como respuesta HTTP: Word, o PDF con `formato="pdf"`."""
-    nombre, contenido = formato_lleno(sesion, solicitud, clave)
+def formato_para_descarga(sesion: Session, solicitud: Solicitud, clave: str, formato: str = "pdf",
+                          disposicion: str = "attachment", con_recepcion: bool = True) -> Response:
+    """El formato lleno como respuesta HTTP: PDF, o Word si `DESCARGA_WORD_ACTIVA` lo permite."""
+    if formato != "pdf" and not obtener_configuracion().descarga_word_activa:
+        raise NoEncontrado("La descarga en Word está desactivada.")
+    nombre, contenido = formato_lleno(sesion, solicitud, clave, con_recepcion)
     tipo = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
     if formato == "pdf":
         contenido = conversion.docx_a_pdf(contenido)
         nombre, tipo = f"{nombre.removesuffix('.docx')}.pdf", "application/pdf"
     return Response(contenido, media_type=tipo,
                     headers={"Content-Disposition": f'{disposicion}; filename="{nombre}"'})
+
+
+@lru_cache
+def formato_en_blanco_pdf(clave: str) -> bytes:
+    """La plantilla oficial sin llenar, en PDF (se convierte una vez por arranque)."""
+    return conversion.docx_a_pdf(_guardar(Document(str(ruta_formato(clave)))))

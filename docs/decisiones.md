@@ -594,7 +594,26 @@ Pedido por el equipo: **INE es el tipo de identificación por defecto** en el fo
 - **Recepción (`/recepcion/{id}`, también en la consulta del comité):** en «Solicitud llena», el FO-PB-501-A y el FO-PB-502 se descargan en **PDF**, con «en Word» al lado, igual que en la pantalla de la persona solicitante. Difiere del mockup HU07b, que no tiene esa sección.
 - **Expediente (`/expedientes/{id}`):** en «Documentos generados» aparecen la Solicitud Única y el Registro de Información llenos, en PDF, con visor y «Descargar». Se arman al consultarlos (no se guardan como filas del expediente), así que reflejan los datos y firmas actuales. Ruta: `GET /api/expedientes/{id}/formatos/{fo-pb-501a|fo-pb-502}`, con los mismos permisos que el expediente.
 
+## Formatos solo en PDF y versiones firmadas en el expediente (pedido del equipo, 2026-12-14)
+
+- **Word apagado** con `DESCARGA_WORD_ACTIVA=false`: quien usa el sistema no debe poder modificar lo que este genera. No se ofrece el `.docx` de los formatos llenos (persona solicitante y Delegación) y los formatos en blanco del portal (HU-02) se descargan en PDF. Con `true` vuelve el Word. Reemplaza la decisión del 2026-12-09 de entregar el Word oficial lleno.
+- Los archivos DOCX/XLSX que la administración adjunta a una convocatoria (HU-02/HU-03) no cambian: no los genera el sistema.
+- **Expediente:** «Documentos generados» muestra la Solicitud Única como la envió la persona (sin folio ni firma de la Delegación), el Registro de Información firmado por la persona y la Solicitud Única firmada por la recepción. El FO-PB-502 no tiene espacio de firma para la Delegación.
+
 ## Expedientes: quién los ve, y datos demo apagados (pedido del equipo, 2026-12-14)
 
 - **Coordinador técnico y técnico de campo ya no ven expedientes** (se quitó `expedientes.ver_todos`): su trabajo son las visitas y los polígonos. Los ven la Delegación (su región), las dos Direcciones y el técnico dictaminador, que coteja lo reportado por el técnico, la Delegación y la persona solicitante. Deja atrás la matriz anterior.
 - **`CARGAR_DATOS_DEMO` queda en `false` por omisión**, para que en la demostración no reaparezcan convocatorias ni expedientes ficticios.
+
+## Expediente por pasos y estado actual del trámite (pedido del equipo, 2026-12-14)
+
+- En `/expedientes/{id}` los documentos se ven **por pasos** (por omisión) o como **lista de archivos**, con un interruptor. Los pasos van en orden ascendente: solicitud enviada, recepción y folio, visita técnica, polígono, dictamen técnico, dictamen jurídico, comité y resultados, contrato, pagos y verificación, y cierre.
+- Arriba se muestra el estado actual: en qué paso va el trámite y qué está pendiente. Sale del estado de la solicitud y del expediente (`servicios/expedientes/etapas.py`).
+- **No hay mockup** de esta vista; se armó por pedido del equipo con los estilos existentes. **Por confirmar** los nombres y el agrupamiento de los pasos.
+
+## Minutas de registro en el expediente (autorizadas por el equipo, 2026-12-14)
+
+- Cada minuta es un PDF del sistema, con responsable y los documentos del paso: documentos faltantes y su entrega, visita técnica (ampliada), polígono del predio, dictámenes técnico y jurídico, resolución del comité (también lista de espera y no aprobadas), contrato (aceptación, rechazo de firma y baja por no firmar), verificación en campo, incidencias, levantamientos, sustituciones y cierre.
+- **Sin minuta:** envío de la solicitud (bastan sus PDF), recepción y folio (el acuse de recepción está desactivado; **por confirmar** si tampoco se quiere minuta) y cada pago.
+- Se generan desde este cambio; los pasos ya completados no se rellenan.
+- En el expediente, minutas y anexos van plegados («Minutas y anexos») y «Ver expediente completo» los abre todos. El polígono se captura como vértices, sin archivo: queda dentro de su minuta.

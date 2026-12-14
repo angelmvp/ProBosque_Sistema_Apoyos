@@ -62,6 +62,7 @@ def _salida(sesion: Session, solicitud) -> SolicitudSalida:
                            nombre_solicitante=nombre, correo_solicitante=persona.correo,
                            acuse_disponible=acuse_disponible is not None and servicio.acuse_recepcion_activo(),
                            acuse_envio_disponible=acuse_envio is not None,
+                           descarga_word_activa=obtener_configuracion().descarga_word_activa,
                            estado_contrato=estado_contrato, firma_rechazada=firma_rechazada,
                            observacion_recepcion=recepcion.observacion if recepcion else "",
                            anio_convocatoria=anio, anios_refrendo=anios_previos(anio),
@@ -305,8 +306,8 @@ def acuse_envio(solicitud_id: int, descargar: bool = False,
 
 
 @router.get("/{solicitud_id}/formatos/{clave}",
-            summary="La solicitud llena en el formato oficial (fo-pb-501a o fo-pb-502, en .docx o .pdf)")
-def formato_lleno(solicitud_id: int, clave: str, formato: str = "docx",
+            summary="La solicitud llena en el formato oficial (fo-pb-501a o fo-pb-502, en PDF)")
+def formato_lleno(solicitud_id: int, clave: str, formato: str = "pdf",
                   usuario: Usuario = Depends(requiere_permiso(PERMISO)),
                   sesion: Session = Depends(obtener_sesion)):
     solicitud = servicio.exigir_propietario(sesion, solicitud_id, usuario)

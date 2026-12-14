@@ -26,6 +26,7 @@ from app.servicios.pagos.modelos import Pago, SolicitudPago
 from app.servicios.priorizacion.modelos import Priorizacion, PriorizacionItem
 from app.servicios.publicacion.modelos import Publicacion
 from app.servicios.seguimiento import correo
+from app.servicios.seguimiento import expediente as exp
 from app.servicios.solicitudes.modelos import Solicitud
 from app.servicios.solicitudes.resumen import dinero, folio_de, nombre_de, notificar_rol, obtener_solicitud
 from app.servicios.sustituciones.modelos import Sustitucion
@@ -198,6 +199,11 @@ def aplicar(sesion: Session, baja_id: int, usuario: Usuario, candidata_id: int |
                   cuerpo=f"Folio {folio}: sustituye a {folio_baja}; ya se puede elaborar su contrato.")
     registrar(sesion, accion="sustitucion_aplicada", recurso=f"solicitud:{baja_id}", resultado="exitoso",
               detalle=f"sustituta {folio}", usuario_id=usuario.id)
+    quien = " ".join(filter(None, [usuario.nombre, usuario.apellido_paterno, usuario.apellido_materno]))
+    lineas = [f"Sale: folio {folio_baja}. Entra: folio {folio}.", f"Monto aprobado: ${elegida['monto']}.",
+              f"Decisión del Comité: {motivo}"]
+    for caso, tipo in ((baja, "sustitucion"), (sustituta, "sustituta")):
+        exp.minuta_de_paso(sesion, exp.de_solicitud(sesion, caso), "Sustitución", tipo, lineas, quien)
     sesion.flush()
     return sustitucion
 

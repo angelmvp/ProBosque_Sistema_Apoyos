@@ -213,6 +213,7 @@ def verificar(sesion: Session, solicitud_id: int, usuario: Usuario, porcentaje=N
               f"Resultado: {'CUMPLE' if cumple else 'NO CUMPLE'}",
               f"Reporte del técnico de campo: {visita.porcentaje_cumplimiento}% - {visita.observaciones or 'Sin observaciones'}",
               f"Resolución de la Delegación: {observaciones or 'Sin observaciones'}",
+              f"Evidencias de la visita: {len(visita.evidencias or [])}",
               f"Fecha: {ahora.strftime('%d/%m/%Y %H:%M')}"]
     minuta = guardar_pdf(sesion, f"minuta-verificacion-{folio}.pdf", construir_pdf(lineas, [
         (_persona(usuario), "Delegación Regional Forestal · Resolvió"),

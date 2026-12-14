@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.modulos.recepcion.esquemas import RecepcionEntrada, RevisionDocumentoEntrada
 from app.nucleo.base_datos import obtener_sesion
+from app.nucleo.configuracion import obtener_configuracion
 from app.nucleo.excepciones import AccesoDenegado, NoEncontrado
 from app.servicios.archivos.almacenamiento import ruta_de_archivo
 from app.servicios.archivos.modelos import Archivo
@@ -69,6 +70,7 @@ def _datos_solicitud(sesion: Session, solicitud: Solicitud) -> dict:
         "acuse_disponible": acuse is not None and servicio.acuse_recepcion_activo(),
         "acuse_recepcion_activo": servicio.acuse_recepcion_activo(),
         "acuse_envio_disponible": acuse_envio is not None,
+        "descarga_word_activa": obtener_configuracion().descarga_word_activa,
         # El folio solo se habilita con todos los documentos obligatorios en ✓.
         "puede_generar_folio": solicitud.estado in {"enviada", "con_faltantes"} and not pendientes,
         "pendientes_revision": [item["clave"] for item in pendientes],
@@ -193,8 +195,8 @@ def archivo_acuse(solicitud_id: int, descargar: bool = False,
 
 
 @router.get("/solicitudes/{solicitud_id}/formatos/{clave}",
-            summary="La solicitud llena en el formato oficial (fo-pb-501a o fo-pb-502, en .docx o .pdf)")
-def formato_lleno(solicitud_id: int, clave: str, formato: str = "docx",
+            summary="La solicitud llena en el formato oficial (fo-pb-501a o fo-pb-502, en PDF)")
+def formato_lleno(solicitud_id: int, clave: str, formato: str = "pdf",
                   usuario: Usuario = Depends(requiere_alguno(*LECTURA)),
                   sesion: Session = Depends(obtener_sesion)):
     """Los mismos formatos llenos que descarga la persona solicitante, para la Delegación."""

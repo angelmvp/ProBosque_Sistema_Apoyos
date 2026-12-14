@@ -144,6 +144,9 @@ def registrar_poligono(sesion: Session, solicitud: Solicitud, usuario: Usuario,
     registrar(sesion, accion="poligono_registrado" if elegible else "poligono_no_elegible",
               recurso=f"solicitud:{solicitud.id}", resultado="exitoso",
               detalle=f"{calculada} ha", usuario_id=usuario.id)
+    # Con validación de la Delegación, la minuta se levanta cuando ella resuelve; si no, aquí termina el paso.
+    if not elegible or not validacion_activa():
+        _minuta(sesion, solicitud, poligono, usuario, "registrado" if elegible else "no elegible")
     return poligono
 
 
@@ -226,7 +229,24 @@ def validar_poligono(sesion: Session, solicitud: Solicitud, usuario: Usuario, de
     registrar(sesion, accion="poligono_validado" if decision == "validar" else "poligono_devuelto",
               recurso=f"solicitud:{solicitud.id}", resultado="exitoso",
               detalle=observaciones[:200], usuario_id=usuario.id)
+    _minuta(sesion, solicitud, poligono, usuario, "validado" if decision == "validar" else "devuelto")
     return poligono
+
+
+def _minuta(sesion: Session, solicitud: Solicitud, poligono: Poligono, usuario: Usuario, resultado: str) -> None:
+    declarada = poligono.superficie_declarada_ha
+    detalle = [f"Resultado: {resultado.upper()}.",
+               f"Superficie levantada: {poligono.superficie_calculada_ha:.4f} ha.",
+               f"Superficie declarada: {f'{declarada:.4f} ha' if declarada else 'sin dato'}."
+               + (f" Diferencia: {poligono.diferencia_porcentaje}%." if poligono.diferencia_porcentaje is not None else ""),
+               *([f"Motivo: {poligono.motivo}"] if poligono.motivo else []),
+               *([f"Observaciones de la Delegación: {poligono.observaciones_validacion}"]
+                 if resultado in ("validado", "devuelto") and poligono.observaciones_validacion else []),
+               "", f"Vértices ({len(poligono.vertices)}), latitud y longitud:",
+               *[f"  {n}. {v['lat']:.6f}, {v['lon']:.6f}" for n, v in enumerate(poligono.vertices, start=1)]]
+    exp.minuta_de_paso(sesion, exp.de_solicitud(sesion, solicitud), f"Polígono del predio ({resultado})", "poligono",
+                       detalle, " ".join(filter(None, [usuario.nombre, usuario.apellido_paterno,
+                                                       usuario.apellido_materno])))
 
 
 def a_dict(poligono: Poligono) -> dict:

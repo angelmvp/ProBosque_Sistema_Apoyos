@@ -451,8 +451,17 @@ def emitir_acta(sesion: Session, publicacion_id: int, usuario: Usuario) -> ActaC
                 f"Fecha de la sesión: {acta.fecha_sesion.strftime('%d/%m/%Y')}"],
                 "constancia_aprobacion", "Constancia de aprobación en el programa",
                 [(nombre, "Secretaría Técnica del Comité"), (_presidencia(sesion), "Presidencia del Comité")])
-            exp.minuta_de_paso(sesion, expediente, "Resolución del comité", "comite", [
-                f"Acuerdo {acta.numero_acuerdo}: solicitud aprobada por ${acuerdo.monto_aprobado}."], nombre)
+        item = items[acuerdo.solicitud_id]
+        exp.minuta_de_paso(sesion, expediente, "Resolución del comité", "comite", [
+            f"Acuerdo {acta.numero_acuerdo}, sesión del {acta.fecha_sesion.strftime('%d/%m/%Y')}.",
+            f"Decisión: {ETIQUETA_DECISION[acuerdo.decision]}.",
+            f"Puntaje: {item.puntaje}. Posición en la priorización: {item.posicion}.",
+            *([f"Monto aprobado: ${acuerdo.monto_aprobado}."] if acuerdo.decision == "aprobada" else []),
+            *([f"Lugar en la lista de espera: {acuerdo.orden_lista_espera}."]
+              if acuerdo.decision == "lista_espera" else []),
+            *([f"Motivo: {acuerdo.motivo}"] if acuerdo.motivo else [])], nombre,
+            documentos=[f"Acta del comité {acta.numero_acuerdo}",
+                        *(["Constancia de aprobación en el programa"] if acuerdo.decision == "aprobada" else [])])
         if acuerdo.decision == "lista_espera":
             cuerpo.append(f"Su lugar en la lista de espera es el {acuerdo.orden_lista_espera}.")
         if acuerdo.motivo:

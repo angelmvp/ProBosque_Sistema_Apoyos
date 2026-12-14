@@ -10,7 +10,7 @@ from app.nucleo.tiempo import ZONA, fecha_hoy
 from app.servicios.autenticacion.modelos import Usuario
 from app.servicios.bitacora.servicio import registrar
 from app.servicios.requisitos.modelos import DocumentoSolicitud, Requisito
-from app.servicios.seguimiento import correo
+from app.servicios.seguimiento import correo, expediente as exp
 from app.servicios.seguimiento.modelos import Requerimiento
 from app.servicios.seguimiento.plazos import dias_habiles_restantes, inhabiles, sumar_dias_habiles
 from app.servicios.solicitudes import servicio as solicitudes
@@ -53,6 +53,28 @@ def abrir(sesion: Session, solicitud: Solicitud, usuario: Usuario, mensaje: str 
     registrar(sesion, accion="requerimiento_abierto", recurso=f"solicitud:{solicitud.id}",
               resultado="exitoso", detalle=f"limite={limite.isoformat()}", usuario_id=usuario.id)
     return requerimiento
+
+
+def minuta_de_faltantes(sesion: Session, solicitud: Solicitud, expediente, usuario: Usuario) -> None:
+    """Si hubo documentos faltantes antes del folio, el expediente guarda qué faltó, para cuándo y cuándo se cerró."""
+    previos = list(sesion.scalars(select(Requerimiento).where(
+        Requerimiento.solicitud_id == solicitud.id).order_by(Requerimiento.id)))
+    if not previos:
+        return
+    detalle = []
+    for numero, previo in enumerate(previos, start=1):
+        cierre = previo.cerrado_en.astimezone(ZONA) if previo.cerrado_en else datetime.now(ZONA)
+        detalle += [f"Requerimiento {numero} del {previo.creado_en.astimezone(ZONA).strftime('%d/%m/%Y')}: "
+                    f"fecha límite {previo.fecha_limite.strftime('%d/%m/%Y')}, atendido el "
+                    f"{cierre.strftime('%d/%m/%Y')}.",
+                    *[f"  Faltó: {item['nombre']} ({item['motivo']})" for item in previo.faltantes]]
+    exp.minuta_de_paso(sesion, expediente, "Documentos faltantes y su entrega", "faltantes", detalle,
+                       _nombre(usuario),
+                       documentos=sorted({item["nombre"] for previo in previos for item in previo.faltantes}))
+
+
+def _nombre(usuario: Usuario) -> str:
+    return " ".join(filter(None, [usuario.nombre, usuario.apellido_paterno, usuario.apellido_materno]))
 
 
 def abierto_de(sesion: Session, solicitud_id: int) -> Requerimiento | None:

@@ -38,12 +38,14 @@ def agregar_pdf(sesion: Session, expediente: Expediente, nombre: str, lineas: li
 
 
 def minuta_de_paso(sesion: Session, expediente: Expediente, paso: str, tipo: str, detalle: list[str],
-                   responsable: str) -> int:
+                   responsable: str, documentos: list[str] | None = None, firmar: bool = True) -> int:
     """Cada paso del trámite deja una minuta en el expediente (2026-12-13): qué se hizo, quién y cuándo."""
     ahora = datetime.now(ZONA)
     lineas = [f"PROBOSQUE - MINUTA: {paso.upper()} (documento de demostración)",
               f"Folio: {expediente.folio}", f"Programa: {expediente.programa.nombre}",
-              f"Responsable: {responsable}", f"Fecha: {ahora.strftime('%d/%m/%Y %H:%M')}", *detalle]
+              f"Responsable: {responsable}", f"Fecha: {ahora.strftime('%d/%m/%Y %H:%M')}", "", *detalle]
+    if documentos:
+        lineas += ["", "Documentos revisados o generados en este paso:", *[f"- {d}" for d in documentos]]
     return agregar_pdf(sesion, expediente, f"minuta-{tipo}-{expediente.folio}.pdf", lineas,
                        f"minuta_{tipo}", f"Minuta: {paso}",
-                       [(responsable, f"Responsable · {paso}")])
+                       [(responsable, f"Responsable · {paso}")] if firmar else None)

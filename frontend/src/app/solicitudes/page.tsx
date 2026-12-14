@@ -71,8 +71,12 @@ function Contenido() {
                       <a href={`/api/solicitudes/${solicitud.id}/acuse-envio?descargar=true`}><Icono nombre="hoja" />Acuse de envío</a>}
                     {solicitud.acuse_disponible &&
                       <a href={`/api/solicitudes/${solicitud.id}/acuse?descargar=true`}><Icono nombre="verificado" />Acuse de recepción</a>}
-                    <a href={`/api/solicitudes/${solicitud.id}/formatos/fo-pb-501a`}><Icono nombre="hoja" />Solicitud Única (Word)</a>
-                    <a href={`/api/solicitudes/${solicitud.id}/formatos/fo-pb-502`}><Icono nombre="hoja" />Registro de Información (Word)</a>
+                    <a href={`/api/solicitudes/${solicitud.id}/formatos/fo-pb-501a`}><Icono nombre="hoja" />Solicitud Única (PDF)</a>
+                    {solicitud.descarga_word_activa &&
+                      <a href={`/api/solicitudes/${solicitud.id}/formatos/fo-pb-501a?formato=docx`}><Icono nombre="hoja" />Solicitud Única (Word)</a>}
+                    <a href={`/api/solicitudes/${solicitud.id}/formatos/fo-pb-502`}><Icono nombre="hoja" />Registro de Información (PDF)</a>
+                    {solicitud.descarga_word_activa &&
+                      <a href={`/api/solicitudes/${solicitud.id}/formatos/fo-pb-502?formato=docx`}><Icono nombre="hoja" />Registro de Información (Word)</a>}
                   </div>
                 </details>}
               </div></td>

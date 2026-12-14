@@ -17,4 +17,4 @@ def docx_a_pdf(contenido: bytes) -> bytes:
             subprocess.run(orden, check=True, capture_output=True, timeout=90)
             return origen.with_suffix(".pdf").read_bytes()
         except (OSError, subprocess.SubprocessError) as error:
-            raise DatosInvalidos("No se pudo generar el PDF. Descarga el formato en Word.") from error
+            raise DatosInvalidos("No se pudo generar el PDF. Inténtalo de nuevo.") from error

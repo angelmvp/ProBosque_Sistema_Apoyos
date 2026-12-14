@@ -1,5 +1,5 @@
 """HU-02 Consulta pública de convocatorias (sin iniciar sesión)."""
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
@@ -8,10 +8,12 @@ from app.modulos.convocatorias.esquemas import (
     DelegacionSalida, DetalleProgramaPortal, FormatoSalida, MunicipioSalida, ProgramaPortal, RegionSalida,
 )
 from app.nucleo.base_datos import obtener_sesion
+from app.nucleo.configuracion import obtener_configuracion
 from app.nucleo.excepciones import NoEncontrado
 from app.servicios.archivos.almacenamiento import ruta_de_archivo
 from app.servicios.catalogo import formatos, servicio as catalogo
 from app.servicios.publicacion import servicio as publicaciones
+from app.servicios.solicitudes import formatos_llenos
 
 router = APIRouter(prefix="/api/publico", tags=["HU-02 Consulta pública"])
 
@@ -94,10 +96,13 @@ def archivo_publico(publicacion_id: int, archivo_id: int, sesion: Session = Depe
                         filename=archivo.nombre_original)
 
 
-@router.get("/formatos/{clave}", summary="Descargar un formato oficial (.docx)")
+@router.get("/formatos/{clave}", summary="Descargar un formato oficial en blanco (PDF)")
 def descargar_formato(clave: str):
     ruta = formatos.ruta_formato(clave)
     if ruta is None:
         raise NoEncontrado("El formato no existe.")
+    if not obtener_configuracion().descarga_word_activa:
+        return Response(formatos_llenos.formato_en_blanco_pdf(clave), media_type="application/pdf",
+                        headers={"Content-Disposition": f'attachment; filename="{ruta.stem}.pdf"'})
     return FileResponse(ruta, filename=ruta.name,
                         media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document")

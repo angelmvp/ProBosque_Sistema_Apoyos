@@ -13,6 +13,7 @@ from app.nucleo.excepciones import AccesoDenegado, Conflicto, DatosInvalidos, No
 from app.nucleo.tiempo import ZONA, fecha_hoy
 from app.servicios.archivos.almacenamiento import guardar_archivo
 from app.servicios.autenticacion.modelos import Usuario
+from app.servicios.archivos.modelos import Archivo
 from app.servicios.bitacora.servicio import registrar
 from app.servicios.seguimiento import correo, expediente as exp
 from app.servicios.seguimiento.modelos import Visita
@@ -243,10 +244,16 @@ def cerrar(sesion: Session, visita: Visita, usuario: Usuario) -> Visita:
     exp.agregar_documento(sesion, expediente, archivo.id, "diagnostico_visita", "Diagnóstico del predio")
     for evidencia in visita.evidencias:
         exp.agregar_documento(sesion, expediente, evidencia, "evidencia_visita", "Evidencia de la visita")
+    anexos = [sesion.get(Archivo, evidencia).nombre_original for evidencia in visita.evidencias]
     exp.minuta_de_paso(sesion, expediente, "Visita técnica", "visita", [
+        f"Técnico de campo que visitó: {_nombre(tecnico)}.",
+        f"Visita programada: {visita.fecha_programada.strftime('%d/%m/%Y')}. "
+        f"Cerrada: {visita.cerrada_en.astimezone(ZONA).strftime('%d/%m/%Y %H:%M')}.",
         f"Cobertura forestal: {visita.diagnostico['cobertura']}.",
         f"Accesibilidad: {visita.diagnostico['accesibilidad']}.",
-        f"Evidencias adjuntas: {len(visita.evidencias)}."], _nombre(usuario))
+        f"Observaciones: {visita.diagnostico.get('observaciones') or 'Sin observaciones'}",
+        f"Evidencias adjuntas: {len(anexos)}."], _nombre(usuario),
+        documentos=["Diagnóstico del predio", *[f"Evidencia: {nombre}" for nombre in anexos]])
     registrar(sesion, accion="visita_realizada", recurso=f"solicitud:{solicitud.id}",
               resultado="exitoso", usuario_id=usuario.id)
     return visita

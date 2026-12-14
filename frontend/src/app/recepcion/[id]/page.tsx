@@ -15,6 +15,7 @@ type RecepcionDetalle = {
   datos_501: Record<string, unknown>; datos_502: Record<string, unknown>;
   documentos: RequisitoSolicitud[];
   acuse_disponible: boolean; acuse_envio_disponible: boolean; acuse_recepcion_activo: boolean;
+  descarga_word_activa: boolean;
   puede_generar_folio: boolean; pendientes_revision: string[];
   revision: { observacion: string };
 };
@@ -148,7 +149,8 @@ function Contenido() {
                 <div className="s2-formato" key={clave}>
                   <a className="s2-boton secundario" href={`/api/recepcion/solicitudes/${id}/formatos/${clave}?formato=pdf`}>
                     Descargar {nombre} en PDF</a>
-                  <a href={`/api/recepcion/solicitudes/${id}/formatos/${clave}`}>en Word</a>
+                  {solicitud.descarga_word_activa &&
+                    <a href={`/api/recepcion/solicitudes/${id}/formatos/${clave}?formato=docx`}>en Word</a>}
                 </div>
               ))}
           </Seccion>

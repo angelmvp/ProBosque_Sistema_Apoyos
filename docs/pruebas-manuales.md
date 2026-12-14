@@ -128,7 +128,7 @@ La documentación interactiva (`/docs`) permite probar cada ruta. Para dejar dat
 - Con `solicitante` abre `/dictamenes` → acceso denegado. Datos: ninguno.
 
 **HU-02 · Portal de convocatorias** · sin sesión · `/` y `/programas/{clave}`
-- En `/` busca por nombre y filtra por estado (vigente, histórica, sin convocatoria). Abre `/programas/capturando_carbono`: visor de la convocatoria, documentos etiquetados y formatos `.docx` descargables.
+- En `/` busca por nombre y filtra por estado (vigente, histórica, sin convocatoria). Abre `/programas/capturando_carbono`: visor de la convocatoria, documentos etiquetados y formatos descargables en PDF (Word apagado, `DESCARGA_WORD_ACTIVA`).
 - Agrega `?municipio=<id>` (o elige municipio en la pantalla) para ver la Delegación que atiende.
 - Datos: las convocatorias demo; claves de programa: `capturando_carbono`, `plantaciones_sustentables`, `restauracion_hidrologico_forestal`, `servicios_ambientales_hidrologicos` (histórica), `manejo_forestal_sustentable` y `guardabosques` (sin convocatoria).
 

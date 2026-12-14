@@ -608,3 +608,16 @@ th, td { padding: .6rem; border-bottom: 1px solid var(--borde); text-align: left
 .acciones-solicitud details > div { display: flex; flex-direction: column; padding: .25rem; border-top: 1px solid var(--borde); }
 .acciones-solicitud details a { display: flex; align-items: center; gap: .5rem; padding: .4rem; border-radius: 6px; text-decoration: none; }
 .acciones-solicitud details a:hover { background: var(--verde-claro); }
+/* Expediente por pasos: una fila por etapa del trámite, unidas por una línea. */
+.s2-linea-vida { list-style: none; margin: 0; padding: 0; }
+.s2-linea-vida li { position: relative; display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 12px; padding-bottom: 16px; }
+.s2-linea-vida li:not(:last-child)::before { content: ""; position: absolute; left: 12px; top: 26px; bottom: 0; width: 2px; background: var(--s2-neutro); }
+.s2-linea-vida li > div { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.s2-linea-vida p { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; min-height: 26px; }
+.s2-linea-vida li.completada .s2-numero, .s2-linea-vida li.actual .s2-numero { background: var(--s2-verde); color: #fff; }
+.s2-linea-vida li.completada::before { background: var(--s2-verde); }
+.s2-linea-vida li.pendiente { color: var(--s2-secundario); }
+.s2-plegados { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 4px 0 0 12px; }
+.s2-boton.compacto { min-height: 30px; padding: 0 10px; font-size: 12px; }
+.s2-plegable summary { color: var(--s2-secundario); cursor: pointer; font-size: 12px; }
+.s2-plegable .s2-enlace { font-size: 12px; }

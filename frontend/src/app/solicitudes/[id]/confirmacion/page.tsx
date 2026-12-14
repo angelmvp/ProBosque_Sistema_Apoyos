@@ -55,7 +55,8 @@ function Contenido() {
             <div className="s2-formato" key={clave}>
               <a className="s2-boton secundario" href={`/api/solicitudes/${id}/formatos/${clave}?formato=pdf`}>
                 Descargar {nombre} en PDF</a>
-              <a href={`/api/solicitudes/${id}/formatos/${clave}`}>en Word</a>
+              {solicitud.descarga_word_activa &&
+                <a href={`/api/solicitudes/${id}/formatos/${clave}?formato=docx`}>en Word</a>}
             </div>
           ))}
         <div className="acciones">

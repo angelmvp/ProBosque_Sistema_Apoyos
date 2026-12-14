@@ -66,8 +66,8 @@ El equipo pidió borrar las convocatorias y solicitudes de las pruebas anteriore
 | — | correcciones al paso 3 | `solicitante` | autollenado con los datos de la cuenta; INE por defecto; registro de plantación también en PS con mantenimiento navideño; acuse en dos columnas; 501-A y 502 en PDF de 2 hojas; firmas de muestra en los documentos generados | 🔧 aplicadas el 2026-12-14. Revisados en PDF solo 501-A, 502, acuse de envío y contrato de ejemplo: **mirar cada documento al llegar a su paso** |
 | — | formatos llenos en PDF (pedido del equipo) | `delegacion.toluca`, expediente | 501-A y 502 en PDF desde `/recepcion/{id}` y en «Documentos generados» del expediente | ✅ aplicado y confirmado por el equipo el 2026-12-14 |
 | 4 | HU-07 y 08 | `delegacion.toluca` | folio `PS2026-01`, `recibida` (con faltantes: `con_faltantes`) | ✅ hecho (2026-12-14): id 90 → `PS2026-01`, recibida a mano. Las ids 91 a 93 → `PS2026-02` a `04`, recibidas por la API. HU-08 (faltantes) no se probó |
-| 5 | HU-09 | `coordinador.tecnico`, técnico asignado | visita y diagnóstico, `diagnosticado` | ▶ siguiente. Visitas `programada`: id 31 (`PS2026-01`) y 33 con `tecnico.campo`; 32 y 34 con `tecnico.campo2` |
-| 6 | HU-10 y 10.5 | técnico, `delegacion.toluca` | polígono levantado y validado | |
+| 5 | HU-09 | `coordinador.tecnico`, técnico asignado | visita y diagnóstico, `diagnosticado` | ✅ hecho: visita de `PS2026-01` cerrada con evidencias. `PS2026-02` a `04` siguen en la cola de visitas |
+| 6 | HU-10 y 10.5 | técnico, `delegacion.toluca` | polígono levantado y validado | ▶ siguiente: polígono de `PS2026-01` levantado, falta que `delegacion.toluca` lo valide (deja su minuta en el expediente) |
 | 7 | HU-11 | `tecnico.dictaminador` | `dictaminada` | |
 | 8 | HU-12 | `unidad.juridica` | `factible` | |
 | 9 | HU-13 y 14 | `direccion.restauracion` | propuesta con corte por presupuesto y lista de espera | |
