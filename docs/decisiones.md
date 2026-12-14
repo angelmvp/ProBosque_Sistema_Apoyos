@@ -695,3 +695,12 @@ Ver `docs/sah-mfs/README.md`. Apagado por omisión (`PROGRAMAS_SAH_MFS_ACTIVOS`)
 - El encabezado queda en dos franjas: marca y sesión arriba; abajo el menú del rol como píldoras con icono y texto, con la pantalla actual resaltada. Aplica a todos los roles.
 - Los iconos son los mismos de «Mi inicio» y la paleta no cambia. Los rótulos se conservan; «Mi inicio» pasa del final al principio del menú.
 - Los mockups no traen este encabezado: es diseño pedido por el equipo (`compartido/Encabezado.tsx`).
+
+## Fecha en la firma de Jurídico del contrato (corrección del profesor, 2026-12-14)
+
+En el PDF del contrato, la firma «Revisión · Unidad Jurídica» lleva la fecha en que se liberó para firma (`liberado_en`). La persona beneficiaria ya queda con fecha y hora al pulsar «Firmar». Los PDF ya generados toman la fecha al regenerarse (al firmar o al validar la firma).
+
+## Advertencia al firmar el contrato (pedido del equipo, HU-18, 2026-12-14)
+
+- En «Mi contrato», al pulsar «Firmar» sale una confirmación: al firmar se aceptan los términos y condiciones del contrato y la persona se asegura de haberlos leído. Si cancela, no se firma. El mockup HU18 no la trae.
+- La Delegación no lleva confirmación al registrar la firma: valida muchos contratos y solo estorbaría.

@@ -27,6 +27,7 @@ function Contenido() {
   useEffect(() => { void cargar(); }, [id]);
   async function firmar() {
     if (!c) return;
+    if (!window.confirm("Al firmar aceptas los términos y condiciones del contrato y confirmas que te aseguraste de haberlos leído. ¿Firmar?")) return;
     try { await api.accion(`/api/contratos/${c.id}/firmar`); setMensaje("Contrato firmado: la Delegación lo validará."); await cargar(); }
     catch (e) { setMensaje((e as Error).message); }
   }

@@ -303,7 +303,10 @@ def _pdf(sesion: Session, contrato: Contrato) -> bytes:
     revisado = contrato.estado in ("liberado", "firma_cargada", "firmado")
     doc.firmas([(_nombre(elaboro), "Por PROBOSQUE · Elaboró"),
                 (nombre if firma else "", f"La persona beneficiaria{'' if firma else ' · ' + nombre}")])
-    doc.firmas([(_nombre_rol(sesion, "unidad_juridica") if revisado else "", "Revisión · Unidad Jurídica"),
+    # La firma de Jurídico lleva la fecha en que aprobó (liberó) el contrato.
+    aprobado = (f" · {contrato.liberado_en.astimezone(ZONA).strftime('%d/%m/%Y')}"
+                if revisado and contrato.liberado_en else "")
+    doc.firmas([(_nombre_rol(sesion, "unidad_juridica") if revisado else "", f"Revisión · Unidad Jurídica{aprobado}"),
                 (_nombre_rol(sesion, "delegacion_regional", solicitud.region_id) if contrato.estado == "firmado" else "",
                  f"Testigo · Delegación Regional Forestal {region.removeprefix('Región ')}")])
     if firma:
