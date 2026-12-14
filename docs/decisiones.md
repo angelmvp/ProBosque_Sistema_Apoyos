@@ -593,3 +593,8 @@ Pedido por el equipo: **INE es el tipo de identificación por defecto** en el fo
 
 - **Recepción (`/recepcion/{id}`, también en la consulta del comité):** en «Solicitud llena», el FO-PB-501-A y el FO-PB-502 se descargan en **PDF**, con «en Word» al lado, igual que en la pantalla de la persona solicitante. Difiere del mockup HU07b, que no tiene esa sección.
 - **Expediente (`/expedientes/{id}`):** en «Documentos generados» aparecen la Solicitud Única y el Registro de Información llenos, en PDF, con visor y «Descargar». Se arman al consultarlos (no se guardan como filas del expediente), así que reflejan los datos y firmas actuales. Ruta: `GET /api/expedientes/{id}/formatos/{fo-pb-501a|fo-pb-502}`, con los mismos permisos que el expediente.
+
+## Expedientes: quién los ve, y datos demo apagados (pedido del equipo, 2026-12-14)
+
+- **Coordinador técnico y técnico de campo ya no ven expedientes** (se quitó `expedientes.ver_todos`): su trabajo son las visitas y los polígonos. Los ven la Delegación (su región), las dos Direcciones y el técnico dictaminador, que coteja lo reportado por el técnico, la Delegación y la persona solicitante. Deja atrás la matriz anterior.
+- **`CARGAR_DATOS_DEMO` queda en `false` por omisión**, para que en la demostración no reaparezcan convocatorias ni expedientes ficticios.

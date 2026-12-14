@@ -97,7 +97,7 @@ Se cambian en `.env` (copia de `.env.ejemplo`) o en `docker-compose.yml`. Despu�
 | `RESULTADOS_NOMBRE_COMPLETO` | `true` (encendido) | HU-16: el PDF de resultados lleva el nombre completo, como el listado oficial. Con `false` lleva el nombre censurado de la tabla pública (HU-16-CA-4) | Lo pidió el equipo (2026-12-10) |
 | `VALIDACION_POLIGONO_ACTIVA` | `true` (encendido) | HU-10.5: la Delegación valida el polígono antes del dictamen técnico. Con `false` el polígono pasa directo al dictaminador | Lo pidió el profesor (2026-12-09) |
 | `HABILITAR_AUTOLLENADO` | `true` (encendido, solo desarrollo) | Botón «Llenar con datos de prueba» en la solicitud | Para pruebas |
-| `CARGAR_DATOS_DEMO` | `true` (encendido) | Carga las convocatorias y los expedientes ficticios | Para la demo |
+| `CARGAR_DATOS_DEMO` | `false` (apagado) | Carga las convocatorias y los expedientes ficticios | Evitar datos ficticios en la demostración (equipo, 2026-12-14) |
 
 Los detalles de cada uno están en `docs/decisiones.md`.
 

@@ -37,7 +37,7 @@ Acceso denegado: entra como `solicitante` y abre `/dictamenes`, `/juridico` o `/
 
 ## 2. Datos de prueba reutilizables
 
-**Ya cargados al levantar** (si `CARGAR_DATOS_DEMO` no es `false`):
+**Ya cargados al levantar** (solo con `CARGAR_DATOS_DEMO=true`):
 - Convocatorias (todas ficticias): Capturando Carbono (presupuesto $1,000,000, 3 cupos, $8,000/ha), Plantaciones Sustentables ($800,000, 3 cupos, $6,000/ha), Restauración Hidrológico-Forestal ($1,200,000, 3 cupos, $10,000/ha) y Servicios Ambientales (concluida, histórica).
 - 3 expedientes `DEMO-0001` a `DEMO-0003` (regiones I y II) para ver el alcance por delegación.
 - Catálogo de personas incumplidas (para el dictamen jurídico): CURP `DEMO000101HMCINC01` (incumplimiento), `DEMO000202MMCADE02` (adeudo), `DEMO000303HMCINC03` (incumplimiento). `DEMO000404MMCADE04` ya no está vigente, así que **no** debe dar coincidencia.

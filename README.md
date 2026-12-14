@@ -91,7 +91,7 @@ Recibir, visitar, dictaminar, aprobar, validar la firma, calcular el apoyo, veri
 
 Prueba de acceso denegado (HU-01): entra como solicitante y abre <http://localhost:3000/dictamenes>.
 
-Los datos de demostración (3 convocatorias y 3 expedientes ficticios) se cargan solos. Para desactivarlos: copia `.env.ejemplo` a `.env` y pon `CARGAR_DATOS_DEMO=false`.
+Los datos de demostración (convocatorias y 3 expedientes ficticios) no se cargan por omisión. Para cargarlos: copia `.env.ejemplo` a `.env` y pon `CARGAR_DATOS_DEMO=true`.
 
 ### 4. Interruptores (funciones apagadas o encendidas)
 
@@ -108,7 +108,7 @@ Se cambian en `.env` (copia de `.env.ejemplo`) o en `docker-compose.yml`. Despu�
 | `NOTIFICACIONES_ACTIVAS` | `true` (encendido) | Cada persona ve lo que le toca hacer: panel «Te toca» en «Mi inicio» y contadores en los botones y el menú. Con `false` no se calculan ni se muestran | Pedido del equipo (2026-12-13) |
 | `HABILITAR_AUTOLLENADO` | `true` (encendido, solo desarrollo) | Botón «Llenar con datos de prueba» en la solicitud | Para pruebas |
 | `HABILITAR_AUTOCOMPLETAR_INGRESO` | `true` (encendido, solo desarrollo) | En «Ingresar», escribe solo el usuario (p. ej. `solicitante`) y pulsa ↑: completa `@probosque.test` y la contraseña | Para pruebas |
-| `CARGAR_DATOS_DEMO` | `true` (encendido) | Carga las convocatorias y los expedientes ficticios | Para la demo |
+| `CARGAR_DATOS_DEMO` | `false` (apagado) | Carga las convocatorias y los expedientes ficticios | Evitar datos ficticios en la demostración (equipo, 2026-12-14) |
 
 Los detalles de cada uno están en `docs/decisiones.md`.
 

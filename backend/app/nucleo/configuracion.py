@@ -25,7 +25,7 @@ class Configuracion(BaseSettings):
         validation_alias=AliasChoices("tamano_maximo_archivo_mb", "TAMANO_MAXIMO_ARCHIVO_MB",
                                       "tamano_maximo_pdf_mb", "TAMANO_MAXIMO_PDF_MB"),
     )
-    cargar_datos_demo: bool = True
+    cargar_datos_demo: bool = False
     habilitar_autollenado: bool = False
     # HU-07: el profesor pidió quitar el acuse de recepción (2026-12-09). Se desactiva en lugar de
     # borrarlo por si hay que revertirlo: con true vuelve a generarse y a mostrarse.
