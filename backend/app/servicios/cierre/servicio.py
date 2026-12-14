@@ -117,7 +117,9 @@ def cerrar(sesion: Session, publicacion_id: int, usuario: Usuario) -> CierreConv
               f"Lista de espera no atendida: {datos['lista_espera_no_atendida']}",
               f"No aprobadas: {datos['no_aprobadas']}    No procedentes: {datos['no_procedentes']}    "
               f"Desechadas: {datos['desechadas']}", f"Sin concluir: {datos['sin_concluir']}"]
-    archivo = guardar_pdf(sesion, f"cierre-convocatoria-{publicacion_id}.pdf", construir_pdf(lineas))
+    archivo = guardar_pdf(sesion, f"cierre-convocatoria-{publicacion_id}.pdf", construir_pdf(lineas, [
+        (" ".join(filter(None, [usuario.nombre, usuario.apellido_paterno, usuario.apellido_materno])),
+         "Cerró la convocatoria")]))
     cierre = CierreConvocatoria(publicacion_id=publicacion_id, resumen=datos, cerrado_por_id=usuario.id,
                                 cerrado_en=ahora, archivo_id=archivo.id)
     sesion.add(cierre)

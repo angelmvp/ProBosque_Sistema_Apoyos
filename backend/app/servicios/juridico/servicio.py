@@ -226,7 +226,7 @@ def emitir(sesion: Session, solicitud: Solicitud, usuario: Usuario, datos: dict)
         f"Motivo: {dictamen.motivo}",
         f"Observaciones: {dictamen.observaciones or 'Sin observaciones'}",
     ]
-    archivo = guardar_archivo(sesion, f"dictamen-juridico-{expediente.folio}.pdf", construir_pdf(lineas))
+    archivo = guardar_archivo(sesion, f"dictamen-juridico-{expediente.folio}.pdf", construir_pdf(lineas, [(nombre, "Unidad Jurídica · Dictaminó")]))
     dictamen.archivo_id = archivo.id
     exp.agregar_documento(sesion, expediente, archivo.id, "dictamen_juridico", "Dictamen jurídico")
     exp.minuta_de_paso(sesion, expediente, "Dictamen jurídico", "dictamen_juridico", [

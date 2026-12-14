@@ -12,7 +12,7 @@ from app.servicios.autenticacion.modelos import Usuario
 from app.servicios.requisitos.modelos import ConceptoSuperficie, DocumentoSolicitud, Requisito
 from app.servicios.publicacion import servicio as publicaciones
 from app.servicios.requisitos.servicio import anios_previos, checklist, faltantes, nombre_concepto
-from app.servicios.solicitudes import autollenado, formatos_llenos
+from app.servicios.solicitudes import autollenado, conversion, formatos_llenos
 from app.servicios.archivos.almacenamiento import ruta_de_archivo
 from app.servicios.archivos.modelos import Archivo
 from app.servicios.solicitudes.modelos import Acuse, Recepcion
@@ -305,14 +305,18 @@ def acuse_envio(solicitud_id: int, descargar: bool = False,
 
 
 @router.get("/{solicitud_id}/formatos/{clave}",
-            summary="La solicitud llena en el formato oficial (fo-pb-501a o fo-pb-502, .docx)")
-def formato_lleno(solicitud_id: int, clave: str,
+            summary="La solicitud llena en el formato oficial (fo-pb-501a o fo-pb-502, en .docx o .pdf)")
+def formato_lleno(solicitud_id: int, clave: str, formato: str = "docx",
                   usuario: Usuario = Depends(requiere_permiso(PERMISO)),
                   sesion: Session = Depends(obtener_sesion)):
     solicitud = servicio.exigir_propietario(sesion, solicitud_id, usuario)
     nombre, contenido = formatos_llenos.formato_lleno(sesion, solicitud, clave)
+    tipo = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    if formato == "pdf":
+        contenido = conversion.docx_a_pdf(contenido)
+        nombre, tipo = f"{nombre.removesuffix('.docx')}.pdf", "application/pdf"
     return Response(contenido,
-                    media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    media_type=tipo,
                     headers={"Content-Disposition": f'attachment; filename="{nombre}"'})
 
 

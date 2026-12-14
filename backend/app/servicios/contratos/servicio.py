@@ -14,7 +14,7 @@ from app.nucleo.tiempo import ZONA, fecha_hoy
 from app.servicios.apoyos import calculo, ministraciones
 from app.servicios.archivos.almacenamiento import guardar_archivo, guardar_pdf
 from app.servicios.archivos.pdf_documento import Columna, DocumentoPdf
-from app.servicios.autenticacion.modelos import Usuario
+from app.servicios.autenticacion.modelos import Rol, Usuario
 from app.servicios.bitacora.servicio import registrar
 from app.servicios.cierre.guardia import exigir_abierta
 from app.servicios.comite.modelos import ActaComite, AcuerdoComite
@@ -143,6 +143,18 @@ def _pesos(valor) -> str:
     return f"${valor:,.2f}"
 
 
+def _nombre_rol(sesion: Session, clave: str, region_id: int | None = None) -> str:
+    """Titular (cuenta de prueba) del rol que firma el contrato."""
+    consulta = select(Usuario).join(Rol, Rol.id == Usuario.rol_id).where(Rol.clave == clave).order_by(Usuario.id)
+    cuentas = list(sesion.scalars(consulta))
+    cuenta = next((u for u in cuentas if u.region_id == region_id), cuentas[0] if cuentas else None)
+    return _nombre(cuenta)
+
+
+def _nombre(cuenta: Usuario | None) -> str:
+    return " ".join(filter(None, [cuenta.nombre, cuenta.apellido_paterno, cuenta.apellido_materno])) if cuenta else ""
+
+
 def _pdf(sesion: Session, contrato: Contrato) -> bytes:
     """Contrato de Adhesión (así lo llaman las Reglas de Operación): proemio, declaraciones, datos del apoyo,
     cláusulas y firmas. El texto base sale de las Reglas de Operación de CC 2026; lo valida la Unidad Jurídica."""
@@ -253,9 +265,15 @@ def _pdf(sesion: Session, contrato: Contrato) -> bytes:
                    else f"____ de ________________ de {anio}")
     doc.parrafo(f"Leído que fue el presente contrato y enteradas las partes de su contenido y alcance, lo firman de "
                 f"conformidad en {municipio}, Estado de México, a {fecha_firma}.", 8)
-    doc.firmas([("Por PROBOSQUE", "Dirección de Restauración y Fomento Forestal"),
-                (nombre, "La persona beneficiaria")])
-    doc.firmas([("Testigo", f"Delegación Regional Forestal {region.removeprefix('Región ')}")])
+    # Cada quien firma cuando interviene: PROBOSQUE al generarlo, Jurídico al revisarlo, la persona
+    # beneficiaria al pulsar «Firmar» (la Delegación deja constancia al validar, en su minuta).
+    elaboro = sesion.get(Usuario, contrato.elaborado_por_id) if contrato.elaborado_por_id else None
+    revisado = contrato.estado in ("liberado", "firma_cargada", "firmado")
+    doc.firmas([(_nombre(elaboro), "Por PROBOSQUE · Elaboró"),
+                (nombre if firma else "", f"La persona beneficiaria{'' if firma else ' · ' + nombre}")])
+    doc.firmas([(_nombre_rol(sesion, "unidad_juridica") if revisado else "", "Revisión · Unidad Jurídica"),
+                (_nombre_rol(sesion, "delegacion_regional", solicitud.region_id) if contrato.estado == "firmado" else "",
+                 f"Testigo · Delegación Regional Forestal {region.removeprefix('Región ')}")])
     if firma:
         doc.parrafo(f"FIRMADO ELECTRÓNICAMENTE por {nombre} el {firma.strftime('%d/%m/%Y a las %H:%M:%S')} "
                     "(hora del centro de México), desde su cuenta en el portal.", 8)
@@ -380,6 +398,9 @@ def validar_firma(sesion: Session, contrato: Contrato, usuario: Usuario, aceptar
         contrato.fecha_fin = sumar_meses(hoy, MESES_VIGENCIA)
         contrato.motivo_rechazo_firma = ""
         solicitud.estado = "contratada"
+        if contrato.firma_aplicada_en:  # firmado en el portal: se agrega la firma de la Delegación como testigo
+            contrato.archivo_firmado_id = guardar_pdf(
+                sesion, f"contrato-firmado-{folio}.pdf", _pdf(sesion, contrato)).id
         expediente = exp.de_solicitud(sesion, solicitud)
         exp.agregar_documento(sesion, expediente, contrato.archivo_firmado_id, "contrato_firmado",
                               "Contrato firmado")

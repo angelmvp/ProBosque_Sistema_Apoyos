@@ -306,6 +306,11 @@ def _numero_acuerdo(sesion: Session, priorizacion: Priorizacion) -> str:
     return f"ACUERDO-{corta}-{publicacion.vigencia_inicio.year}-{priorizacion.id:03d}"
 
 
+def _presidencia(sesion: Session) -> str:
+    """El catálogo de prueba no marca presidencia: firma la primera persona integrante activa."""
+    return next((i.nombre for i in integrantes_activos(sesion)), "")
+
+
 def _pdf(sesion: Session, acta: ActaComite, priorizacion: Priorizacion, acuerdos: list[dict],
          nombre_usuario: str) -> bytes:
     """Acta con el formato de los listados oficiales de PROBOSQUE (como «Solicitudes aprobadas Procarbono 2017»):
@@ -389,7 +394,11 @@ def _pdf(sesion: Session, acta: ActaComite, priorizacion: Priorizacion, acuerdos
                 f"comité para el corte {pesos(autorizado)} · monto aprobado {pesos(total)} · restante "
                 f"{pesos(autorizado - total)} · solicitudes aprobadas {len(aprobadas)}. El comité resolvió las solicitudes en los "
                 "términos de esta acta y autorizó la publicación de los listados. El acta es definitiva.")
-    doc.firmas([(nombre_usuario, "Secretaría Técnica del Comité"), ("", "Presidencia del Comité")])
+    presentes = [(i.nombre, i.cargo) for i in integrantes_activos(sesion)
+                 if (v := votos.get(i.id)) is not None and v.presente]
+    for inicio in range(0, len(presentes), 3):
+        doc.firmas(presentes[inicio:inicio + 3])
+    doc.firmas([(nombre_usuario, "Secretaría Técnica del Comité"), (_presidencia(sesion), "Presidencia del Comité")])
     return doc.construir()
 
 
@@ -440,7 +449,8 @@ def emitir_acta(sesion: Session, publicacion_id: int, usuario: Usuario) -> ActaC
                 f"Monto aprobado: ${acuerdo.monto_aprobado}",
                 f"Acuerdo del comité: {acta.numero_acuerdo}",
                 f"Fecha de la sesión: {acta.fecha_sesion.strftime('%d/%m/%Y')}"],
-                "constancia_aprobacion", "Constancia de aprobación en el programa")
+                "constancia_aprobacion", "Constancia de aprobación en el programa",
+                [(nombre, "Secretaría Técnica del Comité"), (_presidencia(sesion), "Presidencia del Comité")])
             exp.minuta_de_paso(sesion, expediente, "Resolución del comité", "comite", [
                 f"Acuerdo {acta.numero_acuerdo}: solicitud aprobada por ${acuerdo.monto_aprobado}."], nombre)
         if acuerdo.decision == "lista_espera":

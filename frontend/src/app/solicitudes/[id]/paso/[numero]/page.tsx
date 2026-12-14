@@ -146,7 +146,9 @@ function crearDatos502(valor: unknown): Datos502 {
     "y_calle", "otra_referencia", "localidad", "municipio", "entidad", "codigo_postal",
     "lugar_fecha", "nombre_beneficiario", "fecha_elaboracion", "lugar_elaboracion",
   ];
-  return Object.fromEntries(campos.map((campo) => [campo, texto(datos[campo])]));
+  const formulario: Datos502 = Object.fromEntries(campos.map((campo) => [campo, texto(datos[campo])]));
+  formulario.tipo_identificacion ||= "INE";  // pedido del equipo: INE por defecto
+  return formulario;
 }
 
 function Contenido() {
@@ -274,6 +276,18 @@ function Contenido() {
         await cargar();
       }
       setMensaje("Datos de prueba cargados. Revisa y continúa: se aplican las mismas validaciones.");
+    } catch (error) {
+      setMensaje((error as Error).message);
+    }
+  }
+
+  /** Solo desarrollo: al elegir INE se llena la clave de elector de prueba. */
+  async function autollenarClaveElector() {
+    try {
+      const respuesta = await api.accion<{ datos_502: unknown }>(`/api/solicitudes/${id}/autollenar/2`);
+      const prueba = crearDatos502(respuesta.datos_502);
+      setDatos502((actual) => actual.tipo_identificacion !== "INE" ? actual
+        : conDeducidos({ ...actual, folio_identificacion: prueba.folio_identificacion }));
     } catch (error) {
       setMensaje((error as Error).message);
     }
@@ -651,10 +665,10 @@ function Contenido() {
                 opciones={TIPOS_IDENTIFICACION}
                 campo={`${prefijo}tipo_identificacion`} error={erroresPorCampo.get(`${prefijo}tipo_identificacion`)}
                 deshabilitado={!editable}
-                onChange={(valor) => setDatos502((actual) => conDeducidos({
-                  ...actual, tipo_identificacion: valor,
-                  folio_identificacion: "",
-                }))} />
+                onChange={(valor) => {
+                  setDatos502((actual) => conDeducidos({ ...actual, tipo_identificacion: valor, folio_identificacion: "" }));
+                  if (autollenado && valor === "INE") void autollenarClaveElector();
+                }} />
               <Campo etiqueta={datos502.tipo_identificacion === "INE"
                   ? "Clave de elector (18 caracteres)" : "Clave o folio del documento oficial"}
                 valor={datos502.folio_identificacion}

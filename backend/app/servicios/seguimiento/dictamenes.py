@@ -201,7 +201,7 @@ def emitir(sesion: Session, solicitud: Solicitud, usuario: Usuario, datos: dict)
         *([f"Restricción: {dictamen.restriccion}"] if dictamen.restriccion else []),
         f"Observaciones: {dictamen.observaciones or 'Sin observaciones'}",
     ]
-    archivo = guardar_archivo(sesion, f"dictamen-tecnico-{expediente.folio}.pdf", construir_pdf(lineas))
+    archivo = guardar_archivo(sesion, f"dictamen-tecnico-{expediente.folio}.pdf", construir_pdf(lineas, [(nombre, "Técnico dictaminador")]))
     dictamen.archivo_id = archivo.id
     exp.agregar_documento(sesion, expediente, archivo.id, "dictamen_tecnico", "Dictamen técnico")
     exp.minuta_de_paso(sesion, expediente, "Dictamen técnico", "dictamen_tecnico", [

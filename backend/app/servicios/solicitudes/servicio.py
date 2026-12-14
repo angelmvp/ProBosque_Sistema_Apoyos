@@ -801,7 +801,7 @@ def _pdf_acuse(sesion: Session, solicitud: Solicitud, tipo: str, folio: str | No
             "Este acuse NO es el folio definitivo: el folio se asigna cuando la Delegación recibe la solicitud.",
             "El trámite es gratuito.",
         ]
-        return construir_pdf(lineas)
+        return construir_pdf(lineas, [(_nombre_solicitante(solicitud), "Persona solicitante")])
     documentos = [f"Documento {item['numero']}: {item['nombre']}"
                   for item in documentos_a_revisar(sesion, solicitud) if item["entregado"] or item["archivo_id"]]
     fecha = (solicitud.recibida_en or datetime.now(ZONA)).astimezone(ZONA).strftime("%d/%m/%Y %H:%M")
@@ -818,4 +818,9 @@ def _pdf_acuse(sesion: Session, solicitud: Solicitud, tipo: str, folio: str | No
         "El trámite es gratuito.",
         "La recepción no implica compromiso de otorgar el apoyo.",
     ]
-    return construir_pdf(lineas)
+    recepcion = sesion.scalar(select(Recepcion).where(Recepcion.solicitud_id == solicitud.id))
+    receptor = sesion.get(Usuario, recepcion.receptor_id) if recepcion else None
+    return construir_pdf(lineas, [
+        (" ".join(filter(None, [receptor.nombre, receptor.apellido_paterno, receptor.apellido_materno]))
+         if receptor else "", "Recibió · Delegación Regional Forestal"),
+        (_nombre_solicitante(solicitud), "Persona solicitante")])

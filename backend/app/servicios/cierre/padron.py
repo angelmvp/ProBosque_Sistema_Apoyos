@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.nucleo.configuracion import obtener_configuracion
 from app.nucleo.tiempo import ZONA
+from app.servicios.autenticacion.modelos import Usuario
 from app.servicios.pagos.modelos import Pago, SolicitudPago
 from app.servicios.publicacion.modelos import Publicacion
 from app.servicios.resultados.servicio import censurar_nombre
@@ -44,7 +45,7 @@ def beneficiarias(sesion: Session, publicacion_id: int) -> list[dict]:
     return filas
 
 
-def construir(sesion: Session, publicacion: Publicacion) -> bytes:
+def construir(sesion: Session, publicacion: Publicacion, usuario: Usuario) -> bytes:
     filas = beneficiarias(sesion, publicacion.id)
     lineas = ["PROBOSQUE - PADRÓN DE PERSONAS BENEFICIARIAS (documento de demostración)",
               f"Convocatoria: {publicacion.titulo} ({publicacion.programa.nombre})",
@@ -52,4 +53,5 @@ def construir(sesion: Session, publicacion: Publicacion) -> bytes:
               f"Personas beneficiarias: {len(filas)}"]
     lineas += [f"{n}. {f['folio']} - {f['nombre']} - {f['municipio']} - ${f['monto']}"
                for n, f in enumerate(filas, start=1)]
-    return construir_pdf(lineas)
+    firmante = " ".join(filter(None, [usuario.nombre, usuario.apellido_paterno, usuario.apellido_materno]))
+    return construir_pdf(lineas, [(firmante, "Emite el padrón")])

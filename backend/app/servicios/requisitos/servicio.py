@@ -85,7 +85,7 @@ REQUISITOS = (
      "Constancia de que tu plantación está inscrita en el Registro Forestal Nacional; si aún no "
      "la tienes, el acuse de que el trámite de registro está en proceso. Se pide en Capturando "
      "Carbono y, en Plantaciones Sustentables, solo si declaraste mantenimiento de plantación navideña",
-     "programa", ("capturando_carbono",), (), True),
+     "programa", ("capturando_carbono", "plantaciones_sustentables"), (), True),
     (11, "certificado_manejo", "Certificado del Manejo Forestal",
      "Pago por Servicios Ambientales Hidrológicos (PSAHEM)",
      "programa", ("servicios_ambientales_hidrologicos",), (), True),

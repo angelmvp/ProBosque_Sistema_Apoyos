@@ -237,7 +237,8 @@ def cerrar(sesion: Session, visita: Visita, usuario: Usuario) -> Visita:
         f"Accesibilidad al predio: {visita.diagnostico['accesibilidad']}",
         f"Observaciones: {visita.diagnostico.get('observaciones') or 'Sin observaciones'}",
         f"Evidencias adjuntas: {len(visita.evidencias)}",
-    ])
+    ], [(_nombre(tecnico), "Técnico de campo · Realizó la visita"),
+        *([(_nombre(usuario), "Cerró la visita")] if usuario.id != tecnico.id else [])])
     archivo = guardar_archivo(sesion, f"diagnostico-{expediente.folio}.pdf", contenido)
     exp.agregar_documento(sesion, expediente, archivo.id, "diagnostico_visita", "Diagnóstico del predio")
     for evidencia in visita.evidencias:

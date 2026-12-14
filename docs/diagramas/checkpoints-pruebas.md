@@ -59,9 +59,11 @@ El equipo pidió borrar las convocatorias y solicitudes de las pruebas anteriore
 |---|----|---------|--------------------|--------|
 | 1 | HU-03 | `direccion.general` | convocatoria publicada con sus PDF | ✅ hecho (2026-12-13) |
 | — | correcciones a HU-03 | `direccion.general` | botones de la lista en una fila; archivos que se suman, «Guardar borrador» sin salir y visor PDF a la derecha | 🔧 aplicadas el 2026-12-13; la convocatoria se publicó con ellas. El equipo falta confirmarlas |
-| 2 | HU-02 | sin sesión | `/programas/plantaciones_sustentables` con la convocatoria y los formatos | ▶ siguiente |
-| 3 | HU-04 a 06 | `solicitante` | solicitud `enviada` con acuse | ▶ siguiente |
-| 4 | HU-07 y 08 | `delegacion.toluca` | folio `PS2026-01`, `recibida` (con faltantes: `con_faltantes`) | |
+| — | corrección a HU-04 | `solicitante` | en «Iniciar solicitud de apoyo», «Municipio» se encimaba con la lista de «Programa»; rótulos arriba de cada lista | 🔧 aplicada el 2026-12-13, verificada con captura |
+| 2 | HU-02 | sin sesión | `/programas/plantaciones_sustentables` con la convocatoria y los formatos | ❓ sin confirmar por el equipo |
+| 3 | HU-04 a 06 | `solicitante` | solicitud `enviada` con acuse | ✅ hecho (2026-12-14): **`PRE-PS2026-03`, id 90**, `enviada`, 5 ha, Almoloya de Juárez |
+| — | correcciones al paso 3 | `solicitante` | autollenado con los datos de la cuenta; INE por defecto; registro de plantación también en PS con mantenimiento navideño; acuse en dos columnas; 501-A y 502 en PDF de 2 hojas; firmas de muestra en los documentos generados | 🔧 aplicadas el 2026-12-14. Revisados en PDF solo 501-A, 502, acuse de envío y contrato de ejemplo: **mirar cada documento al llegar a su paso** |
+| 4 | HU-07 y 08 | `delegacion.toluca` | folio `PS2026-01`, `recibida` (con faltantes: `con_faltantes`) | ▶ siguiente. Faltan las acompañantes (`solicitante2` a `4`), que hace Claude por la API |
 | 5 | HU-09 | `coordinador.tecnico`, técnico asignado | visita y diagnóstico, `diagnosticado` | |
 | 6 | HU-10 y 10.5 | técnico, `delegacion.toluca` | polígono levantado y validado | |
 | 7 | HU-11 | `tecnico.dictaminador` | `dictaminada` | |

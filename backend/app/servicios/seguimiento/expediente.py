@@ -30,9 +30,9 @@ def agregar_documento(sesion: Session, expediente: Expediente, archivo_id: int, 
 
 
 def agregar_pdf(sesion: Session, expediente: Expediente, nombre: str, lineas: list[str], tipo: str,
-                etiqueta: str) -> int:
+                etiqueta: str, firmas: list[tuple[str, str]] | None = None) -> int:
     """Genera un PDF sencillo y lo agrega al expediente como documento generado. Devuelve el id del archivo."""
-    archivo = guardar_pdf(sesion, nombre, construir_pdf(lineas))
+    archivo = guardar_pdf(sesion, nombre, construir_pdf(lineas, firmas))
     agregar_documento(sesion, expediente, archivo.id, tipo, etiqueta)
     return archivo.id
 
@@ -45,4 +45,5 @@ def minuta_de_paso(sesion: Session, expediente: Expediente, paso: str, tipo: str
               f"Folio: {expediente.folio}", f"Programa: {expediente.programa.nombre}",
               f"Responsable: {responsable}", f"Fecha: {ahora.strftime('%d/%m/%Y %H:%M')}", *detalle]
     return agregar_pdf(sesion, expediente, f"minuta-{tipo}-{expediente.folio}.pdf", lineas,
-                       f"minuta_{tipo}", f"Minuta: {paso}")
+                       f"minuta_{tipo}", f"Minuta: {paso}",
+                       [(responsable, f"Responsable · {paso}")])

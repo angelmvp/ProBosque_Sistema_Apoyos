@@ -32,9 +32,9 @@ def cerrar(publicacion_id: int, usuario: Usuario = Depends(requiere_permiso(CERR
 
 
 @router.get("/convocatorias/{publicacion_id}/padron", summary="Padrón de personas beneficiarias en PDF")
-def padron(publicacion_id: int, descargar: bool = False, _usuario=Depends(requiere_permiso(CERRAR)),
+def padron(publicacion_id: int, descargar: bool = False, usuario=Depends(requiere_permiso(CERRAR)),
            sesion: Session = Depends(obtener_sesion)):
-    contenido = padrones.construir(sesion, servicio.convocatoria(sesion, publicacion_id))
+    contenido = padrones.construir(sesion, servicio.convocatoria(sesion, publicacion_id), usuario)
     disposicion = "attachment" if descargar else "inline"
     return Response(contenido, media_type="application/pdf",
                     headers={"Content-Disposition": f'{disposicion}; filename="padron-{publicacion_id}.pdf"'})

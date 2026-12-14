@@ -85,7 +85,9 @@ def solicitar(sesion: Session, ministracion_id: int, usuario: Usuario, hoy: date
               f"Fecha límite de pago: {limite.strftime('%d/%m/%Y')}",
               "Soporte en el expediente: " + ", ".join(e for _, e in SOPORTE) +
               (", " + SOPORTE_VERIFICACION[0][1] if ministracion.condicion == "verificacion" else "") + "."]
-    oficio = guardar_pdf(sesion, f"oficio-pago-{folio}-{ministracion.numero}.pdf", construir_pdf(lineas))
+    oficio = guardar_pdf(sesion, f"oficio-pago-{folio}-{ministracion.numero}.pdf", construir_pdf(lineas, [
+        (" ".join(filter(None, [usuario.nombre, usuario.apellido_paterno, usuario.apellido_materno])),
+         "Solicita el pago")]))
     exp.agregar_documento(sesion, exp.de_solicitud(sesion, solicitud), oficio.id, "oficio_pago",
                           f"Oficio de solicitud de pago {ministracion.numero}")
     pago = SolicitudPago(ministracion_id=ministracion.id, solicitud_id=solicitud.id, fecha_limite_pago=limite,

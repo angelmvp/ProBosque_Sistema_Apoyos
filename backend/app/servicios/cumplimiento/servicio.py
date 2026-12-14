@@ -158,7 +158,8 @@ def registrar_visita(sesion: Session, solicitud_id: int, usuario: Usuario, porce
         f"Persona beneficiaria: {nombre_de(solicitud)}",
         f"Cumplimiento reportado por el técnico: {valor}%",
         f"Observaciones: {(observaciones or '').strip() or 'Sin observaciones'}",
-        f"Evidencias adjuntas: {len(ids)}", f"Fecha de la visita: {ahora.strftime('%d/%m/%Y %H:%M')}"]))
+        f"Evidencias adjuntas: {len(ids)}", f"Fecha de la visita: {ahora.strftime('%d/%m/%Y %H:%M')}"],
+        [(_persona(usuario), "Técnico de campo")]))
     exp.agregar_documento(sesion, exp.de_solicitud(sesion, solicitud), acuse.id, "acuse_visita",
                           "Acuse de la visita de verificación")
     visita = VisitaCumplimiento(solicitud_id=solicitud_id, porcentaje_cumplimiento=valor,
@@ -172,6 +173,10 @@ def registrar_visita(sesion: Session, solicitud_id: int, usuario: Usuario, porce
                   cuerpo=f"Folio {folio}: el técnico de campo registró su visita. Falta la resolución de la Delegación.")
     sesion.flush()
     return visita
+
+
+def _persona(usuario: Usuario) -> str:
+    return " ".join(filter(None, [usuario.nombre, usuario.apellido_paterno, usuario.apellido_materno]))
 
 
 def verificar(sesion: Session, solicitud_id: int, usuario: Usuario, porcentaje=None, observaciones: str = "") -> VerificacionCumplimiento:
@@ -209,7 +214,9 @@ def verificar(sesion: Session, solicitud_id: int, usuario: Usuario, porcentaje=N
               f"Reporte del técnico de campo: {visita.porcentaje_cumplimiento}% - {visita.observaciones or 'Sin observaciones'}",
               f"Resolución de la Delegación: {observaciones or 'Sin observaciones'}",
               f"Fecha: {ahora.strftime('%d/%m/%Y %H:%M')}"]
-    minuta = guardar_pdf(sesion, f"minuta-verificacion-{folio}.pdf", construir_pdf(lineas))
+    minuta = guardar_pdf(sesion, f"minuta-verificacion-{folio}.pdf", construir_pdf(lineas, [
+        (_persona(usuario), "Delegación Regional Forestal · Resolvió"),
+        (_persona(sesion.get(Usuario, visita.tecnico_id)), "Técnico de campo · Visitó")]))
     exp.agregar_documento(sesion, exp.de_solicitud(sesion, solicitud), minuta.id, "minuta_verificacion",
                           "Minuta de la verificación en campo")
     verificacion = VerificacionCumplimiento(

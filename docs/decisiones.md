@@ -554,3 +554,26 @@ Pedido por el equipo: que cada persona sepa lo que le toca sin revisar su correo
 | Finanzas | Apoyos por calcular, pagos por registrar |
 
 Las visitas de verificación las ven todos los técnicos de campo, porque no se asignan a una persona.
+
+## Registro de solicitantes: pendiente (2026-12-13)
+
+**Falta decidir.** El sistema no permite registrar solicitantes; solo existen las cuentas de prueba de `semillas/roles.py`. Preguntas abiertas para el equipo y el profesor:
+
+1. ¿Cada persona solicitante creará su propia cuenta (nombre, CURP, identificación)? No hay HU desarrollada ni, por ahora, pantalla para ello; requiere mockup aprobado.
+2. ¿Una cuenta solicitante puede registrar a otras personas en su solicitud, o presentar solicitudes a nombre de otra? Hoy el formato 501 permite capturar secretaría, tesorería, segunda persona beneficiaria y representante legal como texto, sin cuenta propia, y la persona solicitante del 502 no se compara con el nombre de la cuenta.
+
+**Mientras tanto** (solo pruebas): se ajustan los datos de entrada para que coincidan. El autollenado toma nombre y correo de la cuenta, y para `solicitante@probosque.test` usa la identidad de `ine-prueba.pdf` (Sofia Solicitante Prueba, 14/02/1985, CURP ficticia `SOPS850214MMCLRF03`, clave de elector `SLPRSF85021415M100`). Las demás personas y denominaciones son las de las actas de prueba.
+
+Pedido por el equipo: **INE es el tipo de identificación por defecto** en el formato 502 y, en desarrollo, al elegirlo se llena la clave de elector de prueba.
+
+## Acuse en dos columnas y formatos llenos en PDF (HU-06/HU-07, pedido del equipo, 2026-12-14)
+
+- **Difiere del mockup HU07:** datos y descargas a la izquierda, visores de acuse a la derecha, para que «Mi solicitud llena» se vea sin bajar. En pantallas angostas vuelve a una columna.
+- Los formatos FO-PB-501-A y FO-PB-502 llenos se descargan en **PDF** (y siguen disponibles en Word). La conversión usa LibreOffice dentro de la imagen del backend, por lo que la primera reconstrucción tarda más.
+
+## Firmas de muestra en los documentos generados (pedido del profesor, 2026-12-14)
+
+- Cada documento lleva la firma de quien interviene en ese paso, **solo cuando ya intervino** (por ejemplo, la Delegación firma al recibir; la Unidad Jurídica, al liberar el contrato). Se dibuja el nombre con letra manuscrita y se rotula «Firma de muestra»: **no es una firma electrónica** ni tiene validez. Para producción falta definir la firma real.
+- Alcance: FO-PB-501-A y 502 llenos, acuses, dictámenes, diagnóstico, minutas, constancias, acta del comité, listados, contrato, oficio de pago, padrón, cierre y los documentos del autollenado.
+- Acta del comité: el catálogo de prueba no marca quién preside; firma como presidencia la primera persona integrante activa. **Por confirmar.**
+- En el 501-A y el 502 se escribe «No aplica» o «N/A» en lo que no corresponde, y se ajustan las hojas para que el PDF tenga las dos del formato.

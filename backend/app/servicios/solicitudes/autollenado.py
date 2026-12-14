@@ -14,12 +14,29 @@ from app.servicios.solicitudes import servicio
 from app.servicios.solicitudes.modelos import Solicitud
 from app.servicios.solicitudes.pdf import construir_pdf
 
+# Demás personas de la solicitud: los mismos nombres que traen las actas de prueba.
 PERSONAS = {
-    "solicitante": ("Juan Carlos", "Pérez", "García"),
-    "secretario": ("María Elena", "López", "Hernández"),
-    "tesorero": ("José Luis", "Martínez", "Ramírez"),
+    "secretario": ("Persona", "Secretaria", "de Prueba"),
+    "tesorero": ("Persona", "Tesorera", "de Prueba"),
     "segunda_beneficiaria": ("Ana Patricia", "Sánchez", "Cruz"),
 }
+DENOMINACIONES = {"nucleo_agrario": "Ejido La Muestra", "sociedad": "Plantaciones de Muestra, S.P.R. de R.L."}
+
+# No hay registro de solicitantes (ver docs/decisiones.md): la identidad de la cuenta de prueba
+# va aquí y coincide con ine-prueba.pdf. Las demás cuentas usan los datos genéricos.
+IDENTIDAD_GENERICA = {"fecha_nacimiento": "1984-03-15", "sexo": "H", "curp": "PEGJ840315HMCRRN08",
+                      "tipo_identificacion": "INE", "folio_identificacion": "PRGRJN84031515H400"}
+IDENTIDADES = {
+    "solicitante@probosque.test": {
+        "fecha_nacimiento": "1985-02-14", "sexo": "M", "curp": "SOPS850214MMCLRF03",
+        "tipo_identificacion": "INE", "folio_identificacion": "SLPRSF85021415M100"},
+}
+
+
+def _titular(solicitud: Solicitud) -> tuple[str, str, str]:
+    """Nombre de la persona solicitante, tomado de su cuenta."""
+    cuenta = solicitud.solicitante
+    return cuenta.nombre, cuenta.apellido_paterno or "", cuenta.apellido_materno or ""
 
 
 def datos_501(sesion: Session, solicitud: Solicitud, tipo_persona: str = "propietario") -> dict:
@@ -31,13 +48,13 @@ def datos_501(sesion: Session, solicitud: Solicitud, tipo_persona: str = "propie
     cp = _cp_de(sesion, solicitud)
     personas = {
         clave: {"nombre": n, "primer_apellido": a, "segundo_apellido": b}
-        for clave, (n, a, b) in PERSONAS.items() if clave in servicio.PERSONAS_POR_TIPO[tipo_persona]
+        for clave, (n, a, b) in {"solicitante": _titular(solicitud), **PERSONAS}.items()
+        if clave in servicio.PERSONAS_POR_TIPO[tipo_persona]
     }
     return {
         "tipo_persona": tipo_persona,
         "tipo_persona_otro": "Asociación de productores" if tipo_persona == "otro" else "",
-        "denominacion": ("Ejido San Miguel de Prueba" if tipo_persona == "nucleo_agrario"
-                         else "Forestal de Prueba S.P.R. de R.L." if tipo_persona == "sociedad" else ""),
+        "denominacion": DENOMINACIONES.get(tipo_persona, ""),
         "refrendo": {"aplica": "no", "folios": []},
         "personas": personas,
         "grupos": ["Ninguno"],
@@ -55,14 +72,14 @@ def datos_501(sesion: Session, solicitud: Solicitud, tipo_persona: str = "propie
 
 def datos_502(solicitud: Solicitud, sesion: Session | None = None) -> dict:
     cp = _cp_de(sesion, solicitud)
+    nombres, primero, segundo = _titular(solicitud)
     return {
-        "primer_apellido": "Pérez", "segundo_apellido": "García", "nombres": "Juan Carlos",
-        "fecha_nacimiento": "1984-03-15", "sexo": "H", "estado_civil": "Casado(a)",
-        "grado_estudios": "Bachillerato", "tipo_identificacion": "INE",
-        "folio_identificacion": "PRGRJN84031515H400", "nacionalidad": "México",
-        "entidad_nacimiento": "Estado de México", "curp": "PEGJ840315HMCRRN08",
+        "primer_apellido": primero, "segundo_apellido": segundo, "nombres": nombres,
+        **IDENTIDADES.get(solicitud.solicitante.correo, IDENTIDAD_GENERICA),
+        "estado_civil": "Casado(a)", "grado_estudios": "Bachillerato", "nacionalidad": "México",
+        "entidad_nacimiento": "Estado de México",
         "telefono_fijo": "", "telefono_celular": "7221234567",
-        "correo_electronico": "prueba@probosque.test", "cuenta_red_social": "",
+        "correo_electronico": solicitud.solicitante.correo, "cuenta_red_social": "",
         "calle": "Camino a la Sierra", "numero_exterior": "12", "numero_interior": "",
         "colonia": cp.asentamiento if cp else "Centro", "entre_calle": "", "y_calle": "", "otra_referencia": "",
         "localidad": cp.asentamiento if cp else "San Miguel de Prueba", "municipio": solicitud.municipio.nombre,
@@ -87,7 +104,8 @@ def adjuntar_documentos(sesion: Session, solicitud: Solicitud, usuario: Usuario,
         if item["grupo"] in grupos and item["obligatorio"] and not item["entregado"]:
             contenido = construir_pdf([f"DOCUMENTO DE PRUEBA - {item['nombre']}",
                                        f"Solicitud {solicitud.prefolio}",
-                                       "Generado con el autollenado de pruebas."])
+                                       "Generado con el autollenado de pruebas."],
+                                      [(" ".join(_titular(solicitud)), "Persona solicitante")])
             servicio.agregar_documento(sesion, solicitud, item["clave"],
                                        f"{item['clave']}-prueba.pdf", contenido, usuario)
             adjuntados += 1

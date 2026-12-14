@@ -158,6 +158,11 @@ th, td { padding: .6rem; border-bottom: 1px solid var(--borde); text-align: left
 .sprint2-page .solicitud-detalle-formulario {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+/* Rótulo arriba de su campo: en línea, los rótulos se encimaban con las listas. */
+.sprint2-page .solicitud-nueva-formulario > label,
+.sprint2-page .solicitud-detalle-formulario > label { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.sprint2-page .solicitud-nueva-formulario > label > select,
+.sprint2-page .solicitud-detalle-formulario > label > select { width: 100%; }
 .sprint2-page .solicitud-nueva-formulario > button,
 .sprint2-page .solicitud-detalle-formulario > h2,
 .sprint2-page .solicitud-detalle-formulario > button {
@@ -335,6 +340,11 @@ th, td { padding: .6rem; border-bottom: 1px solid var(--borde); text-align: left
 .s2-confirmacion { display: flex; flex-direction: column; align-items: center; gap: 1.25rem; }
 .s2-confirmacion > .eyebrow { align-self: flex-start; }
 .s2-tarjeta-acuse { display: flex; flex-direction: column; gap: 14px; width: min(100%, 680px); padding: 28px; border: 1px solid var(--s2-borde); border-radius: 8px; background: #fff; }
+.s2-acuse-columnas { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 1.25rem; align-items: start; width: 100%; }
+.s2-acuse-columnas > .s2-tarjeta-acuse { width: 100%; }
+.s2-acuse-documentos h2 { margin: 0; }
+.s2-formato { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+@media (max-width: 900px) { .s2-acuse-columnas { grid-template-columns: minmax(0, 1fr); } }
 .s2-tarjeta-acuse h1 { margin: 0; font-size: 24px; }
 .s2-folio { color: var(--s2-verde); font-size: clamp(1.5rem, 4vw, 2rem); overflow-wrap: anywhere; }
 .s2-datos-acuse { margin: 0; }

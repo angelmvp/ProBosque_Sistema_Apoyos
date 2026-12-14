@@ -12,14 +12,17 @@ from zoneinfo import ZoneInfo
 
 from docx import Document
 from docx.oxml.ns import qn
-from docx.shared import Pt
+from docx.shared import Cm, Pt
 from docx.text.paragraph import Paragraph
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.nucleo.excepciones import NoEncontrado
+from app.servicios.archivos import firmas
+from app.servicios.autenticacion.modelos import Usuario
 from app.servicios.catalogo.formatos import FORMATOS, ruta_formato
 from app.servicios.requisitos.servicio import checklist
-from app.servicios.solicitudes.modelos import Solicitud
+from app.servicios.solicitudes.modelos import Recepcion, Solicitud
 
 ZONA = ZoneInfo("America/Mexico_City")
 CLAVES = ("fo-pb-501a", "fo-pb-502")
@@ -130,7 +133,110 @@ def _fecha(valor) -> str:
     return valor.strftime("%d/%m/%Y")
 
 
+def _firmar(celda, nombre: str, antes_de=None, rotulo: str = "") -> None:
+    """Pone la firma de muestra y el nombre de quien interviene, antes del párrafo indicado."""
+    if not nombre:
+        return
+    destino = antes_de if antes_de is not None else celda.paragraphs[0]
+    firma = destino.insert_paragraph_before("")
+    firma.alignment = 1  # centrado
+    ancho, alto = firmas.medidas(nombre, 130, 24)
+    firma.add_run().add_picture(firmas.png(nombre), width=Pt(ancho), height=Pt(alto))
+    pie = destino.insert_paragraph_before("")
+    pie.alignment = 1
+    pie.add_run(" · ".join(filter(None, [nombre, rotulo, firmas.ROTULO]))).font.size = Pt(7)
+
+
+def _no_aplica(celda, texto: str = "No aplica") -> None:
+    parrafo = celda.paragraphs[0].insert_paragraph_before("")
+    parrafo.alignment = 1
+    parrafo.add_run(texto).font.size = Pt(8)
+
+
+def _compactar(documento) -> None:
+    """Ajustes para que el PDF conserve las hojas del formato: LibreOffice da alto a los renglones vacíos
+    del encabezado (Word casi no) y la sección final vacía de las plantillas sale como hoja en blanco."""
+    for seccion in documento.sections:
+        parrafos = list(seccion.header._element.iterchildren(qn("w:p")))
+        for parrafo in parrafos[:-1]:
+            if not _texto(parrafo).strip() and not any(
+                    True for _ in parrafo.iter(qn("w:drawing"), qn("w:pict"), qn("w:sectPr"))):
+                seccion.header._element.remove(parrafo)
+    cuerpo = documento.element.body
+    final = cuerpo.find(qn("w:sectPr"))
+    hijos = [h for h in cuerpo.iterchildren() if h is not final]
+    for posicion in reversed(range(len(hijos))):
+        propia = hijos[posicion].find(f"{qn('w:pPr')}/{qn('w:sectPr')}")
+        if propia is None:
+            continue
+        sobrantes = hijos[posicion + 1:]
+        if all(not _texto(h).strip() for h in sobrantes):
+            for sobrante in sobrantes:
+                cuerpo.remove(sobrante)
+            propia.getparent().remove(propia)
+            cuerpo.replace(final, propia)
+        break
+
+
+def _paginar_501(documento) -> None:
+    """La hoja 2 empieza en el comprobante, como marca el formato, y cabe completa."""
+    documento.sections[0].top_margin = Cm(2.3)  # el encabezado no debe pisar la tabla
+    anterior_vacio = False
+    for bloque in list(documento.element.body.iterchildren(qn("w:p"), qn("w:tbl"))):
+        vacio = bloque.tag == qn("w:p") and not _texto(bloque).strip() and not any(
+            True for _ in bloque.iter(qn("w:drawing"), qn("w:pict"), qn("w:br"), qn("w:sectPr")))
+        if vacio and anterior_vacio:
+            documento.element.body.remove(bloque)
+        anterior_vacio = vacio
+    for parrafo in documento.paragraphs:
+        if parrafo.text.lstrip().startswith("Comprobante de recepción"):
+            parrafo.paragraph_format.page_break_before = True
+            break
+
+
+def _nombre_cuenta(usuario) -> str:
+    return " ".join(filter(None, [usuario.nombre, usuario.apellido_paterno, usuario.apellido_materno])) \
+        if usuario else ""
+
+
+def _persona_501(datos: dict, clave: str) -> str:
+    persona = (datos.get("personas") or {}).get(clave) or {}
+    return " ".join(filter(None, [persona.get(c) for c in ("nombre", "primer_apellido", "segundo_apellido")]))
+
+
+def _firmas_501(sesion: Session, solicitud: Solicitud, tablas) -> None:
+    """Firman las personas capturadas al enviar; la Delegación, solo cuando ya recibió la solicitud."""
+    if not solicitud.enviada_en:
+        return
+    datos = solicitud.datos_501 or {}
+    colectiva = datos.get("tipo_persona") in ("nucleo_agrario", "sociedad", "otro")
+    firmantes = [("solicitante", "Persona solicitante")] + (
+        [("secretario", "Secretaría"), ("tesorero", "Tesorería")] if colectiva
+        else [("segunda_beneficiaria", "Segunda beneficiaria")])
+    for posicion, columna in enumerate((0, 2, 4)):
+        celda = _celda(tablas[7], 0, columna)
+        clave, cargo = firmantes[posicion] if posicion < len(firmantes) else ("", "")
+        nombre = _persona_501(datos, clave) if clave else ""
+        if nombre:
+            _firmar(celda, nombre, rotulo=cargo)
+        else:
+            _no_aplica(celda)
+    if datos.get("tipo_persona") != "nucleo_agrario":
+        _no_aplica(_celda(tablas[8], 0, 0))
+    recepcion = sesion.scalar(select(Recepcion).where(Recepcion.solicitud_id == solicitud.id))
+    if recepcion is None:
+        return
+    receptor = _nombre_cuenta(sesion.get(Usuario, recepcion.receptor_id))
+    celda = _celda(tablas[5], 0, 2)
+    linea = next((p for p in celda.paragraphs if "____" in p.text), celda.paragraphs[-1])
+    _firmar(celda, receptor, antes_de=linea)
+    celda = _celda(tablas[8], 1, 2)
+    _firmar(celda, receptor, rotulo="Delegación Regional Forestal")
+    _no_aplica(_celda(tablas[8], 0, 4), "Sello de muestra")
+
+
 def _guardar(documento) -> bytes:
+    _compactar(documento)
     salida = BytesIO()
     documento.save(salida)
     return salida.getvalue()
@@ -242,6 +348,8 @@ def _llenar_501(sesion: Session, solicitud: Solicitud, folio: str) -> bytes:
     for numero in range(1, 12):
         if numero in entregados:
             _escribir(_celda(t, numero, 1), "X")
+    _firmas_501(sesion, solicitud, tablas)
+    _paginar_501(documento)
     return _guardar(documento)
 
 
@@ -259,21 +367,30 @@ CAMPOS_502 = (  # (fila, columna, clave en datos_502)
 )
 
 
-def _llenar_502(solicitud: Solicitud, folio: str) -> bytes:
+OPCIONALES_502 = ("telefono_fijo", "cuenta_red_social", "numero_interior", "entre_calle", "y_calle",
+                  "otra_referencia")
+
+
+def _llenar_502(sesion: Session, solicitud: Solicitud, folio: str) -> bytes:
     documento = Document(str(ruta_formato("fo-pb-502")))
     tablas = documento.tables
     datos = solicitud.datos_502 or {}
     _escribir(_celda(tablas[0], 0, 0), folio)
     _escribir(_celda(tablas[0], 0, 1), _folios_refrendo(solicitud.datos_501 or {}))
-    # «Fecha del alta en el Programa» la asigna PROBOSQUE: se deja en blanco.
+    # «Fecha del alta en el Programa» la asigna PROBOSQUE al recibir la solicitud.
+    _escribir(_celda(tablas[0], 0, 2), _fecha(solicitud.recibida_en))
     t = tablas[1]
     _escribir(_celda(t, 9, 1), _fecha(datos.get("fecha_nacimiento")))
     for fila, columna, clave in CAMPOS_502:
-        _escribir(_celda(t, fila, columna), datos.get(clave))
+        vacio = "N/A" if solicitud.enviada_en and clave in OPCIONALES_502 else ""
+        _escribir(_celda(t, fila, columna), datos.get(clave) or vacio)
     lugar = datos.get("lugar_elaboracion", "")
     fecha = _fecha(datos.get("fecha_elaboracion"))
     _escribir(_celda(tablas[2], 1, 0), ", ".join(filter(None, [lugar, fecha])))
-    _escribir(_celda(tablas[2], 1, 2), datos.get("nombre_beneficiario"))
+    if solicitud.enviada_en:
+        _firmar(_celda(tablas[2], 1, 2), datos.get("nombre_beneficiario") or _nombre_cuenta(solicitud.solicitante))
+    else:
+        _escribir(_celda(tablas[2], 1, 2), datos.get("nombre_beneficiario"))
     return _guardar(documento)
 
 
@@ -286,6 +403,6 @@ def formato_lleno(sesion: Session, solicitud: Solicitud, clave: str) -> tuple[st
     registro = folio_de(sesion, solicitud.id)
     folio = registro.valor if registro else ""
     contenido = (_llenar_501(sesion, solicitud, folio) if clave == "fo-pb-501a"
-                 else _llenar_502(solicitud, folio))
+                 else _llenar_502(sesion, solicitud, folio))
     nombre = next(f.archivo for f in FORMATOS if f.clave == clave).replace("_2026.docx", "")
     return f"{nombre}_{folio or solicitud.prefolio}.docx", contenido
