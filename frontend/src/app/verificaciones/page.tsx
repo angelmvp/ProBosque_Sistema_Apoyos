@@ -23,4 +23,4 @@ function Contenido() {
           <td>{f.lista ? <Link className="s2-enlace" href={`/verificaciones/${f.solicitud_id}`}>Verificar</Link> : <span className="nota">Espera el informe</span>}</td></tr>)}</tbody></table></div>}
   </div>;
 }
-export default function PaginaVerificaciones() { return <ProtegidaPorSesion permiso="cumplimiento.verificar"><Contenido /></ProtegidaPorSesion>; }
+export default function PaginaVerificaciones() { return <ProtegidaPorSesion permisos={["cumplimiento.verificar", "cumplimiento.visitar"]}><Contenido /></ProtegidaPorSesion>; }
