@@ -13,7 +13,7 @@ from app.servicios.autenticacion.modelos import Usuario
 from app.servicios.bitacora.servicio import registrar
 from app.servicios.cierre.guardia import exigir_abierta
 from app.servicios.contratos.modelos import Contrato
-from app.servicios.cumplimiento.modelos import InformeFinal, VerificacionCumplimiento
+from app.servicios.cumplimiento.modelos import InformeFinal, VerificacionCumplimiento, VisitaCumplimiento
 from app.servicios.seguimiento import correo, expediente as exp
 from app.servicios.solicitudes import servicio as solicitudes
 from app.servicios.solicitudes.modelos import Solicitud
@@ -116,8 +116,67 @@ def archivo_del_informe(sesion: Session, solicitud_id: int, archivo_id: int) -> 
     return archivo
 
 
-def verificar(sesion: Session, solicitud_id: int, usuario: Usuario, porcentaje, observaciones: str = "") -> VerificacionCumplimiento:
-    """HU-21: cumple si el porcentaje alcanza el mínimo del programa; en ambos casos se emite la minuta."""
+def visita_de(sesion: Session, solicitud_id: int) -> VisitaCumplimiento | None:
+    return sesion.scalar(select(VisitaCumplimiento).where(
+        VisitaCumplimiento.solicitud_id == solicitud_id).order_by(VisitaCumplimiento.id.desc()))
+
+
+def visita_dict(visita: VisitaCumplimiento | None) -> dict | None:
+    if visita is None:
+        return None
+    return {"id": visita.id, "solicitud_id": visita.solicitud_id,
+            "porcentaje_cumplimiento": dinero(visita.porcentaje_cumplimiento), "observaciones": visita.observaciones,
+            "evidencias": len(visita.evidencias or []), "visitada_en": visita.visitada_en,
+            "tiene_acuse": bool(visita.acuse_archivo_id)}
+
+
+def registrar_visita(sesion: Session, solicitud_id: int, usuario: Usuario, porcentaje, observaciones: str = "",
+                     evidencias: list[tuple[str, bytes]] | None = None) -> VisitaCumplimiento:
+    """Etapa 1 de HU-21: el técnico de campo captura su reporte y la evidencia. No resuelve nada."""
+    solicitud = obtener_solicitud(sesion, solicitud_id)
+    exigir_region(usuario, solicitud)
+    exigir_abierta(sesion, solicitud)
+    if solicitud.estado != "contratada":
+        raise Conflicto("Solo se visita una solicitud con contrato firmado (contratada).")
+    if solicitud.programa.clave == CC and informe_de(sesion, solicitud_id) is None:
+        raise Conflicto("En Capturando Carbono se visita después de entregar el informe final.")
+    try:
+        valor = Decimal(str(porcentaje))
+    except InvalidOperation:
+        valor = None
+    if valor is None or not (Decimal("0") <= valor <= Decimal("100")):
+        raise DatosInvalidos("El porcentaje de cumplimiento no es válido.",
+                             [{"campo": "porcentaje_cumplimiento", "mensaje": "Captura un porcentaje de 0 a 100."}])
+    folio = folio_de(sesion, solicitud_id)
+    ahora = datetime.now(ZONA)
+    ids = []
+    for n, (nombre, contenido) in enumerate(evidencias or [], start=1):
+        ids.append(guardar_archivo(sesion, nombre or f"evidencia-{n}", contenido).id)
+    acuse = guardar_pdf(sesion, f"acuse-visita-{folio}.pdf", construir_pdf([
+        "PROBOSQUE - ACUSE DE VISITA DE VERIFICACIÓN (documento de demostración)",
+        f"Folio de la solicitud: {folio}", f"Programa: {solicitud.programa.nombre}",
+        f"Persona beneficiaria: {nombre_de(solicitud)}",
+        f"Cumplimiento reportado por el técnico: {valor}%",
+        f"Observaciones: {(observaciones or '').strip() or 'Sin observaciones'}",
+        f"Evidencias adjuntas: {len(ids)}", f"Fecha de la visita: {ahora.strftime('%d/%m/%Y %H:%M')}"]))
+    exp.agregar_documento(sesion, exp.de_solicitud(sesion, solicitud), acuse.id, "acuse_visita",
+                          "Acuse de la visita de verificación")
+    visita = VisitaCumplimiento(solicitud_id=solicitud_id, porcentaje_cumplimiento=valor,
+                                observaciones=(observaciones or "").strip(), evidencias=ids,
+                                acuse_archivo_id=acuse.id, tecnico_id=usuario.id, visitada_en=ahora)
+    sesion.add(visita)
+    registrar(sesion, accion="visita_cumplimiento", recurso=f"solicitud:{solicitud_id}", resultado="exitoso",
+              usuario_id=usuario.id)
+    notificar_rol(sesion, "delegacion_regional", tipo="visita_cumplimiento", solicitud_id=solicitud_id,
+                  asunto=f"Visita de verificación registrada: {folio}",
+                  cuerpo=f"Folio {folio}: el técnico de campo registró su visita. Falta la resolución de la Delegación.")
+    sesion.flush()
+    return visita
+
+
+def verificar(sesion: Session, solicitud_id: int, usuario: Usuario, porcentaje=None, observaciones: str = "") -> VerificacionCumplimiento:
+    """HU-21, etapa 2: la Delegación consulta la visita del técnico y emite su resolución. Cumple si el porcentaje
+    alcanza el mínimo del programa; en ambos casos se emite la minuta. Sin porcentaje propio se usa el de la visita."""
     solicitud = obtener_solicitud(sesion, solicitud_id)
     exigir_region(usuario, solicitud)
     exigir_abierta(sesion, solicitud)
@@ -126,6 +185,11 @@ def verificar(sesion: Session, solicitud_id: int, usuario: Usuario, porcentaje, 
     clave = solicitud.programa.clave
     if clave == CC and informe_de(sesion, solicitud_id) is None:
         raise Conflicto("En Capturando Carbono se verifica después de entregar el informe final.")
+    visita = visita_de(sesion, solicitud_id)
+    if visita is None:
+        raise Conflicto("El técnico de campo todavía no registra su visita; la Delegación resuelve con ese reporte.")
+    if porcentaje is None or str(porcentaje).strip() == "":
+        porcentaje = visita.porcentaje_cumplimiento
     try:
         valor = Decimal(str(porcentaje))
     except InvalidOperation:
@@ -142,14 +206,15 @@ def verificar(sesion: Session, solicitud_id: int, usuario: Usuario, porcentaje, 
               f"Persona beneficiaria: {nombre_de(solicitud)}",
               f"Cumplimiento verificado: {valor}%    Mínimo requerido: {minimo}%",
               f"Resultado: {'CUMPLE' if cumple else 'NO CUMPLE'}",
-              f"Observaciones: {observaciones or 'Sin observaciones'}",
+              f"Reporte del técnico de campo: {visita.porcentaje_cumplimiento}% - {visita.observaciones or 'Sin observaciones'}",
+              f"Resolución de la Delegación: {observaciones or 'Sin observaciones'}",
               f"Fecha: {ahora.strftime('%d/%m/%Y %H:%M')}"]
     minuta = guardar_pdf(sesion, f"minuta-verificacion-{folio}.pdf", construir_pdf(lineas))
     exp.agregar_documento(sesion, exp.de_solicitud(sesion, solicitud), minuta.id, "minuta_verificacion",
                           "Minuta de la verificación en campo")
     verificacion = VerificacionCumplimiento(
         solicitud_id=solicitud_id, porcentaje_cumplimiento=valor, minimo_requerido=minimo,
-        observaciones=(observaciones or "").strip(), evidencias=[], cumple=cumple, minuta_archivo_id=minuta.id,
+        observaciones=(observaciones or "").strip(), evidencias=list(visita.evidencias or []), cumple=cumple, minuta_archivo_id=minuta.id,
         pago_solicitado_en=ahora if cumple else None, verificada_por_id=usuario.id, verificada_en=ahora)
     sesion.add(verificacion)
     if cumple:
