@@ -16,6 +16,9 @@ from server.mapbiomas_keys import MapBiomasKeys
 from server.change_origins import ChangeOrigins, OriginError
 from server.fire_locations import FireLocations, FireError
 from server.vegetation_map import VegetationMap, VegetationError
+from server.tile_cache import MapTileCache, valid_tile
+from server.composite_tiles import CompositeTiles
+from server.cartography import YEARS as MAP_YEARS
 
 
 class LocalServer(ThreadingHTTPServer):
@@ -30,6 +33,8 @@ class LocalServer(ThreadingHTTPServer):
         self.origins = ChangeOrigins(ROOT, keys=self.mapbiomas)
         self.fires = FireLocations(ROOT)
         self.vegetation = VegetationMap(ROOT)
+        self.map_tiles = MapTileCache(ROOT, self.tiles)
+        self.composite = CompositeTiles(self.map_tiles)
         self.gzip_cache = {}
         self.static = Path(static).resolve()
         super().__init__(address, Handler)
@@ -37,6 +42,8 @@ class LocalServer(ThreadingHTTPServer):
 
 class Handler(BaseHTTPRequestHandler):
     server_version = 'MasaForestalLocal/1.0'
+    # HTTP/1.1: el navegador reutiliza la conexión para muchas teselas en lugar de abrir una por imagen.
+    protocol_version = 'HTTP/1.1'
     sys_version = ''
 
     def setup(self):
@@ -101,6 +108,33 @@ class Handler(BaseHTTPRequestHandler):
                 if any(len(v) != 1 for v in query.values()):
                     raise APIError(422, 'parametro_duplicado', 'Cada filtro debe aparecer una sola vez.')
                 return self.json_response(200, service.history({key: values[0] for key, values in query.items()}))
+            if path.startswith('/api/teselas/'):
+                # /api/teselas/<capa>/<año>/<z>/<x>/<y>.png · teselas de MapBiomas guardadas en disco (ver server/tile_cache.py)
+                parts = path.removeprefix('/api/teselas/').removesuffix('.png').split('/')
+                if len(parts) == 5 and parts[0] in ('uso', 'cambios'):
+                    # Una sola imagen por zona, ya coloreada (ver server/composite_tiles.py).
+                    hidden = frozenset(v for v in parse_qs(parsed.query).get('ocultas', [''])[0].split(',') if v)
+                    tile = valid_tile(*parts[2:], (5, 14))
+                    years = parts[1].split('-')
+                    if tile is None or not all(y.isdigit() and int(y) in MAP_YEARS for y in years) or len(years) != (1 if parts[0] == 'uso' else 2) \
+                            or (len(years) == 2 and int(years[0]) >= int(years[1])):
+                        raise APIError(422, 'tesela_invalida', 'Tesela inválida.')
+                    try:
+                        data = self.server.composite.land_use(int(years[0]), *tile, hidden) if parts[0] == 'uso' else self.server.composite.change(int(years[0]), int(years[1]), *tile, hidden)
+                    except TileError as exc:
+                        raise APIError(exc.status, exc.code, exc.message) from None
+                    return self.send_bytes(200, data, 'image/png', 'private, max-age=2592000, immutable')
+                if len(parts) != 5:
+                    raise APIError(404, 'ruta_inexistente', 'Usa /api/teselas/<capa>/<año>/<z>/<x>/<y>.png')
+                try:
+                    data, _ = self.server.map_tiles.get(*parts)
+                except TileError as exc:
+                    raise APIError(exc.status, exc.code, exc.message) from None
+                # La tesela de un año no cambia: el navegador la reutiliza 30 días sin volver a pedirla.
+                kind = 'image/jpeg' if data[:2] == b'\xff\xd8' else 'image/png'  # Earth Engine entrega JPEG si no hay transparencia
+                return self.send_bytes(200, data, kind, 'private, max-age=2592000, immutable')
+            if path == '/api/cache':
+                return self.json_response(200, {'mapas': self.server.map_tiles.cache.stats(), 'especies': self.server.vegetation.tile_cache.stats()})
             if path == '/api/vegetacion/tesela':
                 query = parse_qs(parsed.query, keep_blank_values=True)
                 if not {'z', 'x', 'y'} <= set(query) <= {'z', 'x', 'y', 'keys'} or any(len(v) != 1 for v in query.values()):
@@ -185,6 +219,8 @@ class Handler(BaseHTTPRequestHandler):
         raise APIError(405, 'metodo_no_permitido', 'Método o ruta no permitidos.')
 
     def handle_request(self):
+        if self.command != 'GET':
+            self.close_connection = True  # con cuerpo (POST) se cierra: nunca queda un cuerpo sin leer en la conexión
         try:
             self.dispatch()
         except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):

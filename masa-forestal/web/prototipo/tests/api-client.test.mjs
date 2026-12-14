@@ -35,3 +35,18 @@ test('un error de validación HTTP no inicia el sondeo',async()=>{
 test('el intervalo de sondeo puede abortarse inmediatamente',async()=>{
   const controller=new AbortController();const pending=delay(10000,controller.signal);controller.abort();await assert.rejects(pending,{name:'AbortError'});
 });
+
+test('Caché de consultas: origen, incendios y especies se piden una vez y un llamador cancelado no afecta a los demás', async () => {
+  let calls = 0;
+  const fetcher = async url => { calls++; await new Promise(r => setTimeout(r, 20)); return { ok: true, json: async () => ({ transitions: { municipality: '15110', items: [] } }) }; };
+  const api = createApiClient({ fetcher });
+  const params = { municipality: '15110', from: '2017', to: '2024' };
+  const controller = new AbortController();
+  const cancelled = api.origins(params, controller.signal);
+  const other = api.origins(params);
+  controller.abort();
+  await assert.rejects(cancelled, e => e.name === 'AbortError');
+  assert.equal((await other).transitions.municipality, '15110');
+  await api.origins(params);
+  assert.equal(calls, 1);
+});
