@@ -19,8 +19,9 @@ function Contenido() {
   const [fecha, setFecha] = useState("");
   const [elegida, setElegida] = useState(0);
   const [mensaje, setMensaje] = useState("");
+  const [monto, setMonto] = useState("");
   const [campos, setCampos] = useState<{ campo: string; mensaje: string }[]>([]);
-  const aplicar = (x: Detalle) => { setD(x); setAcuerdos(x.acuerdos); setIntegrantes(x.integrantes); setFecha(x.acta.fecha_sesion ?? ""); };
+  const aplicar = (x: Detalle) => { setD(x); setAcuerdos(x.acuerdos); setIntegrantes(x.integrantes); setFecha(x.acta.fecha_sesion ?? ""); setMonto(x.priorizacion.monto_autorizado ?? ""); };
   useEffect(() => { api.obtener<Detalle>(`/api/comite/convocatorias/${id}`).then(aplicar).catch((e) => setMensaje(e.message)); }, [id]);
 
   async function guardar(): Promise<boolean> {
@@ -36,6 +37,14 @@ function Contenido() {
       setMensaje((e as Error).message); if (e instanceof ErrorApi) setCampos(e.campos);
       return false;
     }
+  }
+
+  async function recalcular() {
+    setCampos([]);
+    try {
+      aplicar(await api.enviarJson<Detalle>(`/api/comite/convocatorias/${id}/corte`, { monto_autorizado: monto }, "PUT"));
+      setMensaje("Monto autorizado guardado; se recalculó qué solicitudes caben en el corte.");
+    } catch (e) { setMensaje((e as Error).message); if (e instanceof ErrorApi) setCampos(e.campos); }
   }
 
   if (!d) return <div className="sprint2-page"><p>{mensaje || "Cargando…"}</p></div>;
@@ -56,6 +65,12 @@ function Contenido() {
     {campos.length > 0 && <div className="s2-mensaje error"><ul>{campos.map((c, n) => <li key={n}>{c.mensaje}</li>)}</ul></div>}
 
     <section className="tarjeta">
+      <p className="s2-nota">Presupuesto estimado publicado: <strong>{Number(d.priorizacion.presupuesto_publicado).toLocaleString("es-MX", { style: "currency", currency: "MXN" })}</strong></p>
+      <label className="s2-campo">Monto autorizado para el corte ($)
+        <input type="number" min="0" step="0.01" value={monto} disabled={emitida || !d.priorizacion.editable}
+          onChange={(e) => setMonto(e.target.value)} /></label>
+      {!emitida && d.priorizacion.editable && <button type="button" className="s2-boton secundario" onClick={recalcular}>Recalcular corte</button>}
+      <p className="s2-nota">El corte se define solo por presupuesto; el monto puede superar el publicado y queda registrado en el acta.</p>
       <div className="s2-tabla-contenedor"><table className="s2-tabla">
         <thead><tr><th>Folio / solicitante</th><th>Técnico</th><th>Jurídico</th><th>Puntaje</th><th>Decisión</th><th>Consultar</th></tr></thead>
         <tbody>{acuerdos.map((a, i) => <tr key={a.solicitud_id} className={i === elegida ? "s2-fila-elegida" : ""} onClick={() => setElegida(i)}>
