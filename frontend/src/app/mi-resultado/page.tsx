@@ -9,7 +9,7 @@ import { ProtegidaPorSesion } from "@/compartido/ProtegidaPorSesion";
 import { InformeActividades } from "./InformeActividades";
 
 type Resultado = {
-  folio: string; solicitud_id: number; programa: string; estado: string; estado_texto: string; siguiente_paso: string;
+  folio: string; solicitud_id: number; programa: string; estado: string; estado_texto: string; siguiente_paso: string; beneficiaria?: boolean;
   resultados_publicados: boolean; hitos: { clave: string; texto: string; alcanzado: boolean }[];
   resultado?: { texto: string; motivo: string; lugar_lista_espera: number | null } | null;
   puntaje?: { total: number; desglose: { criterio?: string; puntos?: number; maximo?: number }[] } | null;
@@ -68,6 +68,7 @@ function Contenido() {
             <Renglon etiqueta="Folio">{r.folio}</Renglon>
             <Renglon etiqueta="Programa">{r.programa}</Renglon>
             <Renglon etiqueta="Estado"><span className={`s2-etiqueta ${claseEstado(r)}`}>{r.estado_texto}</span></Renglon>
+            {r.beneficiaria && <Renglon etiqueta="Condición"><span className="s2-etiqueta s2-exito">Persona beneficiaria</span></Renglon>}
             {r.siguiente_paso && <Renglon etiqueta="Siguiente paso">{r.siguiente_paso}</Renglon>}
             {r.resultados_publicados && <>
               {r.resultado && <Renglon etiqueta="Resultado de la convocatoria">{r.resultado.texto}
