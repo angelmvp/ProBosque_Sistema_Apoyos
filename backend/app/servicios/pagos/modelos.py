@@ -33,3 +33,6 @@ class Pago(Base):
     con_retraso: Mapped[bool] = mapped_column(Boolean, default=False)
     registrado_por_id: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id"), nullable=True)
     registrado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # La persona beneficiaria confirma en el portal que recibió el dinero (2026-12-13).
+    recepcion_confirmada_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    lote: Mapped[str] = mapped_column(String(40), default="")
