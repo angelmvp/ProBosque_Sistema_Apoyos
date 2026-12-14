@@ -128,10 +128,21 @@ def visita_de(sesion: Session, solicitud_id: int) -> VisitaCumplimiento | None:
         VisitaCumplimiento.solicitud_id == solicitud_id).order_by(VisitaCumplimiento.id.desc()))
 
 
-def visita_dict(visita: VisitaCumplimiento | None) -> dict | None:
+def archivo_de_la_visita(sesion: Session, solicitud_id: int, archivo_id: int) -> Archivo:
+    """Solo sirve una foto de la visita de la solicitud, nunca otro archivo."""
+    visita = visita_de(sesion, solicitud_id)
+    archivo = sesion.get(Archivo, archivo_id) if visita is not None and archivo_id in (visita.evidencias or []) else None
+    if archivo is None:
+        raise NoEncontrado("El archivo no pertenece a la visita de esta solicitud.")
+    return archivo
+
+
+def visita_dict(visita: VisitaCumplimiento | None, sesion: Session | None = None) -> dict | None:
     if visita is None:
         return None
-    return {"id": visita.id, "solicitud_id": visita.solicitud_id,
+    fotos = [sesion.get(Archivo, i) for i in (visita.evidencias or [])] if sesion is not None else []
+    return {"fotos": [{"id": a.id, "nombre": a.nombre_original, "tipo_mime": a.tipo_mime} for a in fotos if a],
+            "id": visita.id, "solicitud_id": visita.solicitud_id,
             "porcentaje_cumplimiento": dinero(visita.porcentaje_cumplimiento), "observaciones": visita.observaciones,
             "evidencias": len(visita.evidencias or []), "visitada_en": visita.visitada_en,
             "tiene_acuse": bool(visita.acuse_archivo_id)}
@@ -157,6 +168,13 @@ def registrar_visita(sesion: Session, solicitud_id: int, usuario: Usuario, porce
     if valor is None or not (Decimal("0") <= valor <= Decimal("100")):
         raise DatosInvalidos("El porcentaje de cumplimiento no es válido.",
                              [{"campo": "porcentaje_cumplimiento", "mensaje": "Captura un porcentaje de 0 a 100."}])
+    evidencias = evidencias or []
+    if len(evidencias) > MAX_EVIDENCIAS_INFORME:
+        raise DatosInvalidos(f"Agrega como máximo {MAX_EVIDENCIAS_INFORME} fotos.",
+                             [{"campo": "evidencias", "mensaje": f"Máximo {MAX_EVIDENCIAS_INFORME} fotos."}])
+    if any(not (nombre or "").lower().endswith(EXTENSIONES_FOTO) for nombre, _ in evidencias):
+        raise DatosInvalidos("La evidencia fotográfica debe ser JPG o PNG.",
+                             [{"campo": "evidencias", "mensaje": "Solo fotos JPG o PNG."}])
     folio = folio_de(sesion, solicitud_id)
     ahora = datetime.now(ZONA)
     ids = []
@@ -170,8 +188,11 @@ def registrar_visita(sesion: Session, solicitud_id: int, usuario: Usuario, porce
         f"Observaciones: {(observaciones or '').strip() or 'Sin observaciones'}",
         f"Evidencias adjuntas: {len(ids)}", f"Fecha de la visita: {ahora.strftime('%d/%m/%Y %H:%M')}"],
         [(_persona(usuario), "Técnico de campo")]))
-    exp.agregar_documento(sesion, exp.de_solicitud(sesion, solicitud), acuse.id, "acuse_visita",
-                          "Acuse de la visita de verificación")
+    expediente = exp.de_solicitud(sesion, solicitud)
+    exp.agregar_documento(sesion, expediente, acuse.id, "acuse_visita", "Acuse de la visita de verificación")
+    for evidencia in ids:
+        exp.agregar_documento(sesion, expediente, evidencia, "evidencia_visita_verificacion",
+                              "Evidencia de la visita de verificación")
     visita = VisitaCumplimiento(solicitud_id=solicitud_id, porcentaje_cumplimiento=valor,
                                 observaciones=(observaciones or "").strip(), evidencias=ids,
                                 acuse_archivo_id=acuse.id, tecnico_id=usuario.id, visitada_en=ahora)

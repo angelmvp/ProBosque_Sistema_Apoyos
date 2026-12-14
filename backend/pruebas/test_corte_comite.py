@@ -187,8 +187,8 @@ def test_hu21_primero_visita_el_tecnico_y_luego_resuelve_la_delegacion(como, pdf
     # sin visita del técnico la Delegación no puede resolver, y no hay reporte duplicado
     r = delegacion.post(f"{ruta}/verificacion", json={"observaciones": "x"})
     assert r.status_code == 409 and "visita" in r.json()["mensaje"]
-    assert delegacion.post(f"{ruta}/visita", json={"porcentaje_cumplimiento": "100"}).status_code == 403
-    v = tecnico.post(f"{ruta}/visita", json={"porcentaje_cumplimiento": "40", "observaciones": "Faltan áreas por plantar."})
+    assert delegacion.post(f"{ruta}/visita", data={"porcentaje_cumplimiento": "100"}).status_code == 403
+    v = tecnico.post(f"{ruta}/visita", data={"porcentaje_cumplimiento": "40", "observaciones": "Faltan áreas por plantar."})
     assert v.status_code == 201 and v.json()["tiene_acuse"]
     assert como("solicitante").get(f"/api/solicitudes/{solicitud_id}").json()["estado"] == "contratada"
     consulta = delegacion.get(ruta).json()

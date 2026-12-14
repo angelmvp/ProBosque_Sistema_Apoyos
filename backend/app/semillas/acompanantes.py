@@ -267,8 +267,9 @@ def _informe(app, usuario: str, numero: int) -> str:
 
 
 def _visita_cumplimiento(app, numero: int) -> str:
-    Persona(app, "tecnico.campo").post(f"/api/cumplimiento/solicitudes/{numero}/visita", json={
-        "porcentaje_cumplimiento": "100", "observaciones": "Cumple lo pactado (dato de prueba)."})
+    Persona(app, "tecnico.campo").post(f"/api/cumplimiento/solicitudes/{numero}/visita", data={
+        "porcentaje_cumplimiento": "100", "observaciones": "Cumple lo pactado (dato de prueba)."},
+        files=[("evidencias", ("evidencia.png", io.BytesIO(_foto()), "image/png"))])
     return "visita de verificación registrada"
 
 

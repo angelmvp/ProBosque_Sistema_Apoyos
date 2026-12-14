@@ -8,11 +8,13 @@ import { fechaCorta } from "@/compartido/formato";
 import { useSesion } from "@/modulos/acceso/ContextoSesion";
 import { ProtegidaPorSesion } from "@/compartido/ProtegidaPorSesion";
 import { VisorPdf } from "@/compartido/VisorPdf";
+import { RanurasFotos } from "@/compartido/RanurasFotos";
 
 type Verificacion = { porcentaje_cumplimiento: string; minimo_requerido: string; cumple: boolean; observaciones: string; tiene_minuta: boolean };
-type Visita = { porcentaje_cumplimiento: string; observaciones: string; evidencias: number; visitada_en: string };
+type Visita = { porcentaje_cumplimiento: string; observaciones: string; evidencias: number; visitada_en: string; fotos: { id: number; nombre: string; tipo_mime: string }[] };
 type Informe = { entregado_en: string; extemporaneo: boolean; periodo_hasta: string | null; actividades: string; archivo_id: number;
   evidencias: { id: number; nombre: string; tipo_mime: string }[] };
+const MAX_FOTOS = 3;
 const COMPROBACIONES = ["Actividades coinciden con lo comprometido en el convenio", "Superficie verificada coincide con la reportada",
   "Evidencia fotográfica corresponde al predio"];
 
@@ -27,11 +29,17 @@ function Contenido() {
   const [observaciones, setObservaciones] = useState("");
   const [mensaje, setMensaje] = useState("");
   const [programa, setPrograma] = useState("");
+  const [actividades, setActividades] = useState("");
+  const [fotos, setFotos] = useState<File[]>([]);
   const [informe, setInforme] = useState<Informe | null>(null);
   useEffect(() => { api.obtener<{ informe: Informe | null }>(`/api/cumplimiento/solicitudes/${id}/informe`).then((r) => setInforme(r.informe)).catch(() => setInforme(null)); }, [id]);
-  useEffect(() => { api.obtener<{ programa_clave: string; verificacion: Verificacion | null; visita: Visita | null }>(`/api/cumplimiento/solicitudes/${id}`).then((r) => { setPrograma(r.programa_clave); setV(r.verificacion); setVisita(r.visita); if (r.visita) setPorcentaje(r.visita.porcentaje_cumplimiento); }).catch((e) => setMensaje(e.message)); }, [id]);
+  useEffect(() => { api.obtener<{ programa_clave: string; actividades: string; verificacion: Verificacion | null; visita: Visita | null }>(`/api/cumplimiento/solicitudes/${id}`).then((r) => { setPrograma(r.programa_clave); setActividades(r.actividades); setV(r.verificacion); setVisita(r.visita); if (r.visita) setPorcentaje(r.visita.porcentaje_cumplimiento); }).catch((e) => setMensaje(e.message)); }, [id]);
   async function registrarVisita() {
-    try { setVisita(await api.enviarJson<Visita>(`/api/cumplimiento/solicitudes/${id}/visita`, { porcentaje_cumplimiento: porcentaje, observaciones })); setMensaje("Visita registrada. La Delegación emitirá su resolución."); }
+    if (!fotos.length) { setMensaje("Agrega de 1 a 3 fotos de la visita."); return; }
+    const datos = new FormData();
+    datos.append("porcentaje_cumplimiento", porcentaje); datos.append("observaciones", observaciones);
+    fotos.forEach((f) => datos.append("evidencias", f));
+    try { setVisita(await api.enviarFormulario<Visita>(`/api/cumplimiento/solicitudes/${id}/visita`, datos)); setMensaje("Visita registrada. La Delegación emitirá su resolución."); }
     catch (e) { setMensaje((e as Error).message); }
   }
   async function verificar() {
@@ -70,10 +78,16 @@ function Contenido() {
     </section>}
     {visita && <section className="tarjeta"><h2>Visita del técnico de campo</h2>
       <p>Cumplimiento reportado: <strong>{visita.porcentaje_cumplimiento} %</strong> · Evidencias: {visita.evidencias} · {fechaCorta(visita.visitada_en)}</p>
-      {visita.observaciones && <p className="nota">{visita.observaciones}</p>}</section>}
+      {visita.observaciones && <p className="nota">{visita.observaciones}</p>}
+      <RanurasFotos maximo={MAX_FOTOS} enlazar fotos={(visita.fotos ?? []).map((f) => ({ clave: f.id, nombre: f.nombre,
+        src: `/api/cumplimiento/solicitudes/${id}/visita/archivos/${f.id}` }))} /></section>}
     {!v && !esMfs && tiene("cumplimiento.visitar") && !visita && <section className="tarjeta"><h2>Registrar visita (etapa 1)</h2>
+      {actividades && <label className="s2-campo">Actividades comprometidas en el contrato<textarea readOnly rows={3} value={actividades} /></label>}
       <label className="s2-campo">Porcentaje de cumplimiento (0 a 100)<input inputMode="decimal" value={porcentaje} onChange={(e) => setPorcentaje(e.target.value)} /></label>
       <label className="s2-campo">Reporte y observaciones<textarea rows={3} value={observaciones} onChange={(e) => setObservaciones(e.target.value)} /></label>
+      <span className="s2-etiqueta-campo">Evidencia fotográfica (de 1 a {MAX_FOTOS} fotos, JPG o PNG)</span>
+      <RanurasFotos maximo={MAX_FOTOS} rotulo="Foto" fotos={fotos.map((f, i) => ({ clave: `${i}-${f.name}-${f.lastModified}`, nombre: f.name, archivo: f }))}
+        alAgregar={(a, sobran) => { setFotos([...fotos, ...a]); if (sobran) setMensaje("Solo caben 3 fotos."); }} alQuitar={(i) => setFotos(fotos.filter((_, j) => j !== i))} />
       <button type="button" className="s2-boton primario" onClick={() => void registrarVisita()}>Registrar visita</button></section>}
     {!v && !tiene("cumplimiento.verificar") ? null : !v && esMfs ? <section className="tarjeta"><h2>Revisión del entregable</h2>
       {!informe ? <p className="s2-vacio">La persona beneficiaria todavía no envía su entregable.</p> : <>

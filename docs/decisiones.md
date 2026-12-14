@@ -713,3 +713,11 @@ En el PDF del contrato, la firma «Revisión · Unidad Jurídica» lleva la fech
 - En `/mis-pagos`, cada pago registrado y sin confirmar lleva el botón «Confirmar que recibí el pago» (antes solo existía en la API). Al confirmar aparece debajo el visor con el acuse en PDF (`GET /api/pagos/solicitudes/{id}/acuse-recepcion`), con la firma de muestra de la persona beneficiaria, y el acuse queda en el expediente (tipo `acuse_pago`, etapa «Pagos y verificación»).
 - **Diferencia por confirmar:** el mockup HU24 no trae esta acción de la persona beneficiaria; la ubicación en «Mis pagos» y el contenido del acuse son propuesta nuestra.
 - **Aviso en las notificaciones (pedido del equipo, 2026-12-14):** mientras la persona tenga un pago registrado sin confirmar, sus pendientes de «Mi inicio» y la campana muestran «Confirma que recibiste tu pago» y llevan a `/mis-pagos?solicitud={id}`. Desaparece solo al confirmar (`servicios/notificaciones/servicio.py`, `_mis_solicitudes`).
+
+## Visita del técnico de campo con actividades y fotos (HU-21, 2026-12-14)
+
+Pedido del equipo en la prueba de PS: la visita de verificación no debe ser solo un porcentaje y un texto; el técnico hace en campo lo que en CC hace el informe final.
+
+- En `/verificaciones/{id}` la tarjeta «Registrar visita» muestra las **actividades comprometidas en el contrato** (solo lectura) y pide **de 1 a 3 fotos** JPG o PNG con las ranuras de `compartido/RanurasFotos.tsx` (las del mockup HU20). La Delegación ve esas fotos en «Visita del técnico de campo».
+- Backend: `POST /api/cumplimiento/solicitudes/{id}/visita` ahora es multipart (`porcentaje_cumplimiento`, `observaciones`, `evidencias`); máximo 3 fotos, solo JPG o PNG. Las fotos van al expediente («Evidencia de la visita de verificación»). Nueva ruta `GET .../visita/archivos/{archivo_id}`.
+- **Diferencia por confirmar:** el mockup HU21 no trae la visita del técnico ni las fotos; esto se agregó por pedido del equipo, reutilizando componentes existentes. El backend no exige foto (la pantalla sí).

@@ -333,7 +333,7 @@ def entregar_informe(como, pdf, solicitud_id, usuario="solicitante"):
 
 def visitar_en_campo(como, solicitud_id, porcentaje="100", observaciones="Cumple lo pactado."):
     """Etapa 1 de HU-21: el técnico de campo registra su visita."""
-    return como("tecnico.campo").post(f"/api/cumplimiento/solicitudes/{solicitud_id}/visita", json={
+    return como("tecnico.campo").post(f"/api/cumplimiento/solicitudes/{solicitud_id}/visita", data={
         "porcentaje_cumplimiento": str(porcentaje), "observaciones": observaciones})
 
 

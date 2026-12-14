@@ -1,14 +1,16 @@
 """HU-20 (informe final de CC) y HU-21 (verificación en campo y minuta)."""
 from fastapi import APIRouter, Depends, File, Form, UploadFile
 from fastapi.responses import FileResponse
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.modulos.cumplimiento.esquemas import ResolucionEntregable, VerificacionEntrada, VisitaEntrada
+from app.modulos.cumplimiento.esquemas import ResolucionEntregable, VerificacionEntrada
 from app.nucleo.base_datos import obtener_sesion
 from app.servicios.archivos.almacenamiento import ruta_de_archivo
 from app.servicios.archivos.modelos import Archivo
 from app.servicios.autenticacion.dependencias import requiere_alguno, requiere_permiso
 from app.servicios.autenticacion.modelos import Usuario
+from app.servicios.contratos.modelos import Contrato
 from app.servicios.cumplimiento import servicio
 from app.servicios.solicitudes import servicio as solicitudes
 from app.servicios.solicitudes.resumen import exigir_region, obtener_solicitud
@@ -76,10 +78,12 @@ def pendientes(usuario: Usuario = Depends(requiere_alguno(VERIFICAR, VISITAR)), 
 
 @router.post("/cumplimiento/solicitudes/{solicitud_id}/visita", status_code=201,
              summary="Etapa 1: el técnico de campo registra su visita, el reporte y la evidencia")
-def registrar_visita(solicitud_id: int, entrada: VisitaEntrada, usuario: Usuario = Depends(requiere_permiso(VISITAR)),
-                     sesion: Session = Depends(obtener_sesion)):
-    return servicio.visita_dict(servicio.registrar_visita(
-        sesion, solicitud_id, usuario, entrada.porcentaje_cumplimiento, entrada.observaciones))
+def registrar_visita(solicitud_id: int, porcentaje_cumplimiento: str = Form(..., max_length=10),
+                     observaciones: str = Form("", max_length=4000), evidencias: list[UploadFile] = File(default=[]),
+                     usuario: Usuario = Depends(requiere_permiso(VISITAR)), sesion: Session = Depends(obtener_sesion)):
+    visita = servicio.registrar_visita(sesion, solicitud_id, usuario, porcentaje_cumplimiento, observaciones,
+                                       [(e.filename or "evidencia", e.file.read()) for e in evidencias])
+    return servicio.visita_dict(visita, sesion)
 
 
 @router.post("/cumplimiento/solicitudes/{solicitud_id}/verificacion", status_code=201,
@@ -97,9 +101,23 @@ def consultar(solicitud_id: int, usuario: Usuario = Depends(requiere_alguno(VERI
     solicitud = obtener_solicitud(sesion, solicitud_id)
     exigir_region(usuario, solicitud)
     verificacion = servicio.verificacion_de(sesion, solicitud_id)
+    contrato = sesion.scalar(select(Contrato).where(Contrato.solicitud_id == solicitud_id))
     return {"programa_clave": solicitud.programa.clave,
+            "actividades": contrato.actividades if contrato else "",
             "verificacion": servicio.verificacion_dict(verificacion) if verificacion else None,
-            "visita": servicio.visita_dict(servicio.visita_de(sesion, solicitud_id))}
+            "visita": servicio.visita_dict(servicio.visita_de(sesion, solicitud_id), sesion)}
+
+
+@router.get("/cumplimiento/solicitudes/{solicitud_id}/visita/archivos/{archivo_id}",
+            summary="Foto de la visita del técnico de campo")
+def archivo_de_la_visita(solicitud_id: int, archivo_id: int, descargar: bool = False,
+                         usuario: Usuario = Depends(requiere_alguno(VERIFICAR, VISITAR)),
+                         sesion: Session = Depends(obtener_sesion)):
+    exigir_region(usuario, obtener_solicitud(sesion, solicitud_id))
+    registro = servicio.archivo_de_la_visita(sesion, solicitud_id, archivo_id)
+    disposicion = "attachment" if descargar else "inline"
+    return FileResponse(ruta_de_archivo(registro), media_type=registro.tipo_mime,
+                        headers={"Content-Disposition": f'{disposicion}; filename="{registro.nombre_original}"'})
 
 
 @router.get("/cumplimiento/solicitudes/{solicitud_id}/informe",

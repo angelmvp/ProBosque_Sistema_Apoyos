@@ -308,7 +308,7 @@ class Escenario:
             self.como(self.duenos[solicitud_id]).post(f"/api/solicitudes/{solicitud_id}/informe-final", files=[
                 ("informe", ("informe-final.pdf", self.pdf, "application/pdf")),
                 ("evidencias", ("evidencia.png", b"\x89PNG\r\n\x1a\n" + b"0" * 64, "image/png"))])
-        self.como("tecnico.campo").post(f"/api/cumplimiento/solicitudes/{solicitud_id}/visita", json={
+        self.como("tecnico.campo").post(f"/api/cumplimiento/solicitudes/{solicitud_id}/visita", data={
             "porcentaje_cumplimiento": "100", "observaciones": "Cumple lo pactado (dato ficticio)."})
         self.como("delegacion.toluca").post(f"/api/cumplimiento/solicitudes/{solicitud_id}/verificacion", json={
             "observaciones": "Se confirma el reporte del técnico (dato ficticio)."})
