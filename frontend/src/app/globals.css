@@ -8,12 +8,29 @@
 * { box-sizing: border-box; }
 body { margin: 0; font-family: system-ui, "Segoe UI", Roboto, sans-serif; color: var(--texto); background: var(--fondo); line-height: 1.5; }
 a { color: var(--verde); }
-.encabezado { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; padding: .75rem 1.5rem; background: var(--verde); color: #fff; }
+/* Encabezado: barra con marca y sesión; debajo, el menú del rol con los iconos de «Mi inicio». */
+.encabezado { background: var(--verde); color: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .18); }
 .encabezado a { color: #fff; text-decoration: none; }
-.encabezado nav { display: flex; gap: 1rem; flex: 1; flex-wrap: wrap; }
-.encabezado nav a:hover { text-decoration: underline; }
-.marca { font-weight: 700; font-size: 1.1rem; } .marca span { font-weight: 400; opacity: .85; font-size: .9rem; }
-.sesion { display: flex; gap: .75rem; align-items: center; font-size: .9rem; }
+.encabezado-barra { display: flex; flex-wrap: wrap; gap: .75rem 1rem; align-items: center; justify-content: space-between; padding: .65rem 1.5rem; }
+.marca { display: flex; align-items: center; gap: .65rem; font-size: 1.1rem; }
+.marca span { font-weight: 400; opacity: .85; font-size: .9rem; }
+.marca .marca-logo { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 10px; background: #fff; color: var(--verde); opacity: 1; }
+.marca-logo .icono { width: 1.5rem; height: 1.5rem; }
+.sesion { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; font-size: .9rem; }
+.sesion .boton { display: inline-flex; align-items: center; gap: .4rem; padding: .4rem .8rem; border-color: rgba(255, 255, 255, .55); }
+.sesion .boton:hover { background: rgba(255, 255, 255, .15); }
+.sesion-persona { display: flex; align-items: center; gap: .55rem; line-height: 1.25; }
+.sesion-persona strong, .sesion-persona em { display: block; }
+.sesion-persona em { font-size: .8rem; opacity: .8; }
+.sesion-avatar { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--verde-claro); color: var(--verde); }
+.sesion-avatar .icono { width: 1.3rem; height: 1.3rem; }
+.encabezado nav { display: flex; flex-wrap: wrap; gap: .35rem; padding: .45rem 1.25rem; background: rgba(0, 0, 0, .2); }
+.encabezado .nav-opcion { display: inline-flex; align-items: center; gap: .45rem; padding: .4rem .85rem; border-radius: 999px; font-size: .92rem; transition: background-color .15s; }
+.encabezado .nav-opcion:hover { background: rgba(255, 255, 255, .16); }
+.encabezado .nav-opcion[aria-current="page"] { background: #fff; color: var(--verde); font-weight: 600; }
+.nav-opcion .icono { width: 1.15rem; height: 1.15rem; flex: none; }
+.nav-opcion .contador { margin-left: 0; }
+.encabezado a:focus-visible, .encabezado button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .contenido { max-width: 1100px; margin: 0 auto; padding: 1.5rem; min-height: 70vh; }
 .pie { text-align: center; color: var(--gris); font-size: .85rem; padding: 1rem; }
 h1 { font-size: 1.6rem; margin: 0 0 .5rem; } h2 { font-size: 1.2rem; }

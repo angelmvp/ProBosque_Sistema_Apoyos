@@ -689,3 +689,9 @@ Ver `docs/sah-mfs/README.md`. Apagado por omisión (`PROGRAMAS_SAH_MFS_ACTIVOS`)
 - **Motivos:** el mockup HU15 trae un solo cuadro (el del renglón elegido) y con dos rechazos no se veía dónde iba cada uno. Ahora hay **un cuadro por cada solicitud** rechazada o cambiada frente a la propuesta, con su folio, más el del renglón elegido (opcional).
 - **Las aprobadas no llevan motivo** (equipo): ni se pide ni se guarda, aunque la propuesta las tuviera en lista de espera. Se aparta de HU-15-CA-3 («todo cambio frente a la propuesta exige motivo») solo en ese caso; rechazar o pasar a espera lo sigue exigiendo, y el tope de presupuesto no cambia.
 - **Contexto de presupuesto en `/comite/{id}`** (equipo; el mockup HU15 no lo trae): arriba de la tabla se ve lo que asigna la propuesta, lo que suman las marcadas como aprobadas y el restante o excedente, con aviso al pasarse; cada renglón muestra su monto. Es solo informativo: quien lo impide sigue siendo la emisión del acta (HU-15-CA-4).
+
+## Menú principal con iconos (pedido del equipo, 2026-12-14)
+
+- El encabezado queda en dos franjas: marca y sesión arriba; abajo el menú del rol como píldoras con icono y texto, con la pantalla actual resaltada. Aplica a todos los roles.
+- Los iconos son los mismos de «Mi inicio» y la paleta no cambia. Los rótulos se conservan; «Mi inicio» pasa del final al principio del menú.
+- Los mockups no traen este encabezado: es diseño pedido por el equipo (`compartido/Encabezado.tsx`).

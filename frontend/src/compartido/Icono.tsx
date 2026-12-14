@@ -26,6 +26,10 @@ const TRAZOS = {
   cambio: "M4 8h15l-4-4M20 16H5l4 4",
   candado: "M6 11h12v10H6V11ZM8 11V8a4 4 0 0 1 8 0v3M12 15v2",
   ojo: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z",
+  casa: "M3 11l9-8 9 8M5 10v11h5v-6h4v6h5V10",
+  arbol: "M12 3l6 8h-3l4 6H5l4-6H6l6-8ZM12 17v4",
+  salir: "M10 4H4v16h6M9 12h11M16 8l4 4-4 4",
+  entrar: "M14 4h6v16h-6M3 12h11M10 8l4 4-4 4",
 } as const;
 
 export type NombreIcono = keyof typeof TRAZOS;
