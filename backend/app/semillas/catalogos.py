@@ -1,6 +1,7 @@
 """Datos de catálogo: programas, regiones (Delegaciones Regionales Forestales) y municipios.
 
-Los municipios son los que proporcionó el equipo; la lista no es exhaustiva ("municipios como…").
+Los 125 municipios del Estado de México. Los 80 primeros los proporcionó el equipo con su Delegación; los otros 45
+(2026-12-13) se asignaron a la Delegación geográficamente más cercana, por confirmar con el equipo.
 Domicilio, teléfono y horario de cada delegación: por confirmar.
 """
 from sqlalchemy import select
@@ -31,23 +32,23 @@ PROGRAMAS = [
 REGIONES = [
     ("I", "Región I Toluca", "Zona central del valle",
      # Cuautitlán va aquí solo para la prueba manual (2026-12-09); su Delegación real está por confirmar.
-     "Toluca, Metepec, Lerma, Ocoyoacac, Otzolotepec, Temoaya, Xonacatlán, Almoloya de Juárez, Calimaya, Tianguistenco, Xalatlaco, Huixquilucan, Cuautitlán"),
+     "Toluca, Metepec, Lerma, Ocoyoacac, Otzolotepec, Temoaya, Xonacatlán, Almoloya de Juárez, Calimaya, Tianguistenco, Xalatlaco, Huixquilucan, Cuautitlán, Almoloya del Río, Atizapán, Capulhuac, Chapultepec, Joquicingo, Mexicaltzingo, Rayón, San Antonio la Isla, San Mateo Atenco, Tenango del Valle, Texcalyacac, Zinacantepec"),
     ("II", "Región II Valle de Bravo", "Poniente de la entidad",
-     "Valle de Bravo, Amanalco, Donato Guerra, Villa de Allende, Villa Victoria, Ixtapan del Oro, Santo Tomás, Otzoloapan"),
+     "Valle de Bravo, Amanalco, Donato Guerra, Villa de Allende, Villa Victoria, Ixtapan del Oro, Santo Tomás, Otzoloapan, Zacazonapan"),
     ("III", "Región III Tejupilco", "Sur del estado",
-     "Tejupilco, Amatepec, Tlatlaya, Luvianos, San Simón de Guerrero"),
+     "Tejupilco, Amatepec, Tlatlaya, Luvianos, San Simón de Guerrero, Temascaltepec"),
     ("IV", "Región IV Coatepec Harinas / Tenancingo", "Zona sur-centro",
      "Coatepec Harinas, Tenancingo, Villa Guerrero, Ixtapan de la Sal, Tonatico, Malinalco, Ocuilan, Zumpahuacán, Texcaltitlán, Sultepec, Zacualpan, Almoloya de Alquisiras"),
     ("V", "Región V Atlacomulco", "Norte de la entidad",
-     "Atlacomulco, Acambay, El Oro, Temascalcingo, Jocotitlán, San Felipe del Progreso, San José del Rincón, Ixtlahuaca"),
+     "Atlacomulco, Acambay, El Oro, Temascalcingo, Jocotitlán, San Felipe del Progreso, San José del Rincón, Ixtlahuaca, Jiquipilco"),
     ("VI", "Región VI Jilotepec", "Extremo norte y norponiente",
      "Jilotepec, Aculco, Polotitlán, Soyaniquilpan, Timilpan, Chapa de Mota, Morelos, Villa del Carbón"),
     ("VII", "Región VII Naucalpan / Cuautitlán", "Zona metropolitana norponiente",
-     "Naucalpan, Nicolás Romero, Atizapán de Zaragoza, Isidro Fabela, Jilotzingo, Tepotzotlán, Huehuetoca"),
+     "Naucalpan, Nicolás Romero, Atizapán de Zaragoza, Isidro Fabela, Jilotzingo, Tepotzotlán, Huehuetoca, Apaxco, Coacalco de Berriozábal, Coyotepec, Cuautitlán Izcalli, Ecatepec de Morelos, Hueypoxtla, Jaltenco, Melchor Ocampo, Nextlalpan, Tecámac, Teoloyucan, Tequixquiac, Tlalnepantla de Baz, Tonanitla, Tultepec, Tultitlán, Zumpango"),
     ("VIII", "Región VIII Texcoco", "Oriente y nororiente del valle",
-     "Texcoco, Tepetlaoxtoc, Acolman, Otumba, Axapusco, Nopaltepec, Temascalapa"),
+     "Texcoco, Tepetlaoxtoc, Acolman, Otumba, Axapusco, Nopaltepec, Temascalapa, Atenco, Chiautla, Chicoloapan, Chiconcuac, Chimalhuacán, La Paz, Nezahualcóyotl, Papalotla, San Martín de las Pirámides, Teotihuacán, Tezoyuca"),
     ("IX", "Región IX Amecameca", "Región de los volcanes (zona suroriente)",
-     "Amecameca, Tlalmanalco, Chalco, Ixtapaluca, Atlautla, Ecatzingo, Ozumba, Tepetlixpa, Juchitepec, Ayapango, Tenango del Aire, Temamatla"),
+     "Amecameca, Tlalmanalco, Chalco, Ixtapaluca, Atlautla, Ecatzingo, Ozumba, Tepetlixpa, Juchitepec, Ayapango, Tenango del Aire, Temamatla, Cocotitlán, Valle de Chalco Solidaridad"),
 ]
 
 
