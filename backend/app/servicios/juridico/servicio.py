@@ -229,6 +229,8 @@ def emitir(sesion: Session, solicitud: Solicitud, usuario: Usuario, datos: dict)
     archivo = guardar_archivo(sesion, f"dictamen-juridico-{expediente.folio}.pdf", construir_pdf(lineas))
     dictamen.archivo_id = archivo.id
     exp.agregar_documento(sesion, expediente, archivo.id, "dictamen_juridico", "Dictamen jurídico")
+    exp.minuta_de_paso(sesion, expediente, "Dictamen jurídico", "dictamen_juridico", [
+        f"Resultado: {'PROCEDENTE' if favorable else 'NO PROCEDENTE'}.", f"Motivo: {dictamen.motivo}"], nombre)
     solicitud.estado = "factible" if favorable else "no_procedente"
     registrar(sesion, accion="dictamen_juridico_emitido", recurso=f"solicitud:{solicitud.id}",
               resultado="exitoso", detalle=dictamen.resultado, usuario_id=usuario.id)
