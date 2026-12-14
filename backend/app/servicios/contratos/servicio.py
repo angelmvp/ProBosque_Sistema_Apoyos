@@ -383,6 +383,9 @@ def validar_firma(sesion: Session, contrato: Contrato, usuario: Usuario, aceptar
         expediente = exp.de_solicitud(sesion, solicitud)
         exp.agregar_documento(sesion, expediente, contrato.archivo_firmado_id, "contrato_firmado",
                               "Contrato firmado")
+        exp.minuta_de_paso(sesion, expediente, "Validación del contrato firmado", "contrato", [
+            f"Vigencia hasta el {contrato.fecha_fin.strftime('%d/%m/%Y')}."],
+            " ".join(filter(None, [usuario.nombre, usuario.apellido_paterno, usuario.apellido_materno])))
         correo.enviar(sesion, destinatario=solicitud.solicitante.correo, tipo="contrato_firmado",
                       solicitud_id=solicitud.id, asunto=f"Su contrato de la solicitud {folio} quedó firmado",
                       cuerpo=f"Folio {folio}: la Delegación validó su contrato firmado. Vigencia hasta el "
