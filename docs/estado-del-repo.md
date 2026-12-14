@@ -75,9 +75,9 @@ Estado: **Hecha** = backend, pantalla y pruebas en el repo · **Pendiente** = si
 
 ## Diagramas de ciclo de vida (para la demo)
 
-Un diagrama de flujo por programa, con la HU, el rol y la pantalla en cada paso, y debajo la tabla de trazabilidad: [CC](diagramas/ciclo-de-vida-cc.html), [PS](diagramas/ciclo-de-vida-ps.html) y [RHF](diagramas/ciclo-de-vida-rhf.html). Se abren en el navegador. Los genera `scripts/diagramas/generar_diagramas.py`, que **solo se corre a propósito** (lleva la bandera `--confirmo-regenerar`; ver su encabezado).
+Un diagrama de flujo por programa, con la HU, el rol y la pantalla en cada paso, y debajo la tabla de trazabilidad: [CC](diagramas/ciclo-de-vida-cc.html), [PS](diagramas/ciclo-de-vida-ps.html) y [RHF](diagramas/ciclo-de-vida-rhf.html). Se abren en el navegador. Se editan a mano (el generador se borró el 2026-12-13).
 
-**Trazabilidad (cruce del 2026-12-07)** entre el backlog (`Backlog_PROBOSQUE_v5.xlsx`, hojas Backlog y Trazabilidad) y la matriz de módulos (`PROBOSQUE_Modulos_Trazabilidad.xlsx`, hoja Necesidades). Los datos están en `scripts/diagramas/trazabilidad.json`.
+**Trazabilidad (cruce del 2026-12-07)** entre el backlog (`Backlog_PROBOSQUE_v5.xlsx`, hojas Backlog y Trazabilidad) y la matriz de módulos (`PROBOSQUE_Modulos_Trazabilidad.xlsx`, hoja Necesidades).
 - En las 28 historias de los diagramas, el módulo de la historia en el backlog coincide con el que la matriz asigna a su necesidad.
 - **Por confirmar con el equipo:** el backlog no marca algunas historias del ciclo común para todos los programas, aunque el sistema las aplica a los tres. CC: HU-03, 13, 14, 24, 28 y 35. PS: HU-02, 24 y 35. RHF: HU-03, 13 y 24. Hay que marcarlas en el backlog o documentarlas como transversales (HU-24 ya estaba anotada en `decisiones.md`).
 - Necesidades de CC, PS y RHF que este ciclo **no** cubre (quedan para las variantes por programa): CC-N12 (HU-33), CC-N17 (HU-38, módulo por confirmar), PS-N07 (HU-27), PS-N15 y RHF-N14 (HU-39), PS-N19 y RHF-N18 (HU-30 y 37) y RHF-N04 (HU-29).

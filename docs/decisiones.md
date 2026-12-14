@@ -495,3 +495,12 @@ Decisiones del equipo tomadas a partir de `docs/diagramas/checkpoints-pruebas.md
 - **Municipios.** El catálogo tiene los 125 del Estado de México. Los 45 que faltaban se asignaron a la Delegación más cercana, **por confirmar con el equipo** (`semillas/catalogos.py`).
 - **Matriz de roles** regenerada con `scripts/generar_matriz_roles.py`.
 - **Datos de prueba.** `docs/lista-de-pruebas.md`: CURP con dígito verificador, pasaporte, refrendos, recorrido de PS y RHF y el escenario del corte que gasta todo el presupuesto. No se agregaron registros nuevos a la semilla.
+
+## Diagramas de ciclo de vida alineados al backlog v5 (2026-12-13)
+
+Pedido por el equipo. Se editaron los 6 `docs/diagramas/ciclo-de-vida-*.html` contra `Backlog_PROBOSQUE_v5.xlsx` (Drive, modificado el 2026-12-10):
+
+- El rol de cada caja y la columna «Rol» salen de «Como (rol)». Donde hoy lo hace otra cuenta (HU-10, 11, 15, 24 y 35) se indica; no se cambiaron permisos.
+- Se agregó la franja 7 con las historias marcadas para el programa que no están en el recorrido (casi todas sin construir).
+- Las historias del recorrido que el backlog no marca para el programa llevan ✱. No se quitaron porque el flujo quedaría cortado.
+- Se borró `scripts/diagramas/` (el generador no incluía estos cambios ni la HU-10.5 y habría sobrescrito los HTML). Los diagramas se editan a mano.
