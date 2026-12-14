@@ -4,6 +4,7 @@ from fastapi.responses import FileResponse, Response
 from sqlalchemy.orm import Session
 
 from app.nucleo.base_datos import obtener_sesion
+from app.nucleo.excepciones import NoEncontrado
 from app.servicios.archivos.almacenamiento import ruta_de_archivo
 from app.servicios.archivos.modelos import Archivo
 from app.servicios.autenticacion.dependencias import requiere_permiso
@@ -12,6 +13,21 @@ from app.servicios.cierre import padron as padrones, servicio
 
 router = APIRouter(prefix="/api/cierre", tags=["HU-26 Cierre del ejercicio"])
 CERRAR = "cierre.ejecutar"
+
+
+@router.get("/padron", summary="HU-30: padrón de personas beneficiarias de todos los ejercicios")
+def padron_general(q: str = "", programa: str = "",
+                   _usuario=Depends(requiere_permiso(CERRAR)), sesion: Session = Depends(obtener_sesion)):
+    return {"beneficiarias": padrones.listado(sesion, q, programa)}
+
+
+@router.get("/padron/{solicitud_id}/historial", summary="HU-30: historial de una persona beneficiaria")
+def padron_historial(solicitud_id: int, _usuario=Depends(requiere_permiso(CERRAR)),
+                     sesion: Session = Depends(obtener_sesion)):
+    historial = padrones.historial(sesion, solicitud_id)
+    if historial is None:
+        raise NoEncontrado("Esa solicitud no está en el padrón de personas beneficiarias.")
+    return historial
 
 
 @router.get("/convocatorias", summary="Convocatorias con acta emitida y su situación de cierre")

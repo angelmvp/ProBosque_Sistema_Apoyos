@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.nucleo.configuracion import obtener_configuracion
 from app.nucleo.tiempo import ZONA
 from app.servicios.autenticacion.modelos import Usuario
+from app.servicios.cierre.modelos import CierreConvocatoria
 from app.servicios.pagos.modelos import Pago, SolicitudPago
 from app.servicios.publicacion.modelos import Publicacion
 from app.servicios.resultados.servicio import censurar_nombre
@@ -104,3 +105,47 @@ def construir(sesion: Session, publicacion: Publicacion, usuario: Usuario) -> by
                for n, f in enumerate(filas, start=1)]
     firmante = " ".join(filter(None, [usuario.nombre, usuario.apellido_paterno, usuario.apellido_materno]))
     return construir_pdf(lineas, [(firmante, "Emite el padrón")])
+
+
+# HU-30 (mockup HU30): padrón vivo, a lo largo de los ejercicios. Una fila por apoyo con al menos un pago.
+def _estatus(solicitud: Solicitud) -> str:
+    return "concluido" if solicitud.estado == "concluida" else "activo"
+
+
+def listado(sesion: Session, texto: str = "", programa: str = "") -> list[dict]:
+    """Personas que ya cerraron su ejercicio (solicitud concluida) y recibieron el apoyo, de todos los ejercicios.
+    `texto` busca en nombre o folio."""
+    completo = obtener_configuracion().resultados_nombre_completo
+    texto = texto.strip().lower()
+    consulta = select(Solicitud).join(Publicacion, Publicacion.id == Solicitud.publicacion_id).where(
+        Solicitud.estado == "concluida").order_by(Solicitud.id)
+    if programa:
+        consulta = consulta.where(Publicacion.programa.has(clave=programa))
+    filas = []
+    for solicitud in sesion.scalars(consulta):
+        monto = monto_recibido(sesion, solicitud.id)
+        if monto <= 0:
+            continue
+        publicacion = sesion.get(Publicacion, solicitud.publicacion_id)
+        nombre, folio = nombre_de(solicitud), folio_de(sesion, solicitud.id) or solicitud.prefolio
+        if texto and texto not in nombre.lower() and texto not in (folio or "").lower():
+            continue
+        filas.append({"solicitud_id": solicitud.id, "folio": folio, "nombre": nombre if completo else censurar_nombre(nombre),
+                      "programa": solicitud.programa.nombre, "ejercicio": publicacion.vigencia_inicio.year,
+                      "estatus": _estatus(solicitud), "monto": dinero(monto)})
+    return filas
+
+
+def historial(sesion: Session, solicitud_id: int) -> dict | None:
+    """Apoyo, pagos y cierre de una persona beneficiaria; None si la solicitud no es beneficiaria."""
+    solicitud = sesion.get(Solicitud, solicitud_id)
+    if solicitud is None or not es_beneficiaria(sesion, solicitud_id):
+        return None
+    publicacion = sesion.get(Publicacion, solicitud.publicacion_id)
+    pagos = sesion.scalars(select(Pago).join(SolicitudPago, SolicitudPago.id == Pago.solicitud_pago_id).where(
+        SolicitudPago.solicitud_id == solicitud_id).order_by(Pago.fecha, Pago.id))
+    cierre = sesion.scalar(select(CierreConvocatoria).where(CierreConvocatoria.publicacion_id == publicacion.id))
+    return {"folio": folio_de(sesion, solicitud_id) or solicitud.prefolio, "programa": solicitud.programa.nombre,
+            "ejercicio": publicacion.vigencia_inicio.year, "estatus": _estatus(solicitud),
+            "pagos": [{"fecha": p.fecha, "monto": dinero(p.monto), "medio": p.medio} for p in pagos],
+            "cierre": cierre.cerrado_en if cierre and solicitud.estado == "concluida" else None}
