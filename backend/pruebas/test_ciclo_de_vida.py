@@ -231,8 +231,8 @@ def test_hu22_ca2_ca3_tope_y_calendarios_con_decimal():
     from app.servicios.apoyos import calculo, ministraciones
     monto, considerada, tope = calculo.calcular_monto(Decimal("250"), CC, TARIFA)
     assert (monto, considerada, tope) == (Decimal("1600000.00"), Decimal("200"), True)
-    monto, considerada, tope = calculo.calcular_monto(Decimal("80"), PS, TARIFA)
-    assert (considerada, tope) == (Decimal("50"), True)
+    monto, considerada, tope = calculo.calcular_monto(Decimal("180"), PS, TARIFA)
+    assert (considerada, tope) == (Decimal("150"), True)
     assert ministraciones.calendario(CC, Decimal("5")) == ministraciones.CALENDARIO_UNICO
     assert ministraciones.calendario(CC, Decimal("5.01")) == ministraciones.CALENDARIO_70_30
     assert ministraciones.calendario(PS, Decimal("1")) == ministraciones.CALENDARIO_70_30

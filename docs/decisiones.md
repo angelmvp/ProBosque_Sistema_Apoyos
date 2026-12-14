@@ -504,3 +504,11 @@ Pedido por el equipo. Se editaron los 6 `docs/diagramas/ciclo-de-vida-*.html` co
 - Se agregó la franja 7 con las historias marcadas para el programa que no están en el recorrido (casi todas sin construir).
 - Las historias del recorrido que el backlog no marca para el programa llevan ✱. No se quitaron porque el flujo quedaría cortado.
 - Se borró `scripts/diagramas/` (el generador no incluía estos cambios ni la HU-10.5 y habría sobrescrito los HTML). Los diagramas se editan a mano.
+
+## Tope de superficie de Plantaciones Sustentables: de 50 a 150 ha (2026-12-13)
+
+Pedido por el equipo. Las Reglas de Operación de PS 2026 y la Convocatoria (Gaceta del 27-01-2026) fijan **máximo 150 ha**; el sistema tenía 50 ha, marcado como ficticio.
+
+- **Cambiado:** `TOPES_HA` en `backend/app/servicios/apoyos/calculo.py`, la prueba de HU-22, `flujo_demo.py` (limita su caso de PS a 50 ha para que quepa en el presupuesto de la demostración), los 2 diagramas de PS y `pruebas-manuales.md`.
+- **No cambiado:** RHF sigue en 50 ha (por confirmar). Tampoco se agregó el mínimo de superficie de PS.
+- **Dato de las mismas Reglas:** PS paga $10,000 por hectárea en establecimiento. La tarifa se captura en cada convocatoria.

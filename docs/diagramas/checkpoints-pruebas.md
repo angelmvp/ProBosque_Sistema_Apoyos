@@ -45,6 +45,13 @@ Cómo trabajamos (sigue el «Orden de trabajo por paso» del checkpoint):
   para la siguiente sesión.
 ```
 
+## Base reiniciada para la prueba de PS (2026-12-13)
+
+El equipo pidió borrar las convocatorias y solicitudes de las pruebas anteriores. **Todo lo que este archivo cuenta de ids, folios y convocatorias de CC, PS y RHF ya no está en la base**; queda como historial. Se conservaron usuarios, catálogos, refrendos, incumplidos y comité. Respaldo: `backend/almacenamiento/respaldo-antes-borrar-pruebas-2026-12-13.dump`.
+
+- Para reconstruir: `CARGAR_DATOS_DEMO=false docker compose up --build -d`. Sin la variable, la semilla vuelve a crear las convocatorias de ejemplo.
+- Toca: **HU-03**, publicar la convocatoria de PS con `direccion.general` en `/admin/publicaciones` (▶ siguiente). Ahora solo se prueba PS.
+
 ## Capturando Carbono (CC): en curso
 
 Convocatoria id 1: $1,000,000, 3 cupos, $8,000/ha, vigente hasta 2027-03-07. **Cerrada en la demostración del profesor (2026-12-10).**

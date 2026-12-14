@@ -10,10 +10,10 @@ from app.servicios.requisitos.modelos import ConceptoSuperficie, SuperficieSolic
 from app.servicios.requisitos.servicio import CONCEPTOS_CON_ANIO
 from app.servicios.solicitudes.modelos import Solicitud
 
-# Topes de superficie por solicitud, en hectáreas. CC: según las RO. PS y RHF: ficticio, por confirmar.
+# Topes de superficie por solicitud, en hectáreas. CC y PS: según las RO. RHF: ficticio, por confirmar.
 TOPES_HA = {
     "capturando_carbono": Decimal("200"),
-    "plantaciones_sustentables": Decimal("50"),
+    "plantaciones_sustentables": Decimal("150"),
     "restauracion_hidrologico_forestal": Decimal("50"),
 }
 CENTAVOS = Decimal("0.01")

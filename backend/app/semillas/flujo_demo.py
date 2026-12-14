@@ -222,6 +222,8 @@ class Escenario:
         ids = []
         for indice, hectareas, viabilidad, procedente in PRINCIPALES:
             incumplida = not procedente
+            if programa == "plantaciones_sustentables":
+                hectareas = min(hectareas, 50)  # con 150 ha no cabría en el presupuesto de la demostración
             ids.append(self.dictaminada(indice, programa, hectareas, viabilidad,
                                         curp=CURP_INCUMPLIDA if incumplida else None))
             self.juridico(ids[-1], procedente)
