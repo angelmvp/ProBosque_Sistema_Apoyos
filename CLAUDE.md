@@ -34,3 +34,5 @@ Guía para Claude Code en este repositorio. Complementa a `docs/contribuir.md`; 
 - Usuarios de prueba (solo desarrollo), contraseña `admin123`: ver README.
 - Las pruebas usan la base `probosque_pruebas`, nunca la de desarrollo.
 - `docker compose down -v` borra los datos; confirma antes de usarlo.
+- **Documentos personales: nunca los subas al repositorio.** Aunque sean "de muestra", INE, CURP, comprobantes de predio, contratos firmados, fotos o cualquier archivo con datos de personas reales (como la carpeta `~/Downloads/DocumentosPruebas`) son datos personales, y subirlos sería una invasión de privacidad y un problema legal para el equipo. No los hagas `git add`, no los copies a `docs/` ni a ninguna carpeta versionada. Si crees que un archivo así hace falta en el repo, **pregunta primero** y espera autorización explícita.
+- Sí están autorizados los datos ficticios que generamos nosotros en código: usuarios de prueba, convocatorias y expedientes demo (`backend/app/semillas/`) y el catálogo de códigos postales.

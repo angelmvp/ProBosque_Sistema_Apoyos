@@ -9,6 +9,7 @@ class ExpedienteSalida(BaseModel):
     programa: str
     delegacion: str
     estado: str = "abierto"
+    persona_id: int | None = None  # quien solicitó: el portal junta en una fila los expedientes de la misma persona y programa
 
 
 class DocumentoExpedienteSalida(BaseModel):

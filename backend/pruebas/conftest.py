@@ -34,6 +34,8 @@ os.environ["FUNDAMENTO_MANUAL_ACTIVO"] = "true"
 # HU-28: las pruebas del detalle (siguiente paso, resultado, puntaje y avance) siguen vigentes: aquí se activa.
 os.environ["MI_RESULTADO_DETALLE_VISIBLE"] = "true"
 os.environ.setdefault("CLAVE_SECRETA", "clave-solo-para-pruebas")
+# Las pruebas no envían correo: no deben llenar el buzón de la demo (Mailpit). Solo se registra la bandeja interna.
+os.environ["SMTP_SERVIDOR"] = ""
 
 from app.main import crear_app  # noqa: E402  (después de fijar el entorno)
 from app.nucleo import base_datos  # noqa: E402

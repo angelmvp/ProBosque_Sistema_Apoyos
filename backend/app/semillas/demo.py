@@ -65,11 +65,13 @@ INCUMPLIDAS = [
 ]
 
 
-def _publicaciones(sesion: Session) -> None:
+def _publicaciones(sesion: Session, solo: set[str] | None = None) -> None:
     direccion = sesion.scalar(select(Usuario).where(Usuario.correo == "direccion.general@probosque.test"))
     hoy = tiempo.fecha_hoy()
     programas = {p.clave: p for p in sesion.scalars(select(Programa))}
     for clave, titulo, desde, hasta in CONVOCATORIAS:
+        if solo is not None and clave not in solo:
+            continue
         ya_hay = sesion.scalar(select(Publicacion.id).where(
             Publicacion.programa_id == programas[clave].id).limit(1))
         if ya_hay is not None:
@@ -97,6 +99,8 @@ def _publicaciones(sesion: Session) -> None:
         publicaciones.publicar_borrador(sesion, publicacion.id, direccion.id)
     # Presupuesto y tarifa para las convocatorias vigentes que todavía no los tienen.
     for clave, (presupuesto, tarifa) in PRIORIZACION.items():
+        if solo is not None and clave not in solo:
+            continue
         vigente = sesion.scalar(select(Publicacion).where(
             Publicacion.programa_id == programas[clave].id, Publicacion.publicada_en.is_not(None),
             Publicacion.presupuesto_total.is_(None)).order_by(Publicacion.id.desc()))

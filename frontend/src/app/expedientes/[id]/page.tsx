@@ -12,7 +12,7 @@ interface Detalle {
   id: number; folio: string; prefolio: string | null; tramite: string; programa: string; delegacion: string;
   estado: string; solicitante: string; municipio: string; creado_en: string; solicitud_id: number | null;
   convocatoria: { id: number; titulo: string; vigencia_inicio: string; vigencia_fin: string; estado: string } | null;
-  documentos: Documento[];
+  documentos: Documento[]; persona_id: number | null;
   paso_actual: number | null; situacion: string; etapas: Etapa[];
 }
 
@@ -32,9 +32,18 @@ function Contenido() {
   const [vista, setVista] = useState<"pasos" | "lista">("pasos");
   // «Ver expediente completo»: abre de una vez las minutas y los anexos.
   const [completo, setCompleto] = useState(false);
+  // Los demás folios de la misma persona en este programa (refrendo): es un solo expediente visto por convocatoria.
+  const [hermanos, setHermanos] = useState<{ id: number; folio: string }[]>([]);
   useEffect(() => {
     api.obtener<Detalle>(`/api/expedientes/${id}`)
-      .then((r) => { setD(r); setVisto([...r.documentos].sort((a, b) => a.etapa - b.etapa)[0] ?? null); })
+      .then((r) => {
+        setD(r); setVisto([...r.documentos].sort((a, b) => a.etapa - b.etapa)[0] ?? null);
+        if (r.persona_id === null) return;
+        api.obtener<{ id: number; folio: string; programa: string; persona_id: number | null }[]>("/api/expedientes")
+          .then((l) => setHermanos(l.filter((x) => x.persona_id === r.persona_id && x.programa === r.programa)
+            .sort((a, b) => a.id - b.id)))
+          .catch(() => setHermanos([]));
+      })
       .catch((e) => setError(e instanceof ErrorApi ? e.message : "Error al cargar."));
   }, [id]);
   if (error) return <div className="error">{error}</div>;
@@ -64,6 +73,9 @@ function Contenido() {
       <p>{hayRegreso ? <Link href={volver!}>{volver!.startsWith("/poligonos") ? "← Validación del polígono" : "← Aprobación de solicitudes"}</Link> : <Link href="/expedientes">← Expedientes</Link>}</p>
       <h1>Expediente {d.folio}</h1>
       <p className="nota">Solo lectura · {d.programa} · {d.delegacion}</p>
+      {hermanos.length > 1 && <p>Solicitudes de esta persona en el programa:{" "}
+        {hermanos.map((x) => x.id === d.id ? <strong key={x.id}>{x.folio} </strong>
+          : <span key={x.id}><Link href={`/expedientes/${x.id}`}>{x.folio}</Link>{" "}</span>)}</p>}
       {actual && <p>Estado actual: <span className={`s2-etiqueta ${ETAPA_ETIQUETA[actual.estado][1]}`}>
         Paso {actual.numero} de {d.etapas.length} · {actual.nombre}</span> {d.situacion}</p>}
       <div className="dos-columnas">

@@ -112,7 +112,8 @@ class Escenario:
         return self._personas[usuario]
 
     # ---------- Sprint 2: solicitud, envío y recepción ----------
-    def enviar(self, indice: int, programa: str, hectareas: float, curp: str | None = None) -> int:
+    def enviar(self, indice: int, programa: str, hectareas: float, curp: str | None = None,
+               refrendo: dict | None = None) -> int:
         usuario, nombres, apellido1, apellido2 = PERSONAS[indice]
         c = self.como(usuario)
         programas = c.get("/api/solicitudes/catalogos/programas")
@@ -127,7 +128,8 @@ class Escenario:
                 "personas": {"solicitante": {"nombre": nombres, "primer_apellido": apellido1}},
                 "grupos": ["Ninguno"], "predio_nombre": f"Predio de demostración {indice + 1}",
                 "poblacion_localidad": "Localidad de demostración", "superficie_total": str(hectareas),
-                "superficies": {CONCEPTO[programa]: str(hectareas)}, "declaratoria_no_litigio": True},
+                "superficies": {CONCEPTO[programa]: str(hectareas)}, "declaratoria_no_litigio": True,
+                **({"refrendo": refrendo} if refrendo else {})},
             "datos_502": {
                 "primer_apellido": apellido1, "segundo_apellido": apellido2, "nombres": nombres,
                 "fecha_nacimiento": "1980-01-02", "sexo": "M", "estado_civil": "Soltera",

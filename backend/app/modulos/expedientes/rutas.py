@@ -42,14 +42,16 @@ def formato_lleno(expediente_id: int, clave: str, descargar: bool = False,
                                                  con_recepcion=not clave.endswith(SUFIJO_ENVIO))
 
 
-def _resumen(e) -> ExpedienteSalida:
+def _resumen(sesion: Session, e) -> ExpedienteSalida:
+    solicitud = sesion.get(Solicitud, e.solicitud_id) if e.solicitud_id else None
     return ExpedienteSalida(id=e.id, folio=e.folio, tramite=e.tramite, programa=e.programa.nombre,
-                            delegacion=f"{e.region.nombre}", estado=e.estado)
+                            delegacion=f"{e.region.nombre}", estado=e.estado,
+                            persona_id=solicitud.solicitante_id if solicitud else None)
 
 
 @router.get("", response_model=list[ExpedienteSalida], summary="Expedientes que mi rol puede ver")
 def listar(usuario: Usuario = Depends(usuario_actual), sesion: Session = Depends(obtener_sesion)):
-    return [_resumen(e) for e in servicio.listar_visibles(sesion, usuario)]
+    return [_resumen(sesion, e) for e in servicio.listar_visibles(sesion, usuario)]
 
 
 @router.get("/{expediente_id}", response_model=ExpedienteDetalle,
@@ -83,7 +85,7 @@ def detalle(expediente_id: int, usuario: Usuario = Depends(usuario_actual),
             obtener_configuracion().validacion_poligono_activa)
         linea = [EtapaSalida(**item) for item in etapas.linea_de_vida(solicitud.estado, paso, detenido)]
     return ExpedienteDetalle(
-        **_resumen(e).model_dump(), prefolio=solicitud.prefolio if solicitud else None,
+        **_resumen(sesion, e).model_dump(), prefolio=solicitud.prefolio if solicitud else None,
         solicitud_id=e.solicitud_id,
         solicitante=" ".join(filter(None, [persona.nombre, persona.apellido_paterno,
                                            persona.apellido_materno])) if persona else "",
