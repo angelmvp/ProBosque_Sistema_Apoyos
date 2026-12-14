@@ -248,11 +248,17 @@ def _pdf(sesion: Session, contrato: Contrato) -> bytes:
         else:
             doc.parrafo(texto, 8)
 
+    firma = contrato.firma_aplicada_en.astimezone(ZONA) if contrato.firma_aplicada_en else None
+    fecha_firma = (f"{firma.day} de {MESES[firma.month - 1]} de {firma.year}" if firma
+                   else f"____ de ________________ de {anio}")
     doc.parrafo(f"Leído que fue el presente contrato y enteradas las partes de su contenido y alcance, lo firman de "
-                f"conformidad en {municipio}, Estado de México, a ____ de ________________ de {anio}.", 8)
+                f"conformidad en {municipio}, Estado de México, a {fecha_firma}.", 8)
     doc.firmas([("Por PROBOSQUE", "Dirección de Restauración y Fomento Forestal"),
                 (nombre, "La persona beneficiaria")])
     doc.firmas([("Testigo", f"Delegación Regional Forestal {region.removeprefix('Región ')}")])
+    if firma:
+        doc.parrafo(f"FIRMADO ELECTRÓNICAMENTE por {nombre} el {firma.strftime('%d/%m/%Y a las %H:%M:%S')} "
+                    "(hora del centro de México), desde su cuenta en el portal.", 8)
     return doc.construir()
 
 
@@ -339,6 +345,26 @@ def subir_firmado(sesion: Session, contrato: Contrato, usuario: Usuario, nombre:
     return contrato
 
 
+def firmar(sesion: Session, contrato: Contrato, usuario: Usuario, hoy: date | None = None) -> Contrato:
+    """La persona beneficiaria pulsa «Firmar»: el sistema incrusta su nombre completo, la fecha y la hora en el PDF
+    (sin descargar ni volver a subir nada) y el contrato queda como firma cargada para que la Delegación la valide."""
+    solicitud = solicitudes.exigir_propietario(sesion, contrato.solicitud_id, usuario)
+    exigir_abierta(sesion, solicitud)
+    _exigir_estado(contrato, "liberado", accion="firmar el contrato")
+    if (hoy or fecha_hoy()) > contrato.fecha_limite_firma:
+        raise Conflicto("El plazo para firmar el contrato ya venció.")
+    contrato.firma_aplicada_en = datetime.now(ZONA)
+    folio = folio_de(sesion, solicitud.id)
+    archivo = guardar_pdf(sesion, f"contrato-firmado-{folio}.pdf", _pdf(sesion, contrato))
+    contrato.archivo_firmado_id = archivo.id
+    contrato.motivo_rechazo_firma = ""
+    contrato.estado = "firma_cargada"
+    registrar(sesion, accion="contrato_firmado_en_portal", recurso=f"solicitud:{solicitud.id}", resultado="exitoso",
+              usuario_id=usuario.id)
+    sesion.flush()
+    return contrato
+
+
 def validar_firma(sesion: Session, contrato: Contrato, usuario: Usuario, aceptar: bool, motivo: str = "",
                   hoy: date | None = None) -> Contrato:
     """La Delegación acepta (solicitud `contratada`) o rechaza con motivo (vuelve a `liberado`)."""
@@ -416,7 +442,7 @@ def a_dict(sesion: Session, contrato: Contrato) -> dict:
         "estado_solicitud": solicitud.estado, "delegacion": solicitud.region.nombre,
         "superficie_ha": str(contrato.superficie_ha), "monto_total": dinero(contrato.monto_total),
         "actividades": contrato.actividades, "observaciones_juridico": contrato.observaciones_juridico,
-        "liberado_en": contrato.liberado_en, "fecha_limite_firma": contrato.fecha_limite_firma,
+        "firma_aplicada_en": contrato.firma_aplicada_en, "liberado_en": contrato.liberado_en, "fecha_limite_firma": contrato.fecha_limite_firma,
         "dias_habiles_restantes": dias, "firmado_en": contrato.firmado_en, "fecha_fin": contrato.fecha_fin,
         "motivo_rechazo_firma": contrato.motivo_rechazo_firma,
         "tiene_archivo": bool(contrato.archivo_id), "tiene_firmado": bool(contrato.archivo_firmado_id),
