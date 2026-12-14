@@ -587,7 +587,11 @@ th, td { padding: .6rem; border-bottom: 1px solid var(--borde); text-align: left
 .inicio-pendientes { margin-top: 1rem; padding: .75rem 1rem; background: #fff; border: 1px solid var(--borde); border-left: 5px solid var(--ambar); border-radius: 10px; }
 .inicio-pendientes h2 { display: flex; align-items: center; gap: .4rem; margin: 0 0 .5rem; }
 .inicio-pendientes p { margin: 0; }
-.inicio-pendientes ul { list-style: none; margin: 0; padding: 0; max-height: 18rem; overflow-y: auto; }
-.inicio-pendientes li a { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .45rem .5rem; border-radius: 6px; text-decoration: none; color: var(--texto); }
-.inicio-pendientes li a:hover { background: var(--verde-claro); }
+.inicio-pendientes ol { list-style: none; margin: 0; padding: 0; max-height: 22rem; overflow-y: auto; }
+.inicio-pendientes summary { margin-top: .5rem; padding: .4rem .6rem; cursor: pointer; color: var(--verde); font-weight: 700; }
+.inicio-tarea { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding: .5rem .6rem; border: 1px solid var(--borde); border-radius: 8px; }
+.inicio-tarea.actual { border-color: var(--verde); background: var(--verde-claro); }
+.inicio-pendientes li + li { margin-top: .35rem; }
+.inicio-texto { flex: 1; min-width: 12rem; }
+.inicio-orden { display: grid; place-items: center; flex: none; width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 1px solid var(--verde); color: var(--verde); font-size: .8rem; font-weight: 700; }
 .inicio-nuevo { flex: none; padding: 0 .5rem; border-radius: 999px; background: var(--verde); color: #fff; font-style: normal; font-size: .75rem; }

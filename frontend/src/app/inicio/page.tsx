@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { Icono, type NombreIcono } from "@/compartido/Icono";
-import { Contador, usePendientes } from "@/compartido/Pendientes";
+import { Contador, usePendientes, type Pendiente } from "@/compartido/Pendientes";
 import { ProtegidaPorSesion } from "@/compartido/ProtegidaPorSesion";
 import { useSesion } from "@/modulos/acceso/ContextoSesion";
 
@@ -125,6 +125,15 @@ function Contenido() {
     .map((seccion) => ({ titulo: seccion.titulo, bloques: seccion.bloques.flatMap((c) => porClave.get(c) ?? []) }))
     .filter((seccion) => seccion.bloques.length > 0);
 
+  const tarea = (p: Pendiente, i: number) => (
+    <div className={i === 0 ? "inicio-tarea actual" : "inicio-tarea"}>
+      <span className="inicio-orden">{i + 1}</span>
+      <span className="inicio-texto"><strong>{p.titulo}</strong> · {p.detalle}</span>
+      {esNuevo(p.clave) && <em className="inicio-nuevo">Nuevo</em>}
+      <Link className="boton" href={p.ruta} onClick={() => marcarVisto(p.clave)}>Atender</Link>
+    </div>
+  );
+
   return (
     <>
       <h1>Hola, {sesion.nombre_completo}</h1>
@@ -133,16 +142,16 @@ function Contenido() {
         <section className="inicio-pendientes" aria-labelledby="te-toca">
           <h2 id="te-toca"><Icono nombre="campana" />Te toca<Contador total={pendientes.length} /></h2>
           {pendientes.length === 0 ? <p className="nota">No tienes pendientes por ahora.</p> : (
-            <ul>
-              {pendientes.map((p) => (
-                <li key={p.clave}>
-                  <Link href={p.ruta} onClick={() => marcarVisto(p.clave)}>
-                    <span><strong>{p.titulo}</strong> · {p.detalle}</span>
-                    {esNuevo(p.clave) && <em className="inicio-nuevo">Nuevo</em>}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            // Solo la primera queda a la vista; las siguientes se despliegan juntas, en el orden en que tocan.
+            <>
+              {tarea(pendientes[0], 0)}
+              {pendientes.length > 1 && (
+                <details>
+                  <summary>Ver las siguientes ({pendientes.length - 1})</summary>
+                  <ol>{pendientes.slice(1).map((p, i) => <li key={p.clave}>{tarea(p, i + 1)}</li>)}</ol>
+                </details>
+              )}
+            </>
           )}
         </section>
       )}

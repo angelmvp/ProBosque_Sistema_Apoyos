@@ -536,6 +536,7 @@ Corrección del profesor: el inicio era funcional pero solo texto. Forma elegida
 Pedido por el equipo: que cada persona sepa lo que le toca sin revisar su correo ni preguntar a la coordinación. **No hay mockup**; la forma es propuesta del desarrollo.
 
 - **Flag:** `NOTIFICACIONES_ACTIVAS` (encendida). Con `false` la API no calcula nada y la pantalla no muestra ni panel ni contadores. Se aplica con `docker compose up -d backend`.
+- **Forma del panel (pedido del equipo, 2026-12-14):** no es tabla ni lista corrida. Solo se ve la primera tarea; las siguientes quedan juntas en un desplegable («Ver las siguientes»), numeradas en el orden del proceso, para atenderlas una por una.
 - **Qué se ve:** panel «Te toca» en «Mi inicio», contadores en sus botones, en el menú y en «Mi inicio» del encabezado. «Nuevo» = no abierto todavía desde el panel (se guarda en el navegador, no en la base).
 - **Cómo se calculan:** del estado actual de cada trámite (`servicios/notificaciones/servicio.py`), sin tablas ni migración. Desaparecen solos al atenderlos. Los correos existentes no cambian.
 - **Actualización:** al cambiar de pantalla, al volver a la pestaña y cada minuto. Esa consulta no renueva la sesión, para no anular el cierre por inactividad.

@@ -70,6 +70,25 @@ Contraseña de todos (solo desarrollo): `admin123`
 
 Para ver y probar cada pantalla paso a paso (usuario, datos de prueba y qué debe verse por sprint e historia) usa la guía **[docs/pruebas-manuales.md](docs/pruebas-manuales.md)**. Para cargar solicitudes ya armadas en cada etapa: `docker compose exec backend python -m app.semillas.flujo_demo` (atajo para demos).
 
+#### Demostración en vivo con otras tres solicitudes (CC, PS y RHF)
+
+El script hace lo de `solicitante2` a `4` (ficticio, por la API y con las mismas reglas que las pantallas) mientras tú llevas la solicitud de `solicitante` en el navegador. Requiere la convocatoria del programa vigente.
+
+```bash
+docker compose exec backend python -m app.semillas.acompanantes cc --automatico    # Capturando Carbono
+docker compose exec backend python -m app.semillas.acompanantes ps --automatico    # Plantaciones Sustentables
+docker compose exec backend python -m app.semillas.acompanantes rhf --automatico   # Restauración Hidrológico-Forestal
+```
+
+| Modo | Qué hace |
+|---|---|
+| sin nada | Envía las 3 solicitudes de inmediato |
+| `--esperar` | Las envía en cuanto `solicitante` mande la suya |
+| `--pasos` | Hace una vez lo que les toque en ese momento: firmar el contrato, registrar la CLABE, entregar el informe de actividades (solo CC) y confirmar la recepción del pago |
+| `--automatico` | Espera, envía y sigue atendiendo esos pasos cada 3 segundos hasta `Ctrl+C` |
+
+Recibir, visitar, dictaminar, aprobar, validar la firma, calcular el apoyo, verificar y pagar se hace desde las pantallas. Se puede repetir sin duplicar nada. Las 3 solicitudes son de 5 ha; si el presupuesto no alcanza para las 4, habrá lista de espera (en PS, con $160,000 y $10,000 por hectárea, queda una).
+
 Prueba de acceso denegado (HU-01): entra como solicitante y abre <http://localhost:3000/dictamenes>.
 
 Los datos de demostración (3 convocatorias y 3 expedientes ficticios) se cargan solos. Para desactivarlos: copia `.env.ejemplo` a `.env` y pon `CARGAR_DATOS_DEMO=false`.

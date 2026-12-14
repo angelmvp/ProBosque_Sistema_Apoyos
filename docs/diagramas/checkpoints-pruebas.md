@@ -54,6 +54,7 @@ El equipo pidió borrar las convocatorias y solicitudes de las pruebas anteriore
 - Para reconstruir: `CARGAR_DATOS_DEMO=false docker compose up --build -d`. Sin la variable, la semilla vuelve a crear las convocatorias de ejemplo.
 - Convocatoria de PS **id 5**: 13 al **20 de diciembre de 2026**, $160,000, $10,000/ha, tope 150 ha. Tres solicitudes de 5 ha caben; la cuarta va a lista de espera.
 - Datos y archivos de prueba: `Downloads/Documentos Para el sistema PROBOSQUE` (`datos-de-prueba.txt`).
+- **Acompañantes para la demostración (2026-12-14):** `docker compose exec backend python -m app.semillas.acompanantes ps` (también `cc` y `rhf`) envía las de `solicitante2` a `4` (modos `--esperar`, `--pasos` y `--automatico`: firma, CLABE, informe de CC y confirmación de pago; ver README). Ya se corrió: ids 91 a 93, `PRE-PS2026-04` a `06`, 5 ha, `enviada`. Solo funciona con la convocatoria vigente (hasta el 20 de diciembre).
 
 | # | HU | Usuario | Resultado esperado | Estado |
 |---|----|---------|--------------------|--------|
@@ -63,7 +64,7 @@ El equipo pidió borrar las convocatorias y solicitudes de las pruebas anteriore
 | 2 | HU-02 | sin sesión | `/programas/plantaciones_sustentables` con la convocatoria y los formatos | ❓ sin confirmar por el equipo |
 | 3 | HU-04 a 06 | `solicitante` | solicitud `enviada` con acuse | ✅ hecho (2026-12-14): **`PRE-PS2026-03`, id 90**, `enviada`, 5 ha, Almoloya de Juárez |
 | — | correcciones al paso 3 | `solicitante` | autollenado con los datos de la cuenta; INE por defecto; registro de plantación también en PS con mantenimiento navideño; acuse en dos columnas; 501-A y 502 en PDF de 2 hojas; firmas de muestra en los documentos generados | 🔧 aplicadas el 2026-12-14. Revisados en PDF solo 501-A, 502, acuse de envío y contrato de ejemplo: **mirar cada documento al llegar a su paso** |
-| 4 | HU-07 y 08 | `delegacion.toluca` | folio `PS2026-01`, `recibida` (con faltantes: `con_faltantes`) | ▶ siguiente. Faltan las acompañantes (`solicitante2` a `4`), que hace Claude por la API |
+| 4 | HU-07 y 08 | `delegacion.toluca` | folio `PS2026-01`, `recibida` (con faltantes: `con_faltantes`) | ▶ siguiente. Las acompañantes (ids 91 a 93) ya están `enviada`: falta recibirlas |
 | 5 | HU-09 | `coordinador.tecnico`, técnico asignado | visita y diagnóstico, `diagnosticado` | |
 | 6 | HU-10 y 10.5 | técnico, `delegacion.toluca` | polígono levantado y validado | |
 | 7 | HU-11 | `tecnico.dictaminador` | `dictaminada` | |
