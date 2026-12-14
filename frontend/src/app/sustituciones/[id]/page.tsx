@@ -54,8 +54,8 @@ function Contenido() {
               <td>{dinero(x.monto)}{!x.cabe && <span className="nota"> · no cabe</span>}</td>
               <td><button type="button" className={`s2-boton ${elegida === x.solicitud_id ? "primario" : "secundario"}`} disabled={!x.cabe || !tiene("sustituciones.aplicar")}
                 aria-pressed={elegida === x.solicitud_id} onClick={() => setElegida(x.solicitud_id)}>{elegida === x.solicitud_id ? "Elegida" : "Elegir"}</button></td></tr>)}</tbody></table></div>
-          {pideMotivo && <label className="s2-campo">Motivo (no es la primera candidata que cabe)<textarea rows={2} value={motivo} onChange={(e) => setMotivo(e.target.value)} /></label>}
-          {tiene("sustituciones.aplicar") && <button className="s2-boton primario" type="button" disabled={elegida === null} onClick={() => void reasignar()}>Reasignar recurso al candidato</button>}</>}
+          {elegida !== null && <label className="s2-campo">Decisión o acuerdo del Comité{pideMotivo ? " (no es la primera candidata que cabe)" : ""}<textarea rows={2} value={motivo} onChange={(e) => setMotivo(e.target.value)} /></label>}
+          {tiene("sustituciones.aplicar") && <button className="s2-boton primario" type="button" disabled={elegida === null || !motivo.trim()} onClick={() => void reasignar()}>Reasignar recurso al candidato</button>}</>}
       </section>
     </div>
   </div>;
