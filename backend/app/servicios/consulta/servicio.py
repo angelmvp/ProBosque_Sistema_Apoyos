@@ -11,6 +11,7 @@ from app.nucleo.configuracion import obtener_configuracion
 from app.nucleo.excepciones import NoEncontrado
 from app.servicios.apoyos import ministraciones as apoyos
 from app.servicios.autenticacion.modelos import Usuario
+from app.servicios.cierre import padron
 from app.servicios.cierre.modelos import CierreConvocatoria
 from app.servicios.comite.modelos import ActaComite, AcuerdoComite
 from app.servicios.contratos import clabe, servicio as contratos
@@ -168,6 +169,7 @@ def _consultar(sesion: Session, usuario: Usuario, folio: str) -> dict:
     publicado = _publicado(sesion, solicitud)
     estado = solicitud.estado
     salida = {"folio": folio_de(sesion, solicitud.id), "solicitud_id": solicitud.id,
+              "beneficiaria": padron.es_beneficiaria(sesion, solicitud.id),
               "programa": solicitud.programa.nombre, "resultados_publicados": publicado,
               "hitos": _hitos(sesion, solicitud)}
     if not publicado and estado in RESULTADOS_DEL_COMITE:
