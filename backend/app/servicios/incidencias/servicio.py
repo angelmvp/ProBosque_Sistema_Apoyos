@@ -24,6 +24,7 @@ from app.servicios.juridico import servicio as juridico
 from app.servicios.juridico.modelos import PersonaIncumplida
 from app.servicios.pagos.modelos import SolicitudPago
 from app.servicios.seguimiento import correo, expediente as exp
+from app.servicios.catalogo.modelos import Programa
 from app.servicios.solicitudes.modelos import Solicitud
 from app.servicios.solicitudes.resumen import dinero, folio_de, nombre_de, notificar_rol, obtener_solicitud
 
@@ -178,15 +179,20 @@ def _fila(sesion: Session, solicitud: Solicitud) -> dict:
                 "minimo": dinero(verificacion.minimo_requerido)}}
 
 
-def bandeja(sesion: Session) -> dict:
-    """Primero las `posible_incumplimiento` de HU-21, luego las suspendidas y el resto de las vigentes."""
-    casos = list(sesion.scalars(select(Solicitud).where(Solicitud.estado.in_(ESTADOS_REGISTRABLES))))
+def bandeja(sesion: Session, programa: str | None = None) -> dict:
+    """Primero las `posible_incumplimiento` de HU-21, luego las suspendidas y el resto de las vigentes.
+    `programa` (clave) filtra la lista de personas beneficiarias por programa."""
+    consulta = select(Solicitud).where(Solicitud.estado.in_(ESTADOS_REGISTRABLES))
+    if programa:
+        consulta = consulta.join(Programa, Programa.id == Solicitud.programa_id).where(Programa.clave == programa)
+    casos = list(sesion.scalars(consulta))
     casos.sort(key=lambda s: (ORDEN_BANDEJA[s.estado], s.id))
     return {"casos": [_fila(sesion, s) for s in casos],
             "registradas": [{**_incidencia_dict(i), "solicitud_id": i.solicitud_id,
                              "folio": folio_de(sesion, i.solicitud_id), "estado_solicitud":
                                  obtener_solicitud(sesion, i.solicitud_id).estado}
-                            for i in sesion.scalars(select(Incidencia).order_by(Incidencia.id.desc()))]}
+                            for i in sesion.scalars(select(Incidencia).order_by(Incidencia.id.desc()))
+                            if not programa or obtener_solicitud(sesion, i.solicitud_id).programa.clave == programa]}
 
 
 def detalle(sesion: Session, solicitud_id: int) -> dict:
