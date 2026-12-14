@@ -11,7 +11,9 @@ data/servidor/vegetacion/ para reutilizarlo sin conexión.
 """
 from datetime import datetime, timezone
 import json
+import sys
 import math
+import os
 from pathlib import Path
 import struct
 import threading
@@ -23,6 +25,8 @@ from xml.sax.saxutils import escape
 import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from server.tile_cache import DiskCache  # noqa: E402
 WMS = 'https://idefor.cnf.gob.mx/geoserver/wms'
 LAYER = 'geonode:mexico_usyv_geo'
 STATE_ID = '15'
@@ -186,6 +190,8 @@ class VegetationMap:
         root = Path(root)
         self.geometry_path = root / 'data/municipios/municipios-wgs84.geojson'
         self.cache_dir = root / 'data/servidor/vegetacion'
+        # Teselas de especies con tope de tamaño (40 % del límite general MAF_CACHE_MB).
+        self.tile_cache = DiskCache(self.cache_dir / 'teselas', int(float(os.environ.get('MAF_CACHE_MB', '300')) * .4 * 1024 * 1024))
         self.fetch = fetch or self._fetch
         self.lock = threading.Lock()
         self._municipalities = None
@@ -219,17 +225,17 @@ class VegetationMap:
         west, east, north, south = x / n * 360 - 180, (x + 1) / n * 360 - 180, lat(y), lat(y + 1)
         if not (-101.0 <= east and west <= -98.3 and 18.1 <= north and south <= 20.5):
             raise VegetationError(422, 'tesela_invalida', 'La tesela está fuera del Estado de México.')
-        path = self.cache_dir / 'teselas' / ''.join(str(KEYS.index(k)) for k in chosen) / str(z) / str(x) / f'{y}.png'
-        if path.is_file():
-            return path.read_bytes()
+        path = self.tile_cache.path(''.join(str(KEYS.index(k)) for k in chosen), z, x, f'{y}.png')
+        cached = self.tile_cache.read(path)
+        if cached:
+            return cached
         try:
             data = self.fetch(getmap((west, south, east, north), 256, 256, chosen))
         except (HTTPError, URLError, TimeoutError, OSError):
             raise VegetationError(502, 'conafor_sin_conexion', 'No se pudo consultar el mapa de vegetación de CONAFOR (IDEFOR).') from None
         if data[:8] != b'\x89PNG\r\n\x1a\n':
             raise VegetationError(502, 'conafor_respuesta', 'CONAFOR devolvió una imagen no reconocida.')
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(data)
+        self.tile_cache.write(path, data)
         return data
 
     def summary(self, municipality):
