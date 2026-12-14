@@ -36,6 +36,7 @@ input, select { padding: .5rem; border: 1px solid var(--borde); border-radius: 6
 table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--borde); }
 th, td { padding: .6rem; border-bottom: 1px solid var(--borde); text-align: left; font-size: .92rem; }
 .acciones { display: flex; gap: .5rem; flex-wrap: wrap; }
+.acciones.en-fila { flex-wrap: nowrap; align-items: center; } .tabla-desplazable { overflow-x: auto; }
 .formulario { display: grid; gap: 1rem; max-width: 640px; }
 .tarjeta-acceso { max-width: 420px; margin: 2rem auto; }
 .dos-columnas { display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; } @media (max-width: 800px) { .dos-columnas { grid-template-columns: 1fr; } }
@@ -543,3 +544,11 @@ th, td { padding: .6rem; border-bottom: 1px solid var(--borde); text-align: left
 /* Ranuras de fotos compartidas (compartido/RanurasFotos.tsx): HU-20 y visita técnica HU-09. */
 .s2-foto-ranura > a { display: block; width: 100%; height: 100%; }
 .s2-foto-nombre { padding: 6px; font-size: 12px; text-align: center; word-break: break-word; }
+
+/* HU-03: formulario a la izquierda y visor del PDF a la derecha (pedido del equipo, 2026-12-13) */
+.contenido:has(.publicacion-ancha) { max-width: 1600px; }
+.publicacion-columnas { display: grid; grid-template-columns: minmax(0, 640px) minmax(0, 1fr); gap: 24px; align-items: start; }
+.publicacion-visor { position: sticky; top: 1rem; min-width: 0; } .publicacion-visor h2 { margin-top: 0; }
+.fila-archivo { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: .5rem 0; border-bottom: 1px solid var(--borde); }
+.fila-archivo > span:first-child { flex-basis: 100%; overflow-wrap: anywhere; } .fila-archivo input { flex: 1 1 160px; min-width: 0; }
+@media (max-width: 1000px) { .publicacion-columnas { grid-template-columns: 1fr; } .publicacion-visor { position: static; } }

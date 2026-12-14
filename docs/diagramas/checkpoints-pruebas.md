@@ -45,12 +45,38 @@ Cómo trabajamos (sigue el «Orden de trabajo por paso» del checkpoint):
   para la siguiente sesión.
 ```
 
-## Base reiniciada para la prueba de PS (2026-12-13)
+## Prueba manual de PS (desde el 2026-12-13): en curso
 
-El equipo pidió borrar las convocatorias y solicitudes de las pruebas anteriores. **Todo lo que este archivo cuenta de ids, folios y convocatorias de CC, PS y RHF ya no está en la base**; queda como historial. Se conservaron usuarios, catálogos, refrendos, incumplidos y comité. Respaldo: `backend/almacenamiento/respaldo-antes-borrar-pruebas-2026-12-13.dump`.
+Orden del diagrama `ciclo-de-vida-ps_conUsuarios.html`. Misma metodología por paso: la persona prueba en el navegador **la solicitud original** (`solicitante`, 5 ha); Claude hace por la API las acompañantes (`solicitante2` a `4`) y revisa la base.
+
+El equipo pidió borrar las convocatorias y solicitudes de las pruebas anteriores. **Los ids, folios y convocatorias que cuentan las secciones de abajo ya no están en la base**; quedan como historial. Se conservaron usuarios, catálogos, refrendos, incumplidos y comité. Respaldo: `backend/almacenamiento/respaldo-antes-borrar-pruebas-2026-12-13.dump`.
 
 - Para reconstruir: `CARGAR_DATOS_DEMO=false docker compose up --build -d`. Sin la variable, la semilla vuelve a crear las convocatorias de ejemplo.
-- Toca: **HU-03**, publicar la convocatoria de PS con `direccion.general` en `/admin/publicaciones` (▶ siguiente). Ahora solo se prueba PS.
+- Convocatoria de PS **id 5**: 13 al **20 de diciembre de 2026**, $160,000, $10,000/ha, tope 150 ha. Tres solicitudes de 5 ha caben; la cuarta va a lista de espera.
+- Datos y archivos de prueba: `Downloads/Documentos Para el sistema PROBOSQUE` (`datos-de-prueba.txt`).
+
+| # | HU | Usuario | Resultado esperado | Estado |
+|---|----|---------|--------------------|--------|
+| 1 | HU-03 | `direccion.general` | convocatoria publicada con sus PDF | ✅ hecho (2026-12-13) |
+| — | correcciones a HU-03 | `direccion.general` | botones de la lista en una fila; archivos que se suman, «Guardar borrador» sin salir y visor PDF a la derecha | 🔧 aplicadas el 2026-12-13; la convocatoria se publicó con ellas. El equipo falta confirmarlas |
+| 2 | HU-02 | sin sesión | `/programas/plantaciones_sustentables` con la convocatoria y los formatos | ▶ siguiente |
+| 3 | HU-04 a 06 | `solicitante` | solicitud `enviada` con acuse | ▶ siguiente |
+| 4 | HU-07 y 08 | `delegacion.toluca` | folio `PS2026-01`, `recibida` (con faltantes: `con_faltantes`) | |
+| 5 | HU-09 | `coordinador.tecnico`, técnico asignado | visita y diagnóstico, `diagnosticado` | |
+| 6 | HU-10 y 10.5 | técnico, `delegacion.toluca` | polígono levantado y validado | |
+| 7 | HU-11 | `tecnico.dictaminador` | `dictaminada` | |
+| 8 | HU-12 | `unidad.juridica` | `factible` | |
+| 9 | HU-13 y 14 | `direccion.restauracion` | propuesta con corte por presupuesto y lista de espera | |
+| 10 | HU-15 | `direccion.general` | acta, `aprobada` | |
+| 11 | HU-16 y 28 | `direccion.restauracion`, `solicitante` | resultados publicados y `/mi-resultado` | |
+| 12 | HU-17 | `direccion.restauracion`, `unidad.juridica` | contrato liberado | |
+| 13 | HU-18 y 19 | `solicitante`, `delegacion.toluca` | firmado y validado, `contratada`; CLABE | |
+| 14 | HU-22 | `finanzas` | 70 % al firmar y 30 % al verificar | |
+| 15 | HU-23 y 24 | `direccion.restauracion`, `finanzas` | 1.ª ministración (70 %) pagada (**nunca probado en navegador**) | |
+| 16 | HU-21 | técnico y `delegacion.toluca` | 100 % plantado, `verificada` (dos etapas) | |
+| 17 | HU-23 y 24 | `direccion.restauracion`, `finanzas` | 30 % pagado, `pagada` | |
+| 18 | HU-26 | `direccion.restauracion` | cierre, `concluida` y padrón | |
+| — | HU-25 y 35 | `unidad.juridica`, `direccion.general` | camino alterno: incumplimiento y sustitución | si se pide |
 
 ## Capturando Carbono (CC): en curso
 

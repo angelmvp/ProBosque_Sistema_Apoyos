@@ -15,7 +15,7 @@ export function VisorPdf({ ruta, titulo, nombreDescarga, alto = "70vh", extra }:
       <iframe key={intento} className="s2-visor-acuse" title={titulo} src={ruta} style={{ minHeight: alto }} />
       <div className="acciones">
         <a className="s2-boton secundario" href={ruta} target="_blank" rel="noreferrer">Ver en otra pestaña</a>
-        <a className="s2-boton primario" href={`${ruta}${separador}descargar=true`}
+        <a className="s2-boton primario" href={ruta.startsWith("blob:") ? ruta : `${ruta}${separador}descargar=true`}
           download={nombreDescarga}>Descargar (PDF)</a>
         <button type="button" className="s2-boton secundario" onClick={() => setIntento((n) => n + 1)}>Recargar visor</button>
         {extra}

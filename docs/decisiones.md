@@ -512,3 +512,11 @@ Pedido por el equipo. Las Reglas de Operación de PS 2026 y la Convocatoria (Gac
 - **Cambiado:** `TOPES_HA` en `backend/app/servicios/apoyos/calculo.py`, la prueba de HU-22, `flujo_demo.py` (limita su caso de PS a 50 ha para que quepa en el presupuesto de la demostración), los 2 diagramas de PS y `pruebas-manuales.md`.
 - **No cambiado:** RHF sigue en 50 ha (por confirmar). Tampoco se agregó el mínimo de superficie de PS.
 - **Dato de las mismas Reglas:** PS paga $10,000 por hectárea en establecimiento. La tarifa se captura en cada convocatoria.
+
+## Archivos de la convocatoria y visor de PDF (HU-03, 2026-12-13)
+
+Pedido por el equipo al probar la publicación de PS. **El mockup HU03b no trae visor**; se agrega por esta petición.
+
+- Los archivos elegidos se suman a la lista (antes cada selección reemplazaba a la anterior) y se pueden quitar antes de guardar.
+- «Guardar borrador» deja en la misma pantalla. Cambiar o quitar un archivo ya guardado no recarga la página.
+- Vista previa del PDF a la derecha, con el visor que ya usan las demás pantallas, también antes de guardar.
