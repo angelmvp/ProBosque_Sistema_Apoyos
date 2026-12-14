@@ -11,7 +11,7 @@ import { VisorPdf } from "@/compartido/VisorPdf";
 import { RanurasFotos } from "@/compartido/RanurasFotos";
 
 type Verificacion = { porcentaje_cumplimiento: string; minimo_requerido: string; cumple: boolean; observaciones: string; tiene_minuta: boolean };
-type Visita = { porcentaje_cumplimiento: string; observaciones: string; evidencias: number; visitada_en: string; fotos: { id: number; nombre: string; tipo_mime: string }[] };
+type Visita = { tiene_acuse?: boolean; porcentaje_cumplimiento: string; observaciones: string; evidencias: number; visitada_en: string; fotos: { id: number; nombre: string; tipo_mime: string }[] };
 type Informe = { entregado_en: string; extemporaneo: boolean; periodo_hasta: string | null; actividades: string; archivo_id: number;
   evidencias: { id: number; nombre: string; tipo_mime: string }[] };
 const MAX_FOTOS = 3;
@@ -31,6 +31,8 @@ function Contenido() {
   const [programa, setPrograma] = useState("");
   const [actividades, setActividades] = useState("");
   const [fotos, setFotos] = useState<File[]>([]);
+  const [actividadesHechas, setActividadesHechas] = useState<Record<number, boolean>>({});
+  const listaActividades = actividades.split("\n").map((t) => t.trim()).filter(Boolean);
   const [informe, setInforme] = useState<Informe | null>(null);
   useEffect(() => { api.obtener<{ informe: Informe | null }>(`/api/cumplimiento/solicitudes/${id}/informe`).then((r) => setInforme(r.informe)).catch(() => setInforme(null)); }, [id]);
   useEffect(() => { api.obtener<{ programa_clave: string; actividades: string; verificacion: Verificacion | null; visita: Visita | null }>(`/api/cumplimiento/solicitudes/${id}`).then((r) => { setPrograma(r.programa_clave); setActividades(r.actividades); setV(r.verificacion); setVisita(r.visita); if (r.visita) setPorcentaje(r.visita.porcentaje_cumplimiento); }).catch((e) => setMensaje(e.message)); }, [id]);
@@ -44,7 +46,8 @@ function Contenido() {
   }
   async function verificar() {
     const hechas = COMPROBACIONES.filter((_, i) => marcas[i]).map((t) => `✔ ${t}`).join("\n");
-    const texto = [hechas, observaciones].filter(Boolean).join("\n");
+    const deContrato = listaActividades.filter((_, i) => actividadesHechas[i]).map((t) => `✔ Actividad: ${t}`).join("\n");
+    const texto = [hechas, deContrato, observaciones].filter(Boolean).join("\n");
     try { setV(await api.enviarJson<Verificacion>(`/api/cumplimiento/solicitudes/${id}/verificacion`, { porcentaje_cumplimiento: porcentaje, observaciones: texto })); setMensaje("Verificación registrada y minuta emitida."); }
     catch (e) { setMensaje((e as Error).message); }
   }
@@ -76,6 +79,10 @@ function Contenido() {
           {e.tipo_mime.startsWith("image/") ? <img src={ruta} alt={e.nombre} style={{ width: 160, height: 120, objectFit: "cover", borderRadius: 6 }} /> : e.nombre}</a>;
       })}</div>
     </section>}
+    {actividades && <section className="tarjeta"><h2>Contrato</h2>
+      <VisorPdf ruta={`/api/cumplimiento/solicitudes/${id}/contrato`} titulo="Contrato" nombreDescarga={`contrato-${id}.pdf`} alto="45vh" /></section>}
+    {visita?.tiene_acuse && <section className="tarjeta"><h2>Minuta de la visita del técnico</h2>
+      <VisorPdf ruta={`/api/cumplimiento/solicitudes/${id}/visita/minuta`} titulo="Minuta de la visita" nombreDescarga={`minuta-visita-${id}.pdf`} alto="45vh" /></section>}
     {visita && <section className="tarjeta"><h2>Visita del técnico de campo</h2>
       <p>Cumplimiento reportado: <strong>{visita.porcentaje_cumplimiento} %</strong> · Evidencias: {visita.evidencias} · {fechaCorta(visita.visitada_en)}</p>
       {visita.observaciones && <p className="nota">{visita.observaciones}</p>}
@@ -102,6 +109,10 @@ function Contenido() {
           onChange={(e) => setMarcas(marcas.map((m, j) => (j === i ? e.target.checked : m)))} /> {t}</label>)}
         <label className="s2-campo">Observaciones<textarea rows={3} value={observaciones} onChange={(e) => setObservaciones(e.target.value)} /></label>
       </section>
+      {listaActividades.length > 0 && <section className="tarjeta"><h2>Checklist de actividades del contrato</h2>
+        {listaActividades.map((t, i) => <label key={`${i}-${t}`} className="s2-check"><input type="checkbox" checked={!!actividadesHechas[i]}
+          onChange={(e) => setActividadesHechas({ ...actividadesHechas, [i]: e.target.checked })} /> {t}</label>)}
+      </section>}
       <section className="tarjeta"><h2>Resultado</h2>
         <label className="s2-campo">Porcentaje de cumplimiento (0 a 100)<input inputMode="decimal" value={porcentaje} onChange={(e) => setPorcentaje(e.target.value)} /></label>
         <p className="nota">Mínimos de referencia: RHF 70 %, PS 100 %, CC 70 %{programa === "servicios_ambientales_hidrologicos" && ", SAH 70 % (provisional)"}. Cumple o No cumple se determina contra ese mínimo; por debajo se abre un posible incumplimiento y no se solicita el pago.</p>

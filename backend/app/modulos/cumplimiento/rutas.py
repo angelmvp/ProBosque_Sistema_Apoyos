@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.modulos.cumplimiento.esquemas import ResolucionEntregable, VerificacionEntrada
 from app.nucleo.base_datos import obtener_sesion
+from app.nucleo.excepciones import NoEncontrado
 from app.servicios.archivos.almacenamiento import ruta_de_archivo
 from app.servicios.archivos.modelos import Archivo
 from app.servicios.autenticacion.dependencias import requiere_alguno, requiere_permiso
@@ -137,6 +138,34 @@ def archivo_del_informe(solicitud_id: int, archivo_id: int, descargar: bool = Fa
     disposicion = "attachment" if descargar else "inline"
     return FileResponse(ruta_de_archivo(registro), media_type=registro.tipo_mime,
                         headers={"Content-Disposition": f'{disposicion}; filename="{registro.nombre_original}"'})
+
+
+def _pdf_inline(registro: Archivo | None, descargar: bool, mensaje: str) -> FileResponse:
+    if registro is None:
+        raise NoEncontrado(mensaje)
+    disposicion = "attachment" if descargar else "inline"
+    return FileResponse(ruta_de_archivo(registro), media_type="application/pdf",
+                        headers={"Content-Disposition": f'{disposicion}; filename="{registro.nombre_original}"'})
+
+
+@router.get("/cumplimiento/solicitudes/{solicitud_id}/contrato",
+            summary="PDF del contrato (firmado si existe) para consultarlo al verificar")
+def contrato_pdf(solicitud_id: int, descargar: bool = False, usuario: Usuario = Depends(requiere_alguno(VERIFICAR, VISITAR)),
+                 sesion: Session = Depends(obtener_sesion)):
+    exigir_region(usuario, obtener_solicitud(sesion, solicitud_id))
+    contrato = sesion.scalar(select(Contrato).where(Contrato.solicitud_id == solicitud_id))
+    archivo_id = (contrato.archivo_firmado_id or contrato.archivo_id) if contrato else None
+    return _pdf_inline(sesion.get(Archivo, archivo_id) if archivo_id else None, descargar, "La solicitud no tiene contrato en PDF.")
+
+
+@router.get("/cumplimiento/solicitudes/{solicitud_id}/visita/minuta",
+            summary="Minuta (acuse) PDF que generó el técnico de campo al registrar su visita")
+def minuta_de_la_visita(solicitud_id: int, descargar: bool = False,
+                        usuario: Usuario = Depends(requiere_alguno(VERIFICAR, VISITAR)), sesion: Session = Depends(obtener_sesion)):
+    exigir_region(usuario, obtener_solicitud(sesion, solicitud_id))
+    visita = servicio.visita_de(sesion, solicitud_id)
+    archivo_id = visita.acuse_archivo_id if visita else None
+    return _pdf_inline(sesion.get(Archivo, archivo_id) if archivo_id else None, descargar, "La visita todavía no tiene minuta.")
 
 
 @router.get("/cumplimiento/solicitudes/{solicitud_id}/minuta", summary="Minuta PDF de la verificación")
