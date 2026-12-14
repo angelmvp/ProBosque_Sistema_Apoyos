@@ -173,6 +173,21 @@ def validar_paso(solicitud_id: int, paso: int, usuario: Usuario = Depends(requie
     return _salida(sesion, solicitud)
 
 
+@router.post("/{solicitud_id}/refrendo/buscar")
+def buscar_refrendo(solicitud_id: int, datos: dict, usuario: Usuario = Depends(requiere_permiso(PERMISO)),
+                    sesion: Session = Depends(obtener_sesion)):
+    """Busca un folio de refrendo en los registros previos y devuelve sus datos para revisarlos."""
+    solicitud = servicio.exigir_propietario(sesion, solicitud_id, usuario)
+    curp = str((solicitud.datos_502 or {}).get("curp", "")).strip().upper()
+    folio = str(datos.get("folio", "")).strip()
+    registro = servicio.buscar_refrendo(sesion, datos.get("anio"), folio, curp)
+    if registro is None:
+        raise NoEncontrado(servicio.mensaje_refrendo_inexistente(datos.get("anio"), folio))
+    return {"anio": registro.anio, "folio": registro.folio, "nombre": registro.nombre,
+            "programa": registro.programa_clave, "predio": registro.predio, "municipio": registro.municipio,
+            "superficie_ha": str(registro.superficie_ha) if registro.superficie_ha is not None else None}
+
+
 @router.get("/{solicitud_id}/resumen")
 def resumen(solicitud_id: int, usuario: Usuario = Depends(requiere_permiso(PERMISO)),
             sesion: Session = Depends(obtener_sesion)):
