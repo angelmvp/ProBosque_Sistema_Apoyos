@@ -81,8 +81,7 @@ def _mis_solicitudes(sesion: Session, usuario: Usuario):
         if (s.estado == "contratada" and s.programa.clave == cumplimiento.CC
                 and cumplimiento.informe_de(sesion, s.id) is None
                 and resultados.obtener(sesion, s.publicacion_id) is not None):
-            folio = folio_de(sesion, s.id)
-            yield _pendiente(f"informe:{s.id}", "mis_solicitudes", f"/mi-resultado?folio={folio}",
+            yield _pendiente(f"informe:{s.id}", "mis_solicitudes", f"/informe-final?solicitud={s.id}",
                              "Entrega tu informe de actividades", detalle)
 
 

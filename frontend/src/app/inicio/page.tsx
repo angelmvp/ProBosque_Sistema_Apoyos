@@ -32,6 +32,8 @@ const BOTONES: Record<string, { icono: NombreIcono; opciones: Opcion[] }> = {
     { texto: "Nueva solicitud", icono: "mas", ruta: "/solicitudes/nueva" },
     { texto: "Continuar o consultar mis solicitudes", icono: "carpeta", ruta: "/solicitudes" },
     { texto: "Consultar mi resultado", icono: "trofeo", ruta: "/mi-resultado" },
+    { texto: "Ver mis pagos", icono: "dinero", ruta: "/mis-pagos" },
+    { texto: "Entregar el informe final", icono: "portapapeles", ruta: "/informe-final" },
   ] },
   recepcion: { icono: "bandeja", opciones: [
     { texto: "Revisar y recibir solicitudes", icono: "portapapeles", ruta: "/recepcion" },

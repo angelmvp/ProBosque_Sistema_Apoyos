@@ -19,11 +19,9 @@ function VistaPreviaPdf({ archivo }: { archivo: File }) {
   return url ? <div className="s2-visor"><iframe className="s2-visor-acuse" title="Vista previa del informe" src={url} style={{ minHeight: "60vh" }} /></div> : null;
 }
 
-/** HU-20 (mockup HU20 «Informe de actividades»): por corrección de la prueba manual se entrega desde «Mi resultado»,
- *  en la columna derecha, con el visor del informe. Solo Capturando Carbono con contrato firmado.
- *  `alMostrar` avisa a la página si la sección aplica, para acomodar las dos columnas. */
-export function InformeActividades({ solicitudId, folio, alMostrar }:
-  { solicitudId: number; folio: string; alMostrar?: (aplica: boolean) => void }) {
+/** HU-20 (mockup HU20 «Informe de actividades»): se entrega en su propia pantalla, con el formulario a la
+ *  izquierda y el visor del informe a la derecha. Solo Capturando Carbono con contrato firmado. */
+export function InformeActividades({ solicitudId, folio }: { solicitudId: number; folio: string }) {
   const [c, setC] = useState<Contrato | null>(null);
   const [informe, setInforme] = useState<Informe | null>(null);
   const [pdf, setPdf] = useState<File | null>(null);
@@ -34,7 +32,6 @@ export function InformeActividades({ solicitudId, folio, alMostrar }:
     const contrato = await api.obtener<Contrato>(`/api/contratos/mio/${solicitudId}`).catch(() => null);
     setC(contrato);
     const aplica = contrato?.programa_clave === "capturando_carbono" && contrato.estado === "firmado";
-    alMostrar?.(aplica);
     if (aplica) setInforme(await api.obtener<Informe>(`/api/solicitudes/${solicitudId}/informe-final`).catch(() => null));
   };
   useEffect(() => { void cargar(); }, [solicitudId]);
@@ -58,7 +55,7 @@ export function InformeActividades({ solicitudId, folio, alMostrar }:
   }
   if (!c || c.programa_clave !== "capturando_carbono" || c.estado !== "firmado") return null;
   const archivos = `/api/solicitudes/${solicitudId}/informe-final/archivos`;
-  return <div className="s2-informe-columna">
+  return <div className="s2-informe-columnas">
     <section className="s2-tarjeta-consulta">
       <p className="eyebrow">HU-20 · Rol: Beneficiario · Folio {folio}</p>
       <h2>Subir informe de actividades</h2>

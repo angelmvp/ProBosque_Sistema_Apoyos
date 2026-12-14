@@ -1,5 +1,7 @@
 /** Iconos de línea propios (24 × 24); toman el color del texto. Son decorativos: el rótulo va siempre al lado. */
 const TRAZOS = {
+  descarga: "M12 3v12M7 11l5 5 5-5M4 20h16",
+  basura: "M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6",
   campana: "M6 17V11a6 6 0 0 1 12 0v6l2 2H4l2-2ZM10 22h4",
   persona: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0",
   megafono: "M3 10v4h4l8 5V5l-8 5H3ZM18 9a4 4 0 0 1 0 6M7 14l1 6h3",

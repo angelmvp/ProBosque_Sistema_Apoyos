@@ -578,3 +578,9 @@ Pedido por el equipo: **INE es el tipo de identificación por defecto** en el fo
 - Alcance: FO-PB-501-A y 502 llenos, acuses, dictámenes, diagnóstico, minutas, constancias, acta del comité, listados, contrato, oficio de pago, padrón, cierre y los documentos del autollenado.
 - Acta del comité: el catálogo de prueba no marca quién preside; firma como presidencia la primera persona integrante activa. **Por confirmar.**
 - En el 501-A y el 502 se escribe «No aplica» o «N/A» en lo que no corresponde, y se ajustan las hojas para que el PDF tenga las dos del formato.
+
+## «Mis pagos» e «Informe final» en pantallas propias (pedido del equipo, 2026-12-14)
+
+- El equipo no encontraba estos flujos en la demo porque iban dentro de «Mi resultado». Ahora están en `/mis-pagos` e `/informe-final`, con acceso desde el menú, «Mi inicio» y «Mis solicitudes».
+- «Mis pagos» no tiene mockup propio: muestra la misma CLABE y tabla que antes estaban en «Mi resultado». **Por confirmar.**
+- Las acciones de «Mis solicitudes» son botones con icono y las descargas van en un desplegable «Documentos», como en «Mi inicio» (difiere del mockup).

@@ -6,7 +6,6 @@ import { useSearchParams } from "next/navigation";
 import { api, ErrorApi } from "@/compartido/api";
 import { dinero, fechaCorta } from "@/compartido/formato";
 import { ProtegidaPorSesion } from "@/compartido/ProtegidaPorSesion";
-import { InformeActividades } from "./InformeActividades";
 
 type Resultado = {
   folio: string; solicitud_id: number; programa: string; estado: string; estado_texto: string; siguiente_paso: string; beneficiaria?: boolean;
@@ -14,8 +13,7 @@ type Resultado = {
   resultado?: { texto: string; motivo: string; lugar_lista_espera: number | null } | null;
   puntaje?: { total: number; desglose: { criterio?: string; puntos?: number; maximo?: number }[] } | null;
   contrato?: { estado: string; monto_total: string; fecha_limite_firma: string | null; fecha_fin: string | null } | null;
-  pagos?: { numero: number; monto: string; condicion: string; estado: string; pago: { fecha: string; medio: string; referencia: string } | null }[];
-  cuenta?: { clabe: string; banco: string } | null; sustitucion?: string | null; cierre?: { cerrada_en: string } | null;
+  sustitucion?: string | null; cierre?: { cerrada_en: string } | null;
 };
 
 const EXITO = ["aprobada", "contratada", "verificada", "pagada", "concluida"];
@@ -39,20 +37,16 @@ function Contenido() {
   const [folio, setFolio] = useState(parametros.get("folio") ?? "");
   const [r, setR] = useState<Resultado | null>(null);
   const [error, setError] = useState("");
-  // HU-20: si aplica el informe de actividades, la página se abre en dos columnas (resultado | informe con visor).
-  const [conInforme, setConInforme] = useState(false);
   async function consultar(texto: string) {
-    setError(""); setR(null); setConInforme(false);
+    setError(""); setR(null);
     try { setR(await api.obtener<Resultado>(`/api/solicitudes/resultado?folio=${encodeURIComponent(texto.trim())}`)); }
     catch (e) { setError(e instanceof ErrorApi ? e.message : "No se pudo consultar."); }
   }
   useEffect(() => { const inicial = parametros.get("folio"); if (inicial) void consultar(inicial); }, [parametros]);
   const enviar = (evento: FormEvent) => { evento.preventDefault(); void consultar(folio); };
-  const informe = r?.resultados_publicados && r.contrato?.estado === "firmado";
-  return <div className={`sprint2-page${conInforme ? " s2-mi-resultado-dos" : ""}`}>
+  return <div className="sprint2-page">
     <p className="eyebrow">HU-28 · Rol: Solicitante</p>
     <h1>Consulta el resultado de tu solicitud</h1>
-    <div className={conInforme ? "s2-mi-resultado-columnas" : ""}>
     <div className="s2-consulta-centrada">
       <form className="s2-tarjeta-consulta" onSubmit={enviar}>
         <label className="s2-etiqueta-campo" htmlFor="folio">Folio</label>
@@ -79,21 +73,15 @@ function Contenido() {
               {r.contrato && <Renglon etiqueta="Contrato">{r.contrato.estado.replace("_", " ")} · {dinero(r.contrato.monto_total)}
                 {r.contrato.estado === "liberado" && ` · firma antes del ${fechaCorta(r.contrato.fecha_limite_firma)}`}
                 <br /><Link href={`/solicitudes/${r.solicitud_id}/contrato`}>Ver mi contrato</Link>
-                {r.contrato.estado === "firmado" && <> · <Link href={`/solicitudes/${r.solicitud_id}/datos-bancarios`}>Datos bancarios (CLABE)</Link></>}</Renglon>}
-              {r.cuenta && <Renglon etiqueta="CLABE">{r.cuenta.clabe} ({r.cuenta.banco})</Renglon>}
+                {r.contrato.estado === "firmado" && <> · <Link href={`/mis-pagos?solicitud=${r.solicitud_id}`}>Mis pagos</Link></>}</Renglon>}
               {r.cierre && <Renglon etiqueta="Cierre">Ejercicio cerrado el {fechaCorta(r.cierre.cerrada_en)}</Renglon>}
             </>}
             {r.hitos.length > 0 && <Renglon etiqueta="Avance"><ul className="s2-lista-derecha">{r.hitos.map((h) =>
               <li key={h.clave} className={h.alcanzado ? "" : "nota"}>{h.alcanzado ? "✔" : "○"} {h.texto}</li>)}</ul></Renglon>}
           </dl>
           {r.resultados_publicados && r.sustitucion && <p className="nota">{r.sustitucion}</p>}
-          {r.resultados_publicados && !!r.pagos?.length && <div className="s2-tabla-contenedor"><table className="s2-tabla"><thead><tr><th>#</th><th>Monto</th><th>Condición</th><th>Estado</th><th>Pago</th></tr></thead>
-            <tbody>{r.pagos.map((p) => <tr key={p.numero}><td>{p.numero}</td><td>{dinero(p.monto)}</td><td>{p.condicion}</td><td>{p.estado}</td>
-              <td>{p.pago ? `${p.pago.medio} ${p.pago.referencia} (${fechaCorta(p.pago.fecha)})` : "—"}</td></tr>)}</tbody></table></div>}
         </>}
       </section>}
-    </div>
-    {informe && r && <InformeActividades key={r.solicitud_id} solicitudId={r.solicitud_id} folio={r.folio} alMostrar={setConInforme} />}
     </div>
   </div>;
 }
