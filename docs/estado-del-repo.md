@@ -84,7 +84,7 @@ Un diagrama de flujo por programa, con la HU, el rol y la pantalla en cada paso,
 
 ## Interruptores de configuración
 
-Tres funciones están **apagadas**: el acuse de recepción (`ACUSE_RECEPCION_ACTIVO`), la validación de la zona del polígono (`VALIDAR_ZONA_PREDIO`) y la de los datos bancarios (`VALIDAR_CLABE`).
+Entre las funciones **apagadas** están el acuse de recepción (`ACUSE_RECEPCION_ACTIVO`), la validación de la zona del polígono (`VALIDAR_ZONA_PREDIO`), la de los datos bancarios (`VALIDAR_CLABE`) y los estados en la lista de expedientes (`ESTADOS_EXPEDIENTES_VISIBLES`).
 
 Se cambian en `.env` (copia de `.env.ejemplo`) o en `docker-compose.yml`. Después reconstruye con `docker compose up --build -d`.
 
@@ -97,6 +97,7 @@ Se cambian en `.env` (copia de `.env.ejemplo`) o en `docker-compose.yml`. Despu�
 | `RESULTADOS_NOMBRE_COMPLETO` | `true` (encendido) | HU-16: el PDF de resultados lleva el nombre completo, como el listado oficial. Con `false` lleva el nombre censurado de la tabla pública (HU-16-CA-4) | Lo pidió el equipo (2026-12-10) |
 | `MONTO_CORTE_EDITABLE` | `true` (encendido) | HU-14: se puede cambiar el monto del corte en la propuesta de priorización. Con `false` se usa solo el de la convocatoria | Corrección recibida por el equipo (2026-12-14) |
 | `VALIDACION_POLIGONO_ACTIVA` | `true` (encendido) | HU-10.5: la Delegación valida el polígono antes del dictamen técnico. Con `false` el polígono pasa directo al dictaminador | Lo pidió el profesor (2026-12-09) |
+| `ESTADOS_EXPEDIENTES_VISIBLES` | **`false` (apagado)** | Lista de expedientes (`/expedientes`): no se muestran el filtro ni la columna «Estado»; queda el filtro por programa. Con `true` vuelven. Solo cambia la pantalla: la API sigue entregando el estado y el detalle del expediente no cambia | Lo pidió el equipo (2026-12-14) |
 | `HABILITAR_AUTOLLENADO` | `true` (encendido, solo desarrollo) | Botón «Llenar con datos de prueba» en la solicitud | Para pruebas |
 | `CARGAR_DATOS_DEMO` | `false` (apagado) | Carga las convocatorias y los expedientes ficticios | Evitar datos ficticios en la demostración (equipo, 2026-12-14) |
 

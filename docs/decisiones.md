@@ -653,6 +653,8 @@ El profesor pidió que el dictamen lleve su fundamento («con fundamento en…»
 
 `/expedientes` se puede filtrar por programa y por estado, para todos los roles que ven la lista. **No hay mockup:** se usan las mismas listas desplegables de la cola de visitas. Las opciones son los programas y estados de los expedientes que ya se ven; no cambia qué expedientes ve cada rol.
 
+**Estado oculto (pedido del equipo, 2026-12-14):** el filtro y la columna «Estado» de la lista se quitaron de la pantalla y quedaron tras el interruptor `ESTADOS_EXPEDIENTES_VISIBLES`, apagado por omisión. Con `true` vuelven como antes. La API y el detalle del expediente no cambian.
+
 ## HU-17: actividades del contrato por casillas (2026-12-14)
 
 - Las actividades se marcan de una lista; ya no se escriben. El mockup HU17 no trae el campo.

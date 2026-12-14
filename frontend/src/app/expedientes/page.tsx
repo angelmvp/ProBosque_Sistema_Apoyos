@@ -5,6 +5,9 @@ import { api, ErrorApi } from "@/compartido/api";
 import { ProtegidaPorSesion } from "@/compartido/ProtegidaPorSesion";
 import { useSesion } from "@/modulos/acceso/ContextoSesion";
 
+// Filtro y columna «Estado» de la lista. Ocultos por pedido del equipo; vuelven con ESTADOS_EXPEDIENTES_VISIBLES=true.
+const ESTADOS_VISIBLES = process.env.NEXT_PUBLIC_ESTADOS_EXPEDIENTES_VISIBLES === "true";
+
 interface Expediente { id: number; folio: string; programa: string; delegacion: string; tramite: string; estado: string }
 
 function Contenido() {
@@ -32,17 +35,17 @@ function Contenido() {
               <option value="">Todos</option>
               {opciones("programa").map((v) => <option key={v} value={v}>{v}</option>)}
             </select></label>
-          <label className="s2-campo"><span>Estado</span>
+          {ESTADOS_VISIBLES && <label className="s2-campo"><span>Estado</span>
             <select value={filtro.estado} onChange={(e) => setFiltro({ ...filtro, estado: e.target.value })}>
               <option value="">Todos</option>
               {opciones("estado").map((v) => <option key={v} value={v}>{v.replaceAll("_", " ")}</option>)}
-            </select></label>
+            </select></label>}
         </div>
       )}
       {!!expedientes?.length && !filas.length && <div className="aviso">Ningún expediente coincide con los filtros.</div>}
       {!!filas.length && (
-        <table><thead><tr><th>Folio</th><th>Programa</th><th>Delegación</th><th>Trámite</th><th>Estado</th><th></th></tr></thead>
-          <tbody>{filas.map((e) => <tr key={e.id}><td>{e.folio}</td><td>{e.programa}</td><td>{e.delegacion}</td><td>{e.tramite}</td><td>{e.estado}</td>
+        <table><thead><tr><th>Folio</th><th>Programa</th><th>Delegación</th><th>Trámite</th>{ESTADOS_VISIBLES && <th>Estado</th>}<th></th></tr></thead>
+          <tbody>{filas.map((e) => <tr key={e.id}><td>{e.folio}</td><td>{e.programa}</td><td>{e.delegacion}</td><td>{e.tramite}</td>{ESTADOS_VISIBLES && <td>{e.estado}</td>}
             <td><Link href={`/expedientes/${e.id}`}>Ver expediente</Link></td></tr>)}</tbody></table>
       )}
     </div>
