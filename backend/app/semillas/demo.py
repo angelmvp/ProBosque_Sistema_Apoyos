@@ -46,11 +46,11 @@ CONVOCATORIAS = [
     ("servicios_ambientales_hidrologicos", "Convocatoria Servicios Ambientales (ejemplo ficticio, concluida)",
      -200, -20),
 ]
-# Presupuesto, cupos y tarifa ficticios de las convocatorias vigentes (la concluida queda histórica).
+# Presupuesto y tarifa ficticios de las convocatorias vigentes (la concluida queda histórica).
 PRIORIZACION = {
-    "capturando_carbono": (Decimal("1000000"), 3, Decimal("8000")),
-    "plantaciones_sustentables": (Decimal("800000"), 3, Decimal("6000")),
-    "restauracion_hidrologico_forestal": (Decimal("1200000"), 3, Decimal("10000")),
+    "capturando_carbono": (Decimal("1000000"), Decimal("8000")),
+    "plantaciones_sustentables": (Decimal("800000"), Decimal("6000")),
+    "restauracion_hidrologico_forestal": (Decimal("1200000"), Decimal("10000")),
 }
 # CURP ficticias; la primera se usa en el escenario de demostración como solicitante no procedente.
 INCUMPLIDAS = [
@@ -95,13 +95,13 @@ def _publicaciones(sesion: Session) -> None:
             tipo="otro", etiqueta="Formato de apoyo",
         )
         publicaciones.publicar_borrador(sesion, publicacion.id, direccion.id)
-    # Presupuesto, cupos y tarifa para las convocatorias vigentes que todavía no los tienen.
-    for clave, (presupuesto, cupos, tarifa) in PRIORIZACION.items():
+    # Presupuesto y tarifa para las convocatorias vigentes que todavía no los tienen.
+    for clave, (presupuesto, tarifa) in PRIORIZACION.items():
         vigente = sesion.scalar(select(Publicacion).where(
             Publicacion.programa_id == programas[clave].id, Publicacion.publicada_en.is_not(None),
             Publicacion.presupuesto_total.is_(None)).order_by(Publicacion.id.desc()))
         if vigente is not None and publicaciones.estado_de(vigente) == "vigente":
-            vigente.presupuesto_total, vigente.cupos_maximos, vigente.tarifa_por_ha = presupuesto, cupos, tarifa
+            vigente.presupuesto_total, vigente.tarifa_por_ha = presupuesto, tarifa
     sesion.flush()
 
 

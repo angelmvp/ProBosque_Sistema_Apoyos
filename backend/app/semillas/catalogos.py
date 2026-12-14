@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.servicios.catalogo.modelos import Municipio, Programa, Region
+from app.servicios.solicitudes.modelos import RegistroRefrendo
 
 # Claves cortas de folio. SAH, MFS y PEG son propuesta, por confirmar con el equipo.
 CLAVES_CORTAS = {
@@ -50,6 +51,25 @@ REGIONES = [
 ]
 
 
+# Registros previos ficticios para probar el número de refrendo (CURP de los usuarios de prueba).
+REGISTROS_REFRENDO = [
+    (2023, "REF-2023-0001", "AAAA000000HDFBBB01", "Sofía Prueba Ejemplo", "capturando_carbono", "Predio El Roble", "5", "Toluca"),
+    (2024, "REF-2024-0001", "AAAA000000HDFBBB01", "Sofía Prueba Ejemplo", "capturando_carbono", "Predio El Roble", "5", "Toluca"),
+    (2025, "REF-2025-0001", "AAAA000000HDFBBB01", "Sofía Prueba Ejemplo", "capturando_carbono", "Predio El Roble", "5", "Toluca"),
+    (2024, "REF-2024-0002", "BBBB000000HDFCCC02", "Saúl Prueba Ejemplo", "plantaciones_sustentables", "Predio La Loma", "8", "Valle de Bravo"),
+    (2025, "REF-2025-0002", "BBBB000000HDFCCC02", "Saúl Prueba Ejemplo", "plantaciones_sustentables", "Predio La Loma", "8", "Valle de Bravo"),
+]
+
+
+def cargar_registros_refrendo(sesion: Session) -> None:
+    existentes = {(r.anio, r.folio) for r in sesion.scalars(select(RegistroRefrendo))}
+    for anio, folio, curp, nombre, programa, predio, ha, municipio in REGISTROS_REFRENDO:
+        if (anio, folio) not in existentes:
+            sesion.add(RegistroRefrendo(anio=anio, folio=folio, curp=curp, nombre=nombre, programa_clave=programa,
+                                        predio=predio, superficie_ha=ha, municipio=municipio))
+    sesion.flush()
+
+
 def cargar(sesion: Session) -> None:
     existentes = {p.clave for p in sesion.scalars(select(Programa))}
     for orden, (clave, nombre, solicitud_en_linea) in enumerate(PROGRAMAS, start=1):
@@ -73,3 +93,4 @@ def cargar(sesion: Session) -> None:
             if municipio not in municipios:
                 sesion.add(Municipio(nombre=municipio, region_id=region.id))
     sesion.flush()
+    cargar_registros_refrendo(sesion)

@@ -33,7 +33,7 @@ ROLES = {
     "coordinador_tecnico": ("Coordinador técnico", ["visitas.ver", "visitas.programar", "expedientes.ver_todos"]),
     "tecnico_campo": ("Técnico de campo",
                       ["visitas.ver", "visitas.diagnosticar", "poligonos.capturar", "poligonos.ver",
-                       "expedientes.ver_todos"]),
+                       "expedientes.ver_todos", "cumplimiento.visitar"]),
     "tecnico_dictaminador": ("Técnico dictaminador",
                              ["dictamenes.ver", "dictamenes.emitir", "poligonos.ver", "visitas.ver",
                               "expedientes.ver_todos"]),
