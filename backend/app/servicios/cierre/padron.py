@@ -14,7 +14,7 @@ from app.servicios.autenticacion.modelos import Usuario
 from app.servicios.pagos.modelos import Pago, SolicitudPago
 from app.servicios.publicacion.modelos import Publicacion
 from app.servicios.resultados.servicio import censurar_nombre
-from app.servicios.solicitudes.modelos import Solicitud
+from app.servicios.solicitudes.modelos import RegistroRefrendo, Solicitud
 from app.servicios.solicitudes.pdf import construir_pdf
 from app.servicios.solicitudes.resumen import dinero, folio_de, nombre_de
 
@@ -28,6 +28,55 @@ def monto_recibido(sesion: Session, solicitud_id: int) -> Decimal:
 def es_beneficiaria(sesion: Session, solicitud_id: int) -> bool:
     """Marca de beneficiaria: ya recibió (al menos) un pago."""
     return monto_recibido(sesion, solicitud_id) > 0
+
+
+def _curp(solicitud: Solicitud) -> str:
+    return str((solicitud.datos_502 or {}).get("curp", "")).strip().upper()
+
+
+def registrar_refrendo(sesion: Session, solicitud: Solicitud, publicacion: Publicacion) -> None:
+    """Al concluir un apoyo, su folio queda como registro previo: la persona podrá citarlo como refrendo."""
+    folio = folio_de(sesion, solicitud.id)
+    curp = _curp(solicitud)
+    anio = publicacion.vigencia_inicio.year
+    if not folio or not curp or sesion.scalar(select(RegistroRefrendo.id).where(
+            RegistroRefrendo.anio == anio, RegistroRefrendo.folio == folio)):
+        return
+    datos = solicitud.datos_501 or {}
+    try:
+        superficie = Decimal(str(datos.get("superficie_total", "")).replace(",", ".").strip())
+    except ArithmeticError:
+        superficie = None
+    sesion.add(RegistroRefrendo(
+        anio=anio, folio=folio, curp=curp, nombre=nombre_de(solicitud)[:200], programa_clave=solicitud.programa.clave,
+        predio=str(datos.get("predio_nombre", ""))[:200], superficie_ha=superficie,
+        municipio=solicitud.municipio.nombre))
+
+
+def refrendo_declarado(solicitud: Solicitud) -> bool:
+    """La persona dijo en la solicitud (FO-PB-501) que es refrendo y capturó al menos un folio."""
+    refrendo = (solicitud.datos_501 or {}).get("refrendo")
+    return (isinstance(refrendo, dict) and refrendo.get("aplica") == "si"
+            and any(isinstance(f, dict) and str(f.get("folio", "")).strip() for f in refrendo.get("folios") or []))
+
+
+def apoyo_previo(sesion: Session, solicitud: Solicitud) -> str:
+    """Motivo por el que la persona ya fue beneficiaria, o "" si es primera vez.
+
+    Primero lo que declaró (refrendo); si lo olvidó, el sistema lo busca por CURP en los registros previos y
+    en los pagos de otras solicitudes."""
+    if refrendo_declarado(solicitud):
+        return "Declaró refrendo en su solicitud"
+    curp = _curp(solicitud)
+    if not curp:
+        return ""
+    if sesion.scalar(select(RegistroRefrendo.id).where(func.upper(RegistroRefrendo.curp) == curp).limit(1)):
+        return "Su CURP aparece en los registros de apoyos previos"
+    for otra in sesion.scalars(select(Solicitud).where(Solicitud.id != solicitud.id,
+                                                       Solicitud.solicitante_id == solicitud.solicitante_id)):
+        if _curp(otra) == curp and es_beneficiaria(sesion, otra.id):
+            return "Recibió pagos de una solicitud anterior"
+    return ""
 
 
 def beneficiarias(sesion: Session, publicacion_id: int) -> list[dict]:

@@ -10,6 +10,7 @@ from app.nucleo.tiempo import ZONA
 from app.servicios.archivos.almacenamiento import guardar_pdf
 from app.servicios.autenticacion.modelos import Usuario
 from app.servicios.bitacora.servicio import registrar
+from app.servicios.cierre import padron
 from app.servicios.cierre.modelos import CierreConvocatoria
 from app.servicios.expedientes.modelos import Expediente
 from app.servicios.pagos.modelos import Pago, SolicitudPago
@@ -106,6 +107,7 @@ def cerrar(sesion: Session, publicacion_id: int, usuario: Usuario) -> CierreConv
     for solicitud in _solicitudes(sesion, publicacion_id):
         if solicitud.estado == "pagada":
             solicitud.estado = "concluida"
+            padron.registrar_refrendo(sesion, solicitud, publicacion)
     sesion.flush()
     datos = resumen(sesion, publicacion_id)
     ahora = datetime.now(ZONA)
