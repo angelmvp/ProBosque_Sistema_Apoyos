@@ -5,10 +5,12 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/compartido/api";
 import { fechaCorta } from "@/compartido/formato";
+import { useSesion } from "@/modulos/acceso/ContextoSesion";
 import { ProtegidaPorSesion } from "@/compartido/ProtegidaPorSesion";
 import { VisorPdf } from "@/compartido/VisorPdf";
 
 type Verificacion = { porcentaje_cumplimiento: string; minimo_requerido: string; cumple: boolean; observaciones: string; tiene_minuta: boolean };
+type Visita = { porcentaje_cumplimiento: string; observaciones: string; evidencias: number; visitada_en: string };
 type Informe = { entregado_en: string; extemporaneo: boolean; periodo_hasta: string | null; actividades: string; archivo_id: number;
   evidencias: { id: number; nombre: string; tipo_mime: string }[] };
 const COMPROBACIONES = ["Actividades coinciden con lo comprometido en el convenio", "Superficie verificada coincide con la reportada",
@@ -17,6 +19,8 @@ const COMPROBACIONES = ["Actividades coinciden con lo comprometido en el conveni
 /** HU-21: mockups HU21 «Verificación de cumplimiento» y HU21b «Minuta de verificación y solicitud de pago». */
 function Contenido() {
   const { id } = useParams<{ id: string }>();
+  const { tiene } = useSesion();
+  const [visita, setVisita] = useState<Visita | null>(null);
   const [v, setV] = useState<Verificacion | null | undefined>(undefined);
   const [marcas, setMarcas] = useState<boolean[]>(COMPROBACIONES.map(() => false));
   const [porcentaje, setPorcentaje] = useState("");
@@ -24,7 +28,11 @@ function Contenido() {
   const [mensaje, setMensaje] = useState("");
   const [informe, setInforme] = useState<Informe | null>(null);
   useEffect(() => { api.obtener<{ informe: Informe | null }>(`/api/cumplimiento/solicitudes/${id}/informe`).then((r) => setInforme(r.informe)).catch(() => setInforme(null)); }, [id]);
-  useEffect(() => { api.obtener<{ verificacion: Verificacion | null }>(`/api/cumplimiento/solicitudes/${id}`).then((r) => setV(r.verificacion)).catch((e) => setMensaje(e.message)); }, [id]);
+  useEffect(() => { api.obtener<{ verificacion: Verificacion | null; visita: Visita | null }>(`/api/cumplimiento/solicitudes/${id}`).then((r) => { setV(r.verificacion); setVisita(r.visita); if (r.visita) setPorcentaje(r.visita.porcentaje_cumplimiento); }).catch((e) => setMensaje(e.message)); }, [id]);
+  async function registrarVisita() {
+    try { setVisita(await api.enviarJson<Visita>(`/api/cumplimiento/solicitudes/${id}/visita`, { porcentaje_cumplimiento: porcentaje, observaciones })); setMensaje("Visita registrada. La Delegación emitirá su resolución."); }
+    catch (e) { setMensaje((e as Error).message); }
+  }
   async function verificar() {
     const hechas = COMPROBACIONES.filter((_, i) => marcas[i]).map((t) => `✔ ${t}`).join("\n");
     const texto = [hechas, observaciones].filter(Boolean).join("\n");
@@ -50,7 +58,14 @@ function Contenido() {
           {e.tipo_mime.startsWith("image/") ? <img src={ruta} alt={e.nombre} style={{ width: 160, height: 120, objectFit: "cover", borderRadius: 6 }} /> : e.nombre}</a>;
       })}</div>
     </section>}
-    {!v ? <div className="s2-rejilla dos">
+    {visita && <section className="tarjeta"><h2>Visita del técnico de campo</h2>
+      <p>Cumplimiento reportado: <strong>{visita.porcentaje_cumplimiento} %</strong> · Evidencias: {visita.evidencias} · {fechaCorta(visita.visitada_en)}</p>
+      {visita.observaciones && <p className="nota">{visita.observaciones}</p>}</section>}
+    {!v && tiene("cumplimiento.visitar") && !visita && <section className="tarjeta"><h2>Registrar visita (etapa 1)</h2>
+      <label className="s2-campo">Porcentaje de cumplimiento (0 a 100)<input inputMode="decimal" value={porcentaje} onChange={(e) => setPorcentaje(e.target.value)} /></label>
+      <label className="s2-campo">Reporte y observaciones<textarea rows={3} value={observaciones} onChange={(e) => setObservaciones(e.target.value)} /></label>
+      <button type="button" className="s2-boton primario" onClick={() => void registrarVisita()}>Registrar visita</button></section>}
+    {!v && !tiene("cumplimiento.verificar") ? null : !v ? <div className="s2-rejilla dos">
       <section className="tarjeta"><h2>Verificación en campo</h2>
         {COMPROBACIONES.map((t, i) => <label key={t} className="s2-check"><input type="checkbox" checked={marcas[i]}
           onChange={(e) => setMarcas(marcas.map((m, j) => (j === i ? e.target.checked : m)))} /> {t}</label>)}
@@ -75,4 +90,4 @@ function Contenido() {
     <p className="nota">Verifica: HU-21-CA-1 · HU-21-CA-2 · Servicios: SRV-05, SRV-07</p>
   </div>;
 }
-export default function PaginaVerificacion() { return <ProtegidaPorSesion permiso="cumplimiento.verificar"><Contenido /></ProtegidaPorSesion>; }
+export default function PaginaVerificacion() { return <ProtegidaPorSesion permisos={["cumplimiento.verificar", "cumplimiento.visitar"]}><Contenido /></ProtegidaPorSesion>; }
