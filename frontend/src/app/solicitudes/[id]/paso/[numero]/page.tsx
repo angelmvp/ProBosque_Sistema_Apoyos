@@ -436,7 +436,7 @@ function Contenido() {
               <Campo etiqueta="Convocatoria" valor={solicitud.convocatoria?.titulo ?? ""} soloLectura />
             </div>
             <p className="s2-nota">El folio y la fecha de recepción los asigna el sistema cuando la Delegación recibe la solicitud.</p>
-            <Refrendos refrendo={datos501.refrendo} anios={solicitud.anios_refrendo} editable={!!editable}
+            <Refrendos solicitudId={id} refrendo={datos501.refrendo} anios={solicitud.anios_refrendo} editable={!!editable}
               errores={erroresPorCampo}
               onChange={(refrendo) => setDatos501((actual) => ({ ...actual, refrendo }))} />
           </Seccion>
@@ -653,14 +653,13 @@ function Contenido() {
                 deshabilitado={!editable}
                 onChange={(valor) => setDatos502((actual) => conDeducidos({
                   ...actual, tipo_identificacion: valor,
-                  folio_identificacion: valor === "CURP" ? actual.curp : "",
+                  folio_identificacion: "",
                 }))} />
               <Campo etiqueta={datos502.tipo_identificacion === "INE"
                   ? "Clave de elector (18 caracteres)" : "Clave o folio del documento oficial"}
-                valor={datos502.tipo_identificacion === "CURP" ? datos502.curp : datos502.folio_identificacion}
+                valor={datos502.folio_identificacion}
                 ejemplo={datos502.tipo_identificacion === "INE" ? "Ej. PRGRJN84031515H400"
-                  : datos502.tipo_identificacion === "CURP" ? "Se toma de la CURP" : "Elige primero el tipo"}
-                soloLectura={datos502.tipo_identificacion === "CURP"}
+                  : datos502.tipo_identificacion === "Pasaporte" ? "Ej. G12345678" : "Elige primero el tipo"}
                 campo={`${prefijo}folio_identificacion`} error={erroresPorCampo.get(`${prefijo}folio_identificacion`)}
                 deshabilitado={!editable || !datos502.tipo_identificacion}
                 onChange={(valor) => setDatos502((actual) => conDeducidos({
@@ -683,7 +682,7 @@ function Contenido() {
                   const curp = valor.toUpperCase().replace(/\s/g, "").slice(0, 18);
                   return conDeducidos({
                     ...actual, curp,
-                    folio_identificacion: actual.tipo_identificacion === "CURP" ? curp : actual.folio_identificacion,
+                    folio_identificacion: actual.folio_identificacion,
                   });
                 })} />
               {([
@@ -920,9 +919,18 @@ function SelectorAsentamiento({ etiqueta, valor, opciones, onChange, deshabilita
 }
 
 /** Folios de refrendo/mantenimiento: lista dinámica sobre los tres años previos a la convocatoria. */
-function Refrendos({ refrendo, anios, editable, errores, onChange }:
-  { refrendo: Refrendo; anios: number[]; editable: boolean; errores: Map<string, string>;
+function Refrendos({ solicitudId, refrendo, anios, editable, errores, onChange }:
+  { solicitudId: string; refrendo: Refrendo; anios: number[]; editable: boolean; errores: Map<string, string>;
     onChange: (refrendo: Refrendo) => void }) {
+  const [hallazgos, setHallazgos] = useState<Record<number, string>>({});
+  async function buscar(indice: number) {
+    const fila = refrendo.folios[indice];
+    try {
+      const r = await api.enviarJson<{ nombre: string; predio: string; municipio: string; superficie_ha: string | null }>(
+        `/api/solicitudes/${solicitudId}/refrendo/buscar`, { anio: fila.anio, folio: fila.folio });
+      setHallazgos((h) => ({ ...h, [indice]: `Encontrado: ${r.nombre} · ${r.predio} · ${r.municipio}${r.superficie_ha ? ` · ${r.superficie_ha} ha` : ""}. Revisa que los datos coincidan.` }));
+    } catch (e) { setHallazgos((h) => ({ ...h, [indice]: (e as Error).message })); }
+  }
   const usados = refrendo.folios.map((fila) => fila.anio);
   const libres = anios.filter((anio) => !usados.includes(String(anio)));
   return (
@@ -943,8 +951,11 @@ function Refrendos({ refrendo, anios, editable, errores, onChange }:
               campo={`datos_501.refrendo.folios.${indice}.folio`}
               error={errores.get(`datos_501.refrendo.folios.${indice}.folio`)}
               onChange={(folio) => onChange({ ...refrendo, folios: refrendo.folios.map((f, i) => i === indice ? { ...f, folio } : f) })} />
+            {editable && <button type="button" className="s2-boton secundario" disabled={!fila.folio.trim()}
+              onClick={() => void buscar(indice)}>Buscar</button>}
             {editable && <button type="button" className="s2-boton secundario"
               onClick={() => onChange({ ...refrendo, folios: refrendo.folios.filter((_, i) => i !== indice) })}>Quitar</button>}
+            {hallazgos[indice] && <p className="s2-nota" role="status">{hallazgos[indice]}</p>}
           </div>
         ))}
         {editable && !!libres.length && <button type="button" className="s2-boton secundario"
