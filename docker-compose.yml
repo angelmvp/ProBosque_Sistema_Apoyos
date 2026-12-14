@@ -1,4 +1,4 @@
-# Entorno local completo: base de datos + pgAdmin + backend + frontend.
+# Entorno local completo: base de datos + pgAdmin + backend + frontend + masa forestal.
 # Funciona sin crear ningún archivo .env (todos los valores tienen un predeterminado de desarrollo).
 name: probosque
 
@@ -84,7 +84,21 @@ services:
     depends_on:
       - backend
 
+  masa-forestal:
+    build:
+      context: ./masa-forestal
+    # El servidor solo admite Host 127.0.0.1/localhost: el puerto se publica únicamente en esta computadora.
+    ports:
+      - "127.0.0.1:4173:4173"
+    volumes:
+      - ./masa-forestal:/app
+      # SQLite y cachés en un volumen: SQLite (WAL) no es confiable sobre carpetas de Windows.
+      - datos_masa:/app/data/servidor
+    init: true
+    stop_signal: SIGINT
+
 volumes:
+  datos_masa:
   datos_db:
   datos_pgadmin:
   archivos:

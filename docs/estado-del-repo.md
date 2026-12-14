@@ -112,7 +112,7 @@ Los detalles de cada uno están en `docs/decisiones.md`.
 - Fuera de alcance: shapefile (HU-46), traslapes entre programas, notificar a no aprobados (HU-51).
 - Varias reglas están "por confirmar" con PROBOSQUE o el profesor: ver `decisiones.md`. Se suman las de los planes nuevos: superficie mínima de RHF (0.25 frente a 0.5 ha), mínimos de cumplimiento, ministraciones de PS y RHF y quién paga en CC, PS y RHF.
 - Correo: sin `SMTP_SERVIDOR`, solo se registra en la bandeja de salida.
-- Masa forestal: el cálculo de biomasa y CO2 (MAF-N-02) se pospuso; **Actualizar CDSE** requiere credenciales. No está integrada al portal ni al Docker: corre aparte en :4173 con su propio `.venv`.
+- Masa forestal: el cálculo de biomasa y CO2 (MAF-N-02) se pospuso; **Actualizar CDSE** requiere credenciales. No está integrada al portal: es un servidor propio en :4173, que desde el 2026-12-13 arranca con `docker compose up`.
 
 ## Entorno local verificado (2026-12-06)
 

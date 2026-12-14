@@ -4,13 +4,13 @@ Guía para Claude Code en este repositorio. Complementa a `docs/contribuir.md`; 
 
 ## Qué es
 - `backend/` API FastAPI + PostgreSQL 16 (Alembic). `frontend/` Next.js (TypeScript). `docker/` pgAdmin.
-- `masa-forestal/` módulo **independiente** (servidor Python propio, SQLite, sin Docker). Su README es la referencia; no lo mezcles con el compose de ProBosque.
+- `masa-forestal/` módulo **independiente** (servidor Python propio, SQLite). El compose solo lo arranca (servicio `masa-forestal`); su código, datos y dependencias siguen separados de ProBosque. Su README es la referencia.
 - Todo ProBosque corre en Docker: no se instala Python, Node ni PostgreSQL, y **no se usa venv** (solo `masa-forestal/.venv`).
 
 ## Cómo correrlo
 - `docker compose up --build` (no requiere `.env`; `.env.ejemplo` es opcional). Portal :3000, API :8000/docs, pgAdmin :5050, PostgreSQL :5432.
 - Pruebas: `docker compose exec backend pytest -q`. Tipos del frontend: `docker compose exec frontend npm run tipos`.
-- Masa forestal: `masa-forestal/.venv/Scripts/python.exe masa-forestal/server/http_server.py` → http://127.0.0.1:4173/
+- Masa forestal: arranca con el mismo `docker compose up` → http://127.0.0.1:4173/. Sin Docker: `masa-forestal/.venv/Scripts/python.exe masa-forestal/server/http_server.py` (no a la vez: usan el mismo puerto).
 
 ## Reglas de contribución (de docs/contribuir.md)
 - Ramas: `main` estable; trabajo en `feature/hu-XX-descripcion`; cambios por pull request revisado por otra persona.

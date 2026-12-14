@@ -31,7 +31,13 @@ Selecciona **Consultar → Todo el Estado de México** para sumar el historial d
 
 En **Colorear mapa por**, elige **Cambio anual (%)** para distinguir disminuciones en naranja, aumentos en azul y ausencia de cambio en blanco, o **Superficie forestal (%)** para ver la proporción municipal de amarillo claro a azul oscuro. Las escalas son fijas entre años; el gris indica ausencia de datos o de base porcentual. La actualización CDSE se ofrece solo en consultas municipales.
 
-Este módulo se ejecuta por separado del portal de apoyos. Sirve su propia interfaz HTML/CSS/JavaScript y una API Python en `http://127.0.0.1:4173/`. No necesita arrancar el Docker Compose del proyecto principal, instalar PostgreSQL ni compilar el frontend.
+Este módulo es independiente del portal de apoyos. Sirve su propia interfaz HTML/CSS/JavaScript y una API Python en `http://127.0.0.1:4173/`. No necesita instalar PostgreSQL ni compilar el frontend.
+
+## Ejecutar con Docker
+
+Desde la raíz del repositorio, `docker compose up --build -d` arranca el módulo junto con el portal (servicio `masa-forestal`, http://127.0.0.1:4173/); no hace falta Python ni `.venv`. Para levantar solo este módulo: `docker compose up --build -d masa-forestal`. La base SQLite y las cachés quedan en el volumen `datos_masa`, separadas de las de una ejecución sin Docker (`data/servidor/`). El `.env` de CDSE de esta carpeta se lee igual.
+
+No lo ejecutes con Docker y a mano a la vez: ambos usan el puerto 4173.
 
 ## Instalar y ejecutar en Windows
 

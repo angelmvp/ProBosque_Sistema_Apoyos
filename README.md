@@ -2,7 +2,7 @@
 
 Sistema web para gestionar los programas de apoyo forestal de PROBOSQUE (Estado de México): consulta de convocatorias, publicación de reglas y acceso por rol. **Proyecto universitario. Sprint en curso: Sprint 3.** El historial de sprints, las historias de usuario por sprint y los pendientes están en [docs/estado-del-repo.md](docs/estado-del-repo.md).
 
-**Tecnologías:** FastAPI (Python) · Next.js + React (TypeScript) · PostgreSQL 16 · pgAdmin · Docker. Módulo independiente de masa forestal: Python + SQLite, sin Docker.
+**Tecnologías:** FastAPI (Python) · Next.js + React (TypeScript) · PostgreSQL 16 · pgAdmin · Docker. Módulo independiente de masa forestal: Python + SQLite (lo arranca el mismo Docker Compose).
 
 ## Lo más reciente (Sprint 3)
 
@@ -21,7 +21,7 @@ Sistema web para gestionar los programas de apoyo forestal de PROBOSQUE (Estado 
 
 Los correos se guardan siempre en la bandeja de salida; solo se envían si configuras `SMTP_SERVIDOR`. Con `HABILITAR_AUTOLLENADO=true` (solo desarrollo) hay un botón de autollenado en la solicitud para pruebas.
 
-Masa forestal se ejecuta aparte de Docker (Python en su propio `.venv`); ver su README. Las historias anteriores (HU-01 a HU-07) están documentadas en `docs/sprint-1/` y `docs/sprint-2/` y listadas en el estado del repositorio.
+Masa forestal arranca con `docker compose up` en http://127.0.0.1:4173/ y también puede correr sin Docker; ver su README. Las historias anteriores (HU-01 a HU-07) están documentadas en `docs/sprint-1/` y `docs/sprint-2/` y listadas en el estado del repositorio.
 
 ## Cómo correrlo en tu computadora (Windows o Mac)
 
