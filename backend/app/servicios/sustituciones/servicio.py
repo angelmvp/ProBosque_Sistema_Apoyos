@@ -37,7 +37,14 @@ COMPROMETEN = ("aprobada", "contratada", "verificada", "posible_incumplimiento",
 
 
 def de_baja(sesion: Session, baja_id: int) -> Sustitucion | None:
-    return sesion.scalar(select(Sustitucion).where(Sustitucion.baja_solicitud_id == baja_id))
+    """Primera sustitución de la baja (para saber si ya se le reasignó algo)."""
+    return sesion.scalar(select(Sustitucion).where(Sustitucion.baja_solicitud_id == baja_id).order_by(Sustitucion.id))
+
+
+def de_baja_todas(sesion: Session, baja_id: int) -> list[Sustitucion]:
+    """Una baja libera dinero, no un cupo: puede sustituirse con varias candidatas mientras alcance el presupuesto."""
+    return list(sesion.scalars(select(Sustitucion).where(Sustitucion.baja_solicitud_id == baja_id)
+                               .order_by(Sustitucion.id)))
 
 
 def de_sustituta(sesion: Session, solicitud_id: int) -> Sustitucion | None:
@@ -126,7 +133,7 @@ def contexto(sesion: Session, baja_id: int) -> dict:
     publicacion = _publicacion(sesion, baja)
     libre = presupuesto_libre(sesion, publicacion)
     lista = candidatas(sesion, publicacion, libre)
-    sustitucion = de_baja(sesion, baja_id)
+    hechas = [_sustitucion_dict(sesion, s) for s in de_baja_todas(sesion, baja_id)]
     primera = next((c for c in lista if c["cabe"]), None)
     return {"baja": {"solicitud_id": baja.id, "folio": folio_de(sesion, baja.id), "programa": baja.programa.nombre,
                      "nombre": nombre_de(baja), "motivo": motivo_de_baja(sesion, baja),
@@ -135,7 +142,7 @@ def contexto(sesion: Session, baja_id: int) -> dict:
                              "presupuesto_libre": dinero(libre)},
             "candidatas": [_salida_candidata(c) for c in lista],
             "sugerida_id": primera["solicitud_id"] if primera else None,
-            "sustitucion": None if sustitucion is None else _sustitucion_dict(sesion, sustitucion)}
+            "sustituciones": hechas, "sustitucion": hechas[-1] if hechas else None}
 
 
 def _sustitucion_dict(sesion: Session, s: Sustitucion) -> dict:
@@ -152,8 +159,6 @@ def aplicar(sesion: Session, baja_id: int, usuario: Usuario, candidata_id: int |
     exigir_abierta(sesion, baja)
     if baja.estado != "baja":
         raise Conflicto("Solo se sustituye una solicitud en baja.")
-    if de_baja(sesion, baja_id) is not None:
-        raise Conflicto("Esta baja ya tiene sustitución.")
     publicacion = _publicacion(sesion, baja)
     libre = presupuesto_libre(sesion, publicacion)
     lista = candidatas(sesion, publicacion, libre)
@@ -212,15 +217,16 @@ def bandeja(sesion: Session) -> dict:
     """Bajas por sustituir (con cuántas candidatas hay) y sustituciones ya aplicadas."""
     pendientes, aplicadas = [], []
     for baja in sesion.scalars(select(Solicitud).where(Solicitud.estado == "baja").order_by(Solicitud.id)):
-        sustitucion = de_baja(sesion, baja.id)
-        if sustitucion is not None:
-            aplicadas.append(_sustitucion_dict(sesion, sustitucion))
-            continue
+        hechas = de_baja_todas(sesion, baja.id)
+        aplicadas.extend(_sustitucion_dict(sesion, s) for s in hechas)
         try:
             libre = presupuesto_libre(sesion, _publicacion(sesion, baja))
             lista = candidatas(sesion, _publicacion(sesion, baja), libre)
         except Conflicto:
             lista = []
+        # Sigue pendiente mientras el dinero libre alcance para otra candidata.
+        if hechas and not any(c["cabe"] for c in lista):
+            continue
         pendientes.append({"solicitud_id": baja.id, "folio": folio_de(sesion, baja.id),
                            "programa": baja.programa.nombre, "nombre": nombre_de(baja),
                            "motivo": motivo_de_baja(sesion, baja), "monto_liberado": dinero(monto_liberado(sesion, baja)),
