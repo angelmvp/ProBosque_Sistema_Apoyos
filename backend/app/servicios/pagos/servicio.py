@@ -250,7 +250,7 @@ def _fila_solicitud_pago(sesion: Session, sp: SolicitudPago) -> dict:
     return {"id": sp.id, "ministracion_id": ministracion.id, "numero": ministracion.numero,
             "solicitud_id": solicitud.id, "folio": folio_de(sesion, solicitud.id),
             "programa": solicitud.programa.nombre, "nombre": nombre_de(solicitud),
-            "monto": dinero(ministracion.monto), "porcentaje": f"{ministracion.porcentaje:g}",
+            "monto": dinero(ministracion.monto), "porcentaje": f"{ministracion.porcentaje.normalize():f}",
             "condicion": ministracion.condicion, "estado": sp.estado,
             "solicitada_en": sp.solicitada_en, "fecha_limite_pago": sp.fecha_limite_pago,
             "tiene_oficio": bool(sp.oficio_archivo_id), "soporte": sp.soporte,
@@ -276,7 +276,7 @@ def bandeja(sesion: Session) -> dict:
         por_solicitar.append({"ministracion_id": ministracion.id, "numero": ministracion.numero,
                               "solicitud_id": solicitud.id, "folio": folio_de(sesion, solicitud.id),
                               "programa": solicitud.programa.nombre, "nombre": nombre_de(solicitud),
-                              "monto": dinero(ministracion.monto), "porcentaje": f"{ministracion.porcentaje:g}",
+                              "monto": dinero(ministracion.monto), "porcentaje": f"{ministracion.porcentaje.normalize():f}",
                               "condicion": ministracion.condicion,
                               "estado_solicitud": solicitud.estado, "lista": listo})
     return {"por_solicitar": por_solicitar, "solicitudes": solicitudes}
