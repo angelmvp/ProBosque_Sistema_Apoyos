@@ -21,6 +21,8 @@ from app.servicios.solicitudes.resumen import dinero, folio_de
 from app.servicios.sustituciones.modelos import Sustitucion
 
 ESTADOS_QUE_BLOQUEAN = ("posible_incumplimiento", "suspendida")
+# HU-26 (2026-12-13): una solicitud que sigue su trámite no se deja atrás; hay que concluirla o darla de baja.
+ESTADOS_SIN_CONCLUIR = ("aprobada", "contratada", "verificada")
 FINALES = ("concluida", "baja", "no_aprobada", "no_procedente", "desechada", "lista_espera")
 
 
@@ -41,12 +43,15 @@ def _solicitudes(sesion: Session, publicacion_id: int) -> list[Solicitud]:
 
 
 def bloqueos(sesion: Session, publicacion_id: int) -> list[dict]:
-    """HU-26-CA-2: pagos por atender y casos sin resolver."""
+    """HU-26-CA-2: pagos por atender, casos sin resolver y solicitudes sin concluir."""
     filas = []
     for solicitud in _solicitudes(sesion, publicacion_id):
         folio = folio_de(sesion, solicitud.id) or solicitud.prefolio
         if solicitud.estado in ESTADOS_QUE_BLOQUEAN:
             filas.append({"folio": folio, "motivo": f"Caso «{solicitud.estado.replace('_', ' ')}» sin resolver."})
+        if solicitud.estado in ESTADOS_SIN_CONCLUIR:
+            filas.append({"folio": folio, "motivo": f"Sigue en trámite («{solicitud.estado}»): hay que concluirla "
+                                                    "o darla de baja antes de cerrar."})
         pendientes = sesion.scalar(select(func.count(SolicitudPago.id)).where(
             SolicitudPago.solicitud_id == solicitud.id, SolicitudPago.estado.in_(("solicitada", "vencida"))))
         if pendientes:

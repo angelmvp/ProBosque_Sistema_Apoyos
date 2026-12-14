@@ -1,0 +1,55 @@
+"""Padrón de personas beneficiarias (2026-12-13): quienes ya recibieron el apoyo, no solo las aprobadas.
+
+Una solicitud es «beneficiaria» cuando tiene al menos un pago registrado. El nombre sale censurado salvo que
+`RESULTADOS_NOMBRE_COMPLETO` esté activo (privacidad, igual que en los resultados publicados)."""
+from datetime import datetime
+from decimal import Decimal
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.nucleo.configuracion import obtener_configuracion
+from app.nucleo.tiempo import ZONA
+from app.servicios.pagos.modelos import Pago, SolicitudPago
+from app.servicios.publicacion.modelos import Publicacion
+from app.servicios.resultados.servicio import censurar_nombre
+from app.servicios.solicitudes.modelos import Solicitud
+from app.servicios.solicitudes.pdf import construir_pdf
+from app.servicios.solicitudes.resumen import dinero, folio_de, nombre_de
+
+
+def monto_recibido(sesion: Session, solicitud_id: int) -> Decimal:
+    return Decimal(sesion.scalar(select(func.coalesce(func.sum(Pago.monto), 0)).join(
+        SolicitudPago, SolicitudPago.id == Pago.solicitud_pago_id).where(
+        SolicitudPago.solicitud_id == solicitud_id)))
+
+
+def es_beneficiaria(sesion: Session, solicitud_id: int) -> bool:
+    """Marca de beneficiaria: ya recibió (al menos) un pago."""
+    return monto_recibido(sesion, solicitud_id) > 0
+
+
+def beneficiarias(sesion: Session, publicacion_id: int) -> list[dict]:
+    completo = obtener_configuracion().resultados_nombre_completo
+    filas = []
+    for solicitud in sesion.scalars(select(Solicitud).where(Solicitud.publicacion_id == publicacion_id)
+                                    .order_by(Solicitud.id)):
+        monto = monto_recibido(sesion, solicitud.id)
+        if monto > 0:
+            nombre = nombre_de(solicitud)
+            filas.append({"folio": folio_de(sesion, solicitud.id) or solicitud.prefolio,
+                          "nombre": nombre if completo else censurar_nombre(nombre),
+                          "municipio": solicitud.municipio.nombre, "monto": dinero(monto),
+                          "estado": solicitud.estado})
+    return filas
+
+
+def construir(sesion: Session, publicacion: Publicacion) -> bytes:
+    filas = beneficiarias(sesion, publicacion.id)
+    lineas = ["PROBOSQUE - PADRÓN DE PERSONAS BENEFICIARIAS (documento de demostración)",
+              f"Convocatoria: {publicacion.titulo} ({publicacion.programa.nombre})",
+              f"Generado: {datetime.now(ZONA).strftime('%d/%m/%Y %H:%M')}",
+              f"Personas beneficiarias: {len(filas)}"]
+    lineas += [f"{n}. {f['folio']} - {f['nombre']} - {f['municipio']} - ${f['monto']}"
+               for n, f in enumerate(filas, start=1)]
+    return construir_pdf(lineas)
