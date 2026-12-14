@@ -45,6 +45,8 @@ class Configuracion(BaseSettings):
     # HU-28 (profesor, 2026-12-10): interruptor para que el solicitante no vea todo el proceso. Encendido por
     # omisión (equipo); con false se ocultan el siguiente paso, el resultado, el puntaje y el avance.
     mi_resultado_detalle_visible: bool = True
+    # Notificaciones en la interfaz (pendientes de cada persona). Con false no se calculan ni se muestran.
+    notificaciones_activas: bool = True
     # HU-08: plazo para completar documentos (días hábiles; por confirmar con el área) y correo.
     plazo_subsanacion_dias_habiles: int = 10
     dias_aviso_por_vencer: int = 2

@@ -19,16 +19,26 @@ def poner_cookie_sesion(respuesta: Response, usuario_id: int) -> None:
     )
 
 
+def usuario_sin_renovar(
+    sesion: Session = Depends(obtener_sesion),
+    token: str | None = Cookie(default=None, alias=obtener_configuracion().nombre_cookie_sesion),
+) -> Usuario:
+    """Como `usuario_actual`, pero sin renovar el plazo: para consultas automáticas de la pantalla, que
+    si no mantendrían abierta la sesión de alguien que ya no está."""
+    usuario_id = seguridad.leer_token(token) if token else None
+    usuario = servicio.usuario_por_id(sesion, usuario_id) if usuario_id else None
+    if usuario is None:
+        raise NoAutenticado("Tu sesión no es válida o expiró. Inicia sesión de nuevo.")
+    return usuario
+
+
 def usuario_actual(
     respuesta: Response,
     sesion: Session = Depends(obtener_sesion),
     token: str | None = Cookie(default=None, alias=obtener_configuracion().nombre_cookie_sesion),
 ) -> Usuario:
     """Persona con sesión activa. Cada petición renueva el plazo de inactividad."""
-    usuario_id = seguridad.leer_token(token) if token else None
-    usuario = servicio.usuario_por_id(sesion, usuario_id) if usuario_id else None
-    if usuario is None:
-        raise NoAutenticado("Tu sesión no es válida o expiró. Inicia sesión de nuevo.")
+    usuario = usuario_sin_renovar(sesion, token)
     poner_cookie_sesion(respuesta, usuario.id)
     return usuario
 

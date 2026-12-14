@@ -174,7 +174,7 @@ def pagar(sesion: Session, solicitud_pago_id: int, usuario: Usuario, datos: dict
     return pago
 
 
-def _motivo_no_elegible(sesion: Session, sp: SolicitudPago) -> str | None:
+def motivo_no_elegible(sesion: Session, sp: SolicitudPago) -> str | None:
     """Por qué un pago no entra a la nómina (None si es elegible): completo, sin detener y con CLABE."""
     ministracion, _, solicitud = _ministracion(sesion, sp.ministracion_id)
     if solicitud.estado in ESTADOS_QUE_DETIENEN_EL_PAGO:
@@ -195,7 +195,7 @@ def nomina(sesion: Session) -> dict:
     elegibles, omitidas = [], []
     for sp in pendientes:
         fila = _fila_solicitud_pago(sesion, sp)
-        motivo = _motivo_no_elegible(sesion, sp)
+        motivo = motivo_no_elegible(sesion, sp)
         (omitidas if motivo else elegibles).append({**fila, "motivo": motivo} if motivo else fila)
     total = sum((Decimal(f["monto"].replace("$", "").replace(",", "")) for f in elegibles), Decimal("0"))
     return {"elegibles": elegibles, "omitidas": omitidas, "total": dinero(total)}

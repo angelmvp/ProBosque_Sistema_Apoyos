@@ -552,3 +552,32 @@ th, td { padding: .6rem; border-bottom: 1px solid var(--borde); text-align: left
 .fila-archivo { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: .5rem 0; border-bottom: 1px solid var(--borde); }
 .fila-archivo > span:first-child { flex-basis: 100%; overflow-wrap: anywhere; } .fila-archivo input { flex: 1 1 160px; min-width: 0; }
 @media (max-width: 1000px) { .publicacion-columnas { grid-template-columns: 1fr; } .publicacion-visor { position: static; } }
+
+/* «Mi inicio»: secciones con botones desplegables e iconos (corrección del profesor, 2026-12-13) */
+.icono { width: 1.25rem; height: 1.25rem; flex: none; }
+.inicio-seccion h2 { margin: 1.5rem 0 .75rem; padding-bottom: .25rem; border-bottom: 2px solid var(--borde); color: var(--verde); }
+.inicio-botones { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: .75rem; align-items: start; }
+.inicio-boton { background: #fff; border: 1px solid var(--borde); border-radius: 10px; }
+.inicio-boton[open] { border-color: var(--verde); }
+.inicio-boton summary { display: flex; align-items: center; gap: .75rem; padding: .85rem 1rem; cursor: pointer; list-style: none; border-radius: 10px; }
+.inicio-boton summary::-webkit-details-marker { display: none; }
+.inicio-boton summary::after { content: ""; flex: none; width: .5rem; height: .5rem; border-right: 2px solid var(--verde); border-bottom: 2px solid var(--verde); transform: rotate(45deg); }
+.inicio-boton[open] summary::after { transform: rotate(225deg); }
+.inicio-boton summary:hover { background: var(--verde-claro); }
+.inicio-figura { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: var(--verde-claro); color: var(--verde); }
+.inicio-figura .icono { width: 1.5rem; height: 1.5rem; }
+.inicio-rotulo { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.inicio-rotulo span { color: var(--gris); font-size: .85rem; }
+.inicio-boton ul { list-style: none; margin: 0; padding: .35rem .5rem .5rem; border-top: 1px solid var(--borde); }
+.inicio-boton li a { display: flex; align-items: center; gap: .6rem; padding: .5rem; border-radius: 6px; text-decoration: none; }
+.inicio-boton li a:hover { background: var(--verde-claro); }
+
+/* Notificaciones (compartido/Pendientes.tsx): contadores y panel «Te toca» */
+.contador { display: inline-block; min-width: 1.25rem; margin-left: .35rem; padding: 0 .35rem; border-radius: 999px; background: var(--rojo); color: #fff; font-size: .75rem; font-weight: 700; line-height: 1.25rem; text-align: center; vertical-align: middle; }
+.inicio-pendientes { margin-top: 1rem; padding: .75rem 1rem; background: #fff; border: 1px solid var(--borde); border-left: 5px solid var(--ambar); border-radius: 10px; }
+.inicio-pendientes h2 { display: flex; align-items: center; gap: .4rem; margin: 0 0 .5rem; }
+.inicio-pendientes p { margin: 0; }
+.inicio-pendientes ul { list-style: none; margin: 0; padding: 0; max-height: 18rem; overflow-y: auto; }
+.inicio-pendientes li a { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .45rem .5rem; border-radius: 6px; text-decoration: none; color: var(--texto); }
+.inicio-pendientes li a:hover { background: var(--verde-claro); }
+.inicio-nuevo { flex: none; padding: 0 .5rem; border-radius: 999px; background: var(--verde); color: #fff; font-style: normal; font-size: .75rem; }

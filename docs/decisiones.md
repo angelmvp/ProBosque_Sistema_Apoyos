@@ -520,3 +520,37 @@ Pedido por el equipo al probar la publicación de PS. **El mockup HU03b no trae 
 - Los archivos elegidos se suman a la lista (antes cada selección reemplazaba a la anterior) y se pueden quitar antes de guardar.
 - «Guardar borrador» deja en la misma pantalla. Cambiar o quitar un archivo ya guardado no recarga la página.
 - Vista previa del PDF a la derecha, con el visor que ya usan las demás pantallas, también antes de guardar.
+
+## «Mi inicio» por secciones con botones desplegables (2026-12-13)
+
+Corrección del profesor: el inicio era funcional pero solo texto. Forma elegida por el equipo, para todos los roles. **No hay mockup de esta pantalla.**
+
+- Los botones de cada rol se agrupan en secciones en el orden del proceso, con un icono propio cada uno.
+- Cada botón se despliega en la misma página y muestra sus acciones, filtradas por permiso. No hay pantallas intermedias de botones.
+- Varias acciones de un mismo botón abren la misma pantalla (la bandeja donde se elige el caso).
+- El técnico de campo gana en «Visitas técnicas» el acceso a las visitas de verificación, que antes solo estaba en el menú.
+- No cambia la API: los botones y permisos siguen saliendo del backend.
+
+## Notificaciones en la interfaz (2026-12-13)
+
+Pedido por el equipo: que cada persona sepa lo que le toca sin revisar su correo ni preguntar a la coordinación. **No hay mockup**; la forma es propuesta del desarrollo.
+
+- **Flag:** `NOTIFICACIONES_ACTIVAS` (encendida). Con `false` la API no calcula nada y la pantalla no muestra ni panel ni contadores. Se aplica con `docker compose up -d backend`.
+- **Qué se ve:** panel «Te toca» en «Mi inicio», contadores en sus botones, en el menú y en «Mi inicio» del encabezado. «Nuevo» = no abierto todavía desde el panel (se guarda en el navegador, no en la base).
+- **Cómo se calculan:** del estado actual de cada trámite (`servicios/notificaciones/servicio.py`), sin tablas ni migración. Desaparecen solos al atenderlos. Los correos existentes no cambian.
+- **Actualización:** al cambiar de pantalla, al volver a la pestaña y cada minuto. Esa consulta no renueva la sesión, para no anular el cierre por inactividad.
+- **Solo acciones:** consultar (expedientes, bandejas de solo lectura) no genera avisos.
+
+| Rol | Le avisa de |
+|---|---|
+| Persona solicitante | Borrador sin enviar, documentos faltantes, contrato por firmar, CLABE por registrar, informe de actividades (CC) |
+| Delegación Regional | Solicitudes por recibir, polígonos por validar, contratos firmados por validar, resoluciones de verificación |
+| Técnico de campo | Sus visitas asignadas, polígonos por levantar o corregir, visitas de verificación |
+| Coordinador técnico | Visitas sin técnico asignado |
+| Técnico dictaminador | Dictámenes técnicos con expediente completo |
+| Unidad Jurídica | Dictámenes jurídicos, contratos por revisar, posibles incumplimientos |
+| Direcciones (según permiso) | Priorización, sesión de comité, resultados, contratos por elaborar o corregir, pagos por solicitar, sustituciones, cierre |
+| Dirección General | Además, publicaciones en borrador |
+| Finanzas | Apoyos por calcular, pagos por registrar |
+
+Las visitas de verificación las ven todos los técnicos de campo, porque no se asignan a una persona.

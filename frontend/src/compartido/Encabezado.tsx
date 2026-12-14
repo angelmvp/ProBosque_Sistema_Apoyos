@@ -1,12 +1,14 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { Contador, usePendientes } from "@/compartido/Pendientes";
 import { useSesion } from "@/modulos/acceso/ContextoSesion";
 
 export function Encabezado() {
   const { sesion, cargando, salir } = useSesion();
   const router = useRouter();
   const ruta = usePathname();
+  const { pendientes } = usePendientes();
   return (
     <header className="encabezado">
       <Link href="/" className="marca">PROBOSQUE <span>Apoyos forestales</span></Link>
@@ -17,9 +19,11 @@ export function Encabezado() {
       <nav>
         <Link href="/">Convocatorias</Link>
         {sesion?.menu.filter((o) => o.clave !== "inicio").map((o) => (
-          <Link key={o.clave} href={o.ruta}>{o.etiqueta}</Link>
+          <Link key={o.clave} href={o.ruta}>
+            {o.etiqueta}<Contador total={pendientes.filter((p) => p.ruta.startsWith(o.ruta)).length} />
+          </Link>
         ))}
-        {sesion && <Link href="/inicio">Mi inicio</Link>}
+        {sesion && <Link href="/inicio">Mi inicio<Contador total={pendientes.length} /></Link>}
       </nav>
       <div className="sesion">
         {cargando ? null : sesion ? (

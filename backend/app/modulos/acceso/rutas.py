@@ -2,13 +2,14 @@
 from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy.orm import Session
 
-from app.modulos.acceso.esquemas import BloqueInicioSalida, SesionSalida, SolicitudIngreso
+from app.modulos.acceso.esquemas import BloqueInicioSalida, PendientesSalida, SesionSalida, SolicitudIngreso
 from app.nucleo.base_datos import obtener_sesion
 from app.nucleo.configuracion import obtener_configuracion
 from app.servicios.autenticacion import servicio
-from app.servicios.autenticacion.dependencias import poner_cookie_sesion, usuario_actual
+from app.servicios.autenticacion.dependencias import poner_cookie_sesion, usuario_actual, usuario_sin_renovar
 from app.servicios.autenticacion.modelos import Usuario
 from app.servicios.catalogo.servicio import region_por_id
+from app.servicios.notificaciones import servicio as notificaciones
 
 router = APIRouter(prefix="/api/auth", tags=["HU-01 Acceso"])
 
@@ -61,3 +62,9 @@ def salir(respuesta: Response):
 def yo(solicitud: Request, usuario: Usuario = Depends(usuario_actual),
        sesion: Session = Depends(obtener_sesion)):
     return _armar_sesion(sesion, solicitud, usuario)
+
+
+@router.get("/pendientes", response_model=PendientesSalida, summary="Lo que me toca hacer (notificaciones)")
+def pendientes(usuario: Usuario = Depends(usuario_sin_renovar), sesion: Session = Depends(obtener_sesion)):
+    activas = obtener_configuracion().notificaciones_activas
+    return {"activas": activas, "pendientes": notificaciones.pendientes(sesion, usuario) if activas else []}
