@@ -3,11 +3,11 @@ from fastapi import APIRouter, Depends, File, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
-from app.modulos.cumplimiento.esquemas import VerificacionEntrada
+from app.modulos.cumplimiento.esquemas import VerificacionEntrada, VisitaEntrada
 from app.nucleo.base_datos import obtener_sesion
 from app.servicios.archivos.almacenamiento import ruta_de_archivo
 from app.servicios.archivos.modelos import Archivo
-from app.servicios.autenticacion.dependencias import requiere_permiso
+from app.servicios.autenticacion.dependencias import requiere_alguno, requiere_permiso
 from app.servicios.autenticacion.modelos import Usuario
 from app.servicios.cumplimiento import servicio
 from app.servicios.solicitudes import servicio as solicitudes
@@ -15,6 +15,7 @@ from app.servicios.solicitudes.resumen import exigir_region, obtener_solicitud
 
 router = APIRouter(prefix="/api", tags=["HU-20 y HU-21 Informe final y verificación"])
 VERIFICAR = "cumplimiento.verificar"
+VISITAR = "cumplimiento.visitar"
 PROPIAS = "solicitudes.gestionar_propias"
 
 
@@ -46,8 +47,16 @@ def mi_archivo_del_informe(solicitud_id: int, archivo_id: int, descargar: bool =
 
 
 @router.get("/cumplimiento/pendientes", summary="Solicitudes contratadas por verificar")
-def pendientes(usuario: Usuario = Depends(requiere_permiso(VERIFICAR)), sesion: Session = Depends(obtener_sesion)):
+def pendientes(usuario: Usuario = Depends(requiere_alguno(VERIFICAR, VISITAR)), sesion: Session = Depends(obtener_sesion)):
     return {"solicitudes": servicio.pendientes(sesion, usuario)}
+
+
+@router.post("/cumplimiento/solicitudes/{solicitud_id}/visita", status_code=201,
+             summary="Etapa 1: el técnico de campo registra su visita, el reporte y la evidencia")
+def registrar_visita(solicitud_id: int, entrada: VisitaEntrada, usuario: Usuario = Depends(requiere_permiso(VISITAR)),
+                     sesion: Session = Depends(obtener_sesion)):
+    return servicio.visita_dict(servicio.registrar_visita(
+        sesion, solicitud_id, usuario, entrada.porcentaje_cumplimiento, entrada.observaciones))
 
 
 @router.post("/cumplimiento/solicitudes/{solicitud_id}/verificacion", status_code=201,
@@ -60,11 +69,12 @@ def verificar(solicitud_id: int, entrada: VerificacionEntrada, usuario: Usuario 
 
 
 @router.get("/cumplimiento/solicitudes/{solicitud_id}", summary="Última verificación de la solicitud")
-def consultar(solicitud_id: int, usuario: Usuario = Depends(requiere_permiso(VERIFICAR)),
+def consultar(solicitud_id: int, usuario: Usuario = Depends(requiere_alguno(VERIFICAR, VISITAR)),
               sesion: Session = Depends(obtener_sesion)):
     exigir_region(usuario, obtener_solicitud(sesion, solicitud_id))
     verificacion = servicio.verificacion_de(sesion, solicitud_id)
-    return {"verificacion": servicio.verificacion_dict(verificacion) if verificacion else None}
+    return {"verificacion": servicio.verificacion_dict(verificacion) if verificacion else None,
+            "visita": servicio.visita_dict(servicio.visita_de(sesion, solicitud_id))}
 
 
 @router.get("/cumplimiento/solicitudes/{solicitud_id}/informe",
