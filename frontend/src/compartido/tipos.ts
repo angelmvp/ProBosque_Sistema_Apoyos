@@ -14,6 +14,7 @@ export type TipoArchivo = "convocatoria" | "reglas_operacion" | "formato" | "ane
 export interface ProgramaPortal {
   clave: string; nombre: string; estado: EstadoPrograma; convocatoria_abierta: boolean;
   publicacion: PublicacionResumen | null; ultima_publicada: PublicacionResumen | null;
+  solicitud_en_linea?: boolean;
 }
 export interface Formato { clave: string; nombre: string; url: string }
 export interface Delegacion {

@@ -1,9 +1,9 @@
 """HU-20 (informe final de CC) y HU-21 (verificación en campo y minuta)."""
-from fastapi import APIRouter, Depends, File, UploadFile
+from fastapi import APIRouter, Depends, File, Form, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
-from app.modulos.cumplimiento.esquemas import VerificacionEntrada, VisitaEntrada
+from app.modulos.cumplimiento.esquemas import ResolucionEntregable, VerificacionEntrada, VisitaEntrada
 from app.nucleo.base_datos import obtener_sesion
 from app.servicios.archivos.almacenamiento import ruta_de_archivo
 from app.servicios.archivos.modelos import Archivo
@@ -46,6 +46,29 @@ def mi_archivo_del_informe(solicitud_id: int, archivo_id: int, descargar: bool =
                         headers={"Content-Disposition": f'{disposicion}; filename="{registro.nombre_original}"'})
 
 
+@router.get("/solicitudes/{solicitud_id}/entregables", summary="HU-58: mis entregables de MFS")
+def mis_entregables(solicitud_id: int, usuario: Usuario = Depends(requiere_permiso(PROPIAS)),
+                    sesion: Session = Depends(obtener_sesion)):
+    return servicio.entregables_dict(sesion, solicitud_id, usuario)
+
+
+@router.post("/solicitudes/{solicitud_id}/entregables", status_code=201, summary="HU-58: envío la bitácora o resolutivo")
+def enviar_entregable(solicitud_id: int, modalidad: int = Form(...), archivo: UploadFile = File(...),
+                      usuario: Usuario = Depends(requiere_permiso(PROPIAS)), sesion: Session = Depends(obtener_sesion)):
+    servicio.entregar_entregable(sesion, solicitud_id, usuario, modalidad,
+                                 (archivo.filename or "bitacora.pdf", archivo.file.read()))
+    return servicio.entregables_dict(sesion, solicitud_id, usuario)
+
+
+@router.post("/cumplimiento/solicitudes/{solicitud_id}/entregable",
+             summary="La Delegación acepta o devuelve el entregable de MFS")
+def resolver_entregable(solicitud_id: int, entrada: ResolucionEntregable,
+                        usuario: Usuario = Depends(requiere_permiso(VERIFICAR)),
+                        sesion: Session = Depends(obtener_sesion)):
+    verificacion = servicio.resolver_entregable(sesion, solicitud_id, usuario, entrada.aceptar, entrada.observaciones)
+    return {"verificacion": servicio.verificacion_dict(verificacion) if verificacion else None}
+
+
 @router.get("/cumplimiento/pendientes", summary="Solicitudes contratadas por verificar")
 def pendientes(usuario: Usuario = Depends(requiere_alguno(VERIFICAR, VISITAR)), sesion: Session = Depends(obtener_sesion)):
     return {"solicitudes": servicio.pendientes(sesion, usuario)}
@@ -71,9 +94,11 @@ def verificar(solicitud_id: int, entrada: VerificacionEntrada, usuario: Usuario 
 @router.get("/cumplimiento/solicitudes/{solicitud_id}", summary="Última verificación de la solicitud")
 def consultar(solicitud_id: int, usuario: Usuario = Depends(requiere_alguno(VERIFICAR, VISITAR)),
               sesion: Session = Depends(obtener_sesion)):
-    exigir_region(usuario, obtener_solicitud(sesion, solicitud_id))
+    solicitud = obtener_solicitud(sesion, solicitud_id)
+    exigir_region(usuario, solicitud)
     verificacion = servicio.verificacion_de(sesion, solicitud_id)
-    return {"verificacion": servicio.verificacion_dict(verificacion) if verificacion else None,
+    return {"programa_clave": solicitud.programa.clave,
+            "verificacion": servicio.verificacion_dict(verificacion) if verificacion else None,
             "visita": servicio.visita_dict(servicio.visita_de(sesion, solicitud_id))}
 
 

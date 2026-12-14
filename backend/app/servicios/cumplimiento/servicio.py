@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.nucleo.excepciones import Conflicto, DatosInvalidos, NoEncontrado
 from app.nucleo.tiempo import ZONA, fecha_hoy
+from app.servicios import programas
 from app.servicios.archivos.almacenamiento import guardar_archivo, guardar_pdf
 from app.servicios.archivos.modelos import Archivo
 from app.servicios.autenticacion.modelos import Usuario
@@ -15,6 +16,7 @@ from app.servicios.cierre.guardia import exigir_abierta
 from app.servicios.contratos.modelos import Contrato
 from app.servicios.cumplimiento.modelos import InformeFinal, VerificacionCumplimiento, VisitaCumplimiento
 from app.servicios.seguimiento import correo, expediente as exp
+from app.servicios.seguimiento.modelos import Notificacion
 from app.servicios.solicitudes import servicio as solicitudes
 from app.servicios.solicitudes.modelos import Solicitud
 from app.servicios.solicitudes.pdf import construir_pdf
@@ -28,7 +30,11 @@ CC = "capturando_carbono"
 MAX_EVIDENCIAS_INFORME = 3
 EXTENSIONES_FOTO = (".jpg", ".jpeg", ".png")
 MINIMOS = {"restauracion_hidrologico_forestal": Decimal("70"), "plantaciones_sustentables": Decimal("100"),
-           CC: Decimal("70")}
+           CC: Decimal("70"),
+           # Las reglas de SAH no fijan porcentaje: 70 es provisional, por confirmar. En MFS el entregable vale 100.
+           programas.SAH: Decimal("70"), programas.MFS: Decimal("100")}
+# Programas que entregan informe final antes de la verificación.
+CON_INFORME = (CC, programas.SAH)
 
 
 def informe_de(sesion: Session, solicitud_id: int) -> InformeFinal | None:
@@ -47,8 +53,9 @@ def entregar_informe(sesion: Session, solicitud_id: int, usuario: Usuario, infor
     """HU-20: informe PDF (FO-PB-509-A) con al menos una evidencia. Fuera de plazo se acepta, como extemporáneo."""
     solicitud = solicitudes.exigir_propietario(sesion, solicitud_id, usuario)
     exigir_abierta(sesion, solicitud)
-    if solicitud.programa.clave != CC:
-        raise Conflicto("El informe final solo aplica a Capturando Carbono.")  # HU-20-CA-3
+    if solicitud.programa.clave not in CON_INFORME:
+        raise Conflicto("El informe final solo aplica a Capturando Carbono y Servicios Ambientales "
+                        "Hidrológicos.")  # HU-20-CA-3
     if solicitud.estado != "contratada":
         raise Conflicto("El informe final se entrega con el contrato vigente (solicitud contratada).")
     contrato = _contrato_firmado(sesion, solicitud_id)
@@ -138,8 +145,11 @@ def registrar_visita(sesion: Session, solicitud_id: int, usuario: Usuario, porce
     exigir_abierta(sesion, solicitud)
     if solicitud.estado != "contratada":
         raise Conflicto("Solo se visita una solicitud con contrato firmado (contratada).")
-    if solicitud.programa.clave == CC and informe_de(sesion, solicitud_id) is None:
-        raise Conflicto("En Capturando Carbono se visita después de entregar el informe final.")
+    if solicitud.programa.clave == programas.MFS:
+        raise Conflicto("En Manejo Forestal Sustentable no hay visita de verificación: la Delegación revisa el "
+                        "entregable.")
+    if solicitud.programa.clave in CON_INFORME and informe_de(sesion, solicitud_id) is None:
+        raise Conflicto("Se visita después de entregar el informe final.")
     try:
         valor = Decimal(str(porcentaje))
     except InvalidOperation:
@@ -188,8 +198,10 @@ def verificar(sesion: Session, solicitud_id: int, usuario: Usuario, porcentaje=N
     if solicitud.estado != "contratada":
         raise Conflicto("Solo se verifica una solicitud con contrato firmado (contratada).")
     clave = solicitud.programa.clave
-    if clave == CC and informe_de(sesion, solicitud_id) is None:
-        raise Conflicto("En Capturando Carbono se verifica después de entregar el informe final.")
+    if clave == programas.MFS:
+        raise Conflicto("En Manejo Forestal Sustentable no se verifica en campo: acepta o devuelve el entregable.")
+    if clave in CON_INFORME and informe_de(sesion, solicitud_id) is None:
+        raise Conflicto("Se verifica después de entregar el informe final.")
     visita = visita_de(sesion, solicitud_id)
     if visita is None:
         raise Conflicto("El técnico de campo todavía no registra su visita; la Delegación resuelve con ese reporte.")
@@ -267,15 +279,132 @@ def minuta_archivo_id(sesion: Session, solicitud_id: int) -> int:
 
 
 def pendientes(sesion: Session, usuario: Usuario) -> list[dict]:
-    """Solicitudes contratadas de la región; en CC, solo listas si ya hay informe final."""
+    """Solicitudes contratadas de la región; CC, SAH y MFS solo están listas si ya hay informe o entregable."""
     filas = []
     for solicitud in sesion.scalars(select(Solicitud).where(Solicitud.estado == "contratada").order_by(Solicitud.id)):
         if usuario.region_id is not None and solicitud.region_id != usuario.region_id:
             continue
-        requiere = solicitud.programa.clave == CC
+        requiere = solicitud.programa.clave in CON_INFORME + (programas.MFS,)
         tiene = informe_de(sesion, solicitud.id) is not None
         filas.append({"solicitud_id": solicitud.id, "folio": folio_de(sesion, solicitud.id),
                       "programa": solicitud.programa.nombre, "nombre": nombre_de(solicitud),
                       "minimo": dinero(MINIMOS[solicitud.programa.clave]), "requiere_informe": requiere,
                       "tiene_informe": tiene, "lista": (not requiere) or tiene})
     return filas
+
+
+# ---------- HU-58: entregable de Manejo Forestal Sustentable ----------
+TIPO_DEVOLUCION = "entregable_devuelto"
+
+
+def _exigir_mfs(solicitud: Solicitud) -> programas.Modalidad:
+    modalidad = programas.modalidad_de(solicitud.datos_501)
+    if solicitud.programa.clave != programas.MFS or modalidad is None:
+        raise Conflicto("Los entregables solo aplican a Manejo Forestal Sustentable.")
+    return modalidad
+
+
+def entregables_dict(sesion: Session, solicitud_id: int, usuario: Usuario) -> dict:
+    solicitud = solicitudes.exigir_propietario(sesion, solicitud_id, usuario)
+    modalidad = _exigir_mfs(solicitud)
+    informe = informe_de(sesion, solicitud_id)
+    verificacion = verificacion_de(sesion, solicitud_id)
+    devolucion = sesion.scalar(select(Notificacion).where(
+        Notificacion.solicitud_id == solicitud_id, Notificacion.tipo == TIPO_DEVOLUCION)
+        .order_by(Notificacion.id.desc()))
+    aceptado = verificacion is not None and verificacion.cumple
+    return {
+        "solicitud_id": solicitud_id, "folio": folio_de(sesion, solicitud_id),
+        "modalidad": programas.numero_modalidad(solicitud.datos_501),
+        "modalidades": [{"numero": n, "nombre": m.nombre} for n, m in programas.MODALIDADES_MFS.items()],
+        "puede_adjuntar": informe is None and solicitud.estado == "contratada",
+        "entregables": [{"nombre": programas.entregable_de(modalidad),
+                         "estado": "aceptado" if aceptado else "recibido" if informe else "faltante",
+                         "archivo_id": informe.archivo_id if informe else None}],
+        "devolucion": devolucion.cuerpo if devolucion is not None and informe is None else "",
+    }
+
+
+def entregar_entregable(sesion: Session, solicitud_id: int, usuario: Usuario, modalidad_elegida: int,
+                        archivo: tuple[str, bytes]) -> InformeFinal:
+    """HU-58-CA-1: la bitácora queda registrada. CA-2: si no corresponde a la modalidad, se indica el correcto.
+    Se guarda como informe final (sin fotos) para reutilizar la revisión y el segundo pago."""
+    solicitud = solicitudes.exigir_propietario(sesion, solicitud_id, usuario)
+    exigir_abierta(sesion, solicitud)
+    modalidad = _exigir_mfs(solicitud)
+    if modalidad_elegida != programas.numero_modalidad(solicitud.datos_501):
+        mensaje = (f"Tu solicitud es de la modalidad «{modalidad.nombre}». Debes entregar: "
+                   f"{programas.entregable_de(modalidad)}.")
+        raise DatosInvalidos(mensaje, [{"campo": "modalidad", "mensaje": mensaje}])
+    if solicitud.estado != "contratada":
+        raise Conflicto("El entregable se envía con el contrato vigente (solicitud contratada).")
+    contrato = _contrato_firmado(sesion, solicitud_id)
+    if informe_de(sesion, solicitud_id) is not None:
+        raise Conflicto("El entregable ya fue enviado.")
+    guardado = guardar_pdf(sesion, archivo[0] or "bitacora.pdf", archivo[1])
+    registro = InformeFinal(solicitud_id=solicitud_id, archivo_id=guardado.id, evidencias=[],
+                            entregado_en=datetime.now(ZONA), extemporaneo=fecha_hoy() > contrato.fecha_fin)
+    sesion.add(registro)
+    exp.agregar_documento(sesion, exp.de_solicitud(sesion, solicitud), guardado.id, "informe_final",
+                          "Entregable: bitácora o resolutivo")
+    folio = folio_de(sesion, solicitud_id)
+    notificar_rol(sesion, "delegacion_regional", tipo="entregable_recibido", solicitud_id=solicitud_id,
+                  asunto=f"Entregable recibido: {folio}", cuerpo=f"Folio {folio}: revisa la bitácora o el resolutivo.")
+    registrar(sesion, accion="entregable_enviado", recurso=f"solicitud:{solicitud_id}", resultado="exitoso",
+              usuario_id=usuario.id)
+    sesion.flush()
+    return registro
+
+
+def resolver_entregable(sesion: Session, solicitud_id: int, usuario: Usuario, aceptar: bool,
+                        observaciones: str = "") -> VerificacionCumplimiento | None:
+    """La Delegación acepta el entregable (habilita el segundo pago) o lo devuelve con el motivo."""
+    solicitud = obtener_solicitud(sesion, solicitud_id)
+    exigir_region(usuario, solicitud)
+    exigir_abierta(sesion, solicitud)
+    modalidad = _exigir_mfs(solicitud)
+    informe = informe_de(sesion, solicitud_id)
+    if solicitud.estado != "contratada" or informe is None:
+        raise Conflicto("No hay un entregable pendiente de revisión.")
+    observaciones = (observaciones or "").strip()
+    folio = folio_de(sesion, solicitud_id)
+    if not aceptar:
+        if not observaciones:
+            raise DatosInvalidos("Escribe por qué se devuelve el entregable.",
+                                 [{"campo": "observaciones", "mensaje": "El motivo es obligatorio."}])
+        sesion.delete(informe)  # el archivo se queda en el expediente; la persona puede enviar otro
+        correo.enviar(sesion, destinatario=solicitud.solicitante.correo, tipo=TIPO_DEVOLUCION,
+                      solicitud_id=solicitud_id, asunto=f"Su entregable de la solicitud {folio} fue devuelto",
+                      cuerpo=f"Folio {folio}: {observaciones}")
+        registrar(sesion, accion="entregable_devuelto", recurso=f"solicitud:{solicitud_id}", resultado="exitoso",
+                  detalle=observaciones[:200], usuario_id=usuario.id)
+        sesion.flush()
+        return None
+    ahora = datetime.now(ZONA)
+    minuta = guardar_pdf(sesion, f"minuta-entregable-{folio}.pdf", construir_pdf([
+        "PROBOSQUE - MINUTA DE ACEPTACIÓN DEL ENTREGABLE (documento de demostración)",
+        f"Folio de la solicitud: {folio}", f"Programa: {solicitud.programa.nombre}",
+        f"Persona beneficiaria: {nombre_de(solicitud)}", f"Modalidad: {modalidad.nombre}",
+        f"Entregable: {programas.entregable_de(modalidad)}", "Resultado: ACEPTADO",
+        f"Observaciones: {observaciones or 'Sin observaciones'}",
+        f"Fecha: {ahora.strftime('%d/%m/%Y %H:%M')}"],
+        [(_persona(usuario), "Delegación Regional Forestal · Aceptó")]))
+    exp.agregar_documento(sesion, exp.de_solicitud(sesion, solicitud), minuta.id, "minuta_verificacion",
+                          "Minuta de aceptación del entregable")
+    verificacion = VerificacionCumplimiento(
+        solicitud_id=solicitud_id, porcentaje_cumplimiento=Decimal("100"), minimo_requerido=MINIMOS[programas.MFS],
+        observaciones=observaciones, evidencias=[], cumple=True, minuta_archivo_id=minuta.id,
+        pago_solicitado_en=ahora, verificada_por_id=usuario.id, verificada_en=ahora)
+    sesion.add(verificacion)
+    solicitud.estado = "verificada"
+    for rol in ("direccion_general", "direccion_restauracion", "finanzas"):
+        notificar_rol(sesion, rol, tipo="verificacion_favorable", solicitud_id=solicitud_id,
+                      asunto=f"Entregable aceptado: {folio}",
+                      cuerpo=f"Folio {folio}: se aceptó el entregable. Ya se puede solicitar el pago final.")
+    correo.enviar(sesion, destinatario=solicitud.solicitante.correo, tipo="verificacion", solicitud_id=solicitud_id,
+                  asunto=f"Se aceptó el entregable de su solicitud {folio}",
+                  cuerpo=f"Folio {folio}: su entregable fue aceptado.")
+    registrar(sesion, accion="entregable_aceptado", recurso=f"solicitud:{solicitud_id}", resultado="exitoso",
+              usuario_id=usuario.id)
+    sesion.flush()
+    return verificacion

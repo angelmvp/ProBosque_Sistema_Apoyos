@@ -23,7 +23,7 @@ type Datos501 = {
   superficie_total: string; superficies: Record<string, string>;
   otro_programa_beneficiado: string; otro_programa_detalle: string;
   mantenimiento_navidena_anio: string; declaratoria_no_litigio: boolean;
-  representante_legal: string;
+  representante_legal: string; mfs_modalidad: string;
 };
 type Datos502 = Record<string, string>;
 type CampoError = { campo: string; mensaje: string };
@@ -61,6 +61,19 @@ const PASOS = [
   "Documentos: identidad y representación",
   "Documentos: propiedad, posesión y requisitos",
   "Revisar y enviar",
+];
+// Reglas de Operación MFS 2026, numeral 7.2 (el monto y el rango de superficie los revisa el servidor).
+const MODALIDADES_MFS: [string, string][] = [
+  ["1", "1. PMF maderable, más de 250 ha · $165,000"],
+  ["2", "2. PMF maderable y no maderable, más de 250 ha · $175,000"],
+  ["3", "3. PMF maderable, más de 95 y hasta 250 ha · $65,000"],
+  ["4", "4. PMF maderable y no maderable, más de 95 y hasta 250 ha · $75,000"],
+  ["5", "5. PMF maderable, más de 7 y hasta 95 ha · $30,000"],
+  ["6", "6. PMF maderable y no maderable, más de 7 y hasta 95 ha · $30,000"],
+  ["7", "7. Estudio técnico no maderable · $25,000"],
+  ["8", "8. Documento Técnico Unificado · $175,000"],
+  ["9", "9. Unidad de Manejo de Vida Silvestre · $30,000"],
+  ["10", "10. Informe preventivo · $30,000"],
 ];
 const DECLARATORIA = "Bajo protesta de decir verdad, manifiesto que el predio descrito en esta solicitud, no presenta problemas de litigio de cualquier índole, ni gravamen, así mismo manifiesto que la documentación que se presenta no es apócrifa o falsa, ni se cuenta con problemas de representación, ni conflictos sociales, además de no tener como condicionante por parte de las autoridades en materia forestal, la restauración de la superficie que se propone, derivado de autorizaciones de aprovechamiento forestal, de cambio de uso del suelo o de cualquier otro tipo, así como pago por servicios ambientales por concepto de captura de carbono de otras dependencias gubernamentales o no gubernamentales.";
 const AVISO_PRIVACIDAD = "Los datos personales recabados se incorporan a las bases de datos personales de los programas de PROBOSQUE 2026 para cumplir los requisitos de participación y dar seguimiento. La entrega de los datos es obligatoria; sin ellos no se puede atender el trámite. Se entiende consentimiento si no manifiesta disconformidad. Derechos ARCO: Unidad de Transparencia y UIPPE de PROBOSQUE, Metepec, Estado de México; texto completo en el formato FO-PB-502.";
@@ -118,6 +131,7 @@ function crearDatos501(valor: unknown): Datos501 {
     mantenimiento_navidena_anio: texto(datos.mantenimiento_navidena_anio),
     declaratoria_no_litigio: datos.declaratoria_no_litigio === true,
     representante_legal: texto(datos.representante_legal),
+    mfs_modalidad: texto(datos.mfs_modalidad),
   };
 }
 
@@ -579,6 +593,14 @@ function Contenido() {
                 valor={datos501.superficie_total} deshabilitado={!editable}
                 onChange={(valor) => setDatos501((actual) => ({ ...actual, superficie_total: valor }))} />
             </div>
+            {solicitud.programa_clave === "manejo_forestal_sustentable" && (
+              <Selector etiqueta="Modalidad de apoyo (Estudios Técnicos Forestales)" valor={datos501.mfs_modalidad}
+                opciones={MODALIDADES_MFS} deshabilitado={!editable} campo="datos_501.mfs_modalidad"
+                error={erroresPorCampo.get("datos_501.mfs_modalidad")}
+                onChange={(valor) => setDatos501((actual) => ({ ...actual, mfs_modalidad: valor }))} />
+            )}
+            {solicitud.programa_clave === "servicios_ambientales_hidrologicos" &&
+              <p className="s2-nota">Se necesitan al menos 20 ha. El monto se conoce con el dictamen técnico, según la cuenca del predio.</p>}
             <div className="s2-rejilla tres">
               {conceptos.map((concepto) => (
                 <Campo key={concepto.clave} etiqueta={`${concepto.nombre} (ha)`} tipo="number" minimo="0"

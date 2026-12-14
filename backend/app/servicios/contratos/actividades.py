@@ -38,6 +38,10 @@ TEXTOS = {
     "terrazas": "Terrazas individuales",
     "zanjas_bordo": "Zanjas bordo",
     "zanjas_trinchera": "Zanjas trinchera",
+    "vigilancia_cobertura": "Vigilancia para asegurar la conservación de la densidad y cobertura arbórea",
+    "incendios": "Prevención y atención de incendios forestales",
+    "estudio_tecnico": "Elaboración del estudio técnico de la modalidad aprobada",
+    "entregable_mfs": "Entrega de la bitácora de autorización o del resolutivo",
 }
 
 
@@ -68,7 +72,17 @@ RHF_PRESERVACION = _grupo("Preservación de reforestaciones establecidas", ("rep
                           ("cajeteo", "deshierbe", "brechas", "cercado", "podas", "riegos", "vigilancia", "terrazas",
                            "zanjas_bordo", "zanjas_trinchera"), 2)
 
+SAH_GRUPO = _grupo("Pago por Servicios Ambientales Hidrológicos · Reglas de Operación 8.1.7",
+                   ("vigilancia_cobertura",))
+# Las actividades se registran en el formato FO-PB-520-A, que no tenemos: falta que PROBOSQUE las confirme.
+SAH_PROPUESTA = _grupo("Protección, conservación y mantenimiento · propuesta del equipo, por confirmar",
+                       opciones=("brechas", "plagas", "incendios", "cercado", "obras_suelo_agua", "reforestacion"),
+                       minimo=1)
+MFS_ETF = _grupo("Estudios Técnicos Forestales · Reglas de Operación 8.1.7", ("estudio_tecnico", "entregable_mfs"))
+
 POR_PROGRAMA = {
+    "servicios_ambientales_hidrologicos": (SAH_GRUPO, SAH_PROPUESTA),
+    "manejo_forestal_sustentable": (MFS_ETF,),
     "capturando_carbono": (CAPTURA, CAPTURA_PROPUESTA),
     "plantaciones_sustentables": (PS_PLANTACION, PS_CUIDADO),
     "restauracion_hidrologico_forestal": (RHF_DOS,),

@@ -86,9 +86,12 @@ REQUISITOS = (
      "la tienes, el acuse de que el trámite de registro está en proceso. Se pide en Capturando "
      "Carbono y, en Plantaciones Sustentables, solo si declaraste mantenimiento de plantación navideña",
      "programa", ("capturando_carbono", "plantaciones_sustentables"), (), True),
-    (11, "certificado_manejo", "Certificado del Manejo Forestal",
-     "Pago por Servicios Ambientales Hidrológicos (PSAHEM)",
-     "programa", ("servicios_ambientales_hidrologicos",), (), True),
+    (11, "certificado_manejo", "Certificado del Manejo Forestal (FSC)",
+     "Solo si tu predio está certificado: con él la tarifa por hectárea es mayor",
+     "programa", ("servicios_ambientales_hidrologicos",), (), False),
+    (12, "poligono_estudio", "Polígono del área a estudiar, georreferenciado",
+     "Plano en PDF del polígono donde se propone realizar el estudio técnico",
+     "programa", ("manejo_forestal_sustentable",), (), True),
 )
 
 CONCEPTOS = (
@@ -126,6 +129,7 @@ CONCEPTOS = (
     ("psahem_superficie", "Superficie a incorporar", "servicios_ambientales_hidrologicos"),
     ("psahem_concurrente", "Superficie con fondos concurrentes PSA-CONAFOR",
      "servicios_ambientales_hidrologicos"),
+    ("mfs_superficie", "Superficie del estudio técnico", "manejo_forestal_sustentable"),
 )
 
 

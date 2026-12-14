@@ -120,7 +120,9 @@ export function FormularioPublicacion({ existente }: { existente?: PublicacionAd
           <CampoMonto valor={presupuesto} alCambiar={setPresupuesto} /></label>
         <label className="campo">Tarifa por hectárea (MXN)
           <CampoMonto valor={tarifa} alCambiar={setTarifa} /></label>
-        <p className="nota">Sin estos dos datos la convocatoria no se puede priorizar.</p>
+        <p className="nota">{["servicios_ambientales_hidrologicos", "manejo_forestal_sustentable"].includes(programa)
+          ? "Este programa solo necesita el presupuesto para priorizar: la tarifa no aplica."
+          : "Sin estos dos datos la convocatoria no se puede priorizar."}</p>
       </fieldset>
       {guardados.length ? (
         <fieldset>

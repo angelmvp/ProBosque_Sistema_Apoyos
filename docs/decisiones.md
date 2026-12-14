@@ -658,3 +658,15 @@ El profesor pidió que el dictamen lleve su fundamento («con fundamento en…»
 - **De las Reglas de Operación 2026:** Plantaciones Sustentables (mantenimiento, protección), Restauración Hidrológico-Forestal (cada modalidad y concepto, con su número mínimo de actividades alternas) y las dos obligatorias de Capturando Carbono (vigilancia y monitoreo, 8.1.7).
 - **Propuesta del equipo, por confirmar con PROBOSQUE:** las actividades opcionales de Capturando Carbono (las reglas remiten al formato FO-PB-520-B, que no tenemos), las de «Cuidado de la plantación» en PS y el mínimo de una en CC y en la modalidad uno de RHF.
 - En la bandeja, «Elaborar contrato» ya no pide texto; las casillas están dentro del contrato. Los contratos anteriores conservan su texto hasta que se vuelvan a guardar.
+
+## SAH y MFS: flujo genérico (entregable opcional, 2026-12-14)
+
+Ver `docs/sah-mfs/README.md`. Apagado por omisión (`PROGRAMAS_SAH_MFS_ACTIVOS`). Va en la misma rama que el sistema principal, desactivado (**decisión del equipo**). Recorrido por la API el 2026-12-14; pantallas sin revisar.
+
+**Diferencias por confirmar:**
+- SAH: el técnico elige la cuenca (alta o media/baja) y captura los criterios de puntaje en el dictamen técnico; no están en el mockup HU11.
+- SAH: mínimo de cumplimiento de 70 % (provisional) y actividades opcionales del contrato propuestas por el equipo.
+- MFS: la modalidad 5 y 6 parte de más de 7 ha; hay que confirmar si son 7 o 10 ha.
+- MFS: se conservan la visita y el polígono (HU-09 y HU-10); la Delegación Regional acepta el entregable en la pantalla de verificación, en lugar de la visita.
+- MFS: el polígono del estudio se adjunta en PDF (las reglas piden shapefile); el puntaje es el actual y el 501-B sale sin los datos del prestador de servicios.
+- HU-58: «Adjuntar» admite un solo PDF (la bitácora o el resolutivo).

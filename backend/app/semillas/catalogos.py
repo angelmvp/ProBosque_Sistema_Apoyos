@@ -7,6 +7,7 @@ Domicilio, teléfono y horario de cada delegación: por confirmar.
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.servicios import programas as otros_programas
 from app.servicios.catalogo.modelos import Municipio, Programa, Region
 from app.servicios.solicitudes.modelos import RegistroRefrendo
 
@@ -74,6 +75,7 @@ def cargar_registros_refrendo(sesion: Session) -> None:
 def cargar(sesion: Session) -> None:
     existentes = {p.clave for p in sesion.scalars(select(Programa))}
     for orden, (clave, nombre, solicitud_en_linea) in enumerate(PROGRAMAS, start=1):
+        solicitud_en_linea = solicitud_en_linea or (clave in otros_programas.NUEVOS and otros_programas.activos())
         if clave not in existentes:
             sesion.add(Programa(clave=clave, nombre=nombre, orden=orden,
                                 solicitud_en_linea=solicitud_en_linea,

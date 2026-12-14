@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.nucleo.excepciones import Conflicto, DatosInvalidos, NoEncontrado
 from app.nucleo.tiempo import ZONA, fecha_hoy
+from app.servicios import programas
 from app.servicios.apoyos import calculo, ministraciones
 from app.servicios.contratos import actividades as catalogo
 from app.servicios.archivos.almacenamiento import guardar_archivo, guardar_pdf
@@ -40,6 +41,10 @@ PLANTILLA = {
                                  "la superficie indicada y a mantenerla durante la vigencia del contrato.",
     "restauracion_hidrologico_forestal": "LA PERSONA BENEFICIARIA se obliga a ejecutar las obras y prácticas de "
                                          "restauración hidrológico-forestal en la superficie indicada.",
+    "servicios_ambientales_hidrologicos": "LA PERSONA BENEFICIARIA se obliga a proteger, conservar y mantener la "
+                                          "cobertura forestal de la superficie indicada.",
+    "manejo_forestal_sustentable": "LA PERSONA BENEFICIARIA se obliga a destinar el apoyo a la elaboración del "
+                                   "estudio técnico forestal de la modalidad aprobada.",
 }
 
 
@@ -131,10 +136,24 @@ OBLIGACIONES_PROGRAMA = {
         "los almacenes de carbono, y mantener la vigilancia para asegurar la densidad arbórea.",
         "Participar, junto con el personal de PROBOSQUE, en el monitoreo de la captura de carbono.",
     ),
+    "servicios_ambientales_hidrologicos": (
+        "Conservar en buenas condiciones el predio mediante las actividades que permitan conservar o incrementar la "
+        "cobertura forestal, registradas en el formato FO-PB-520-A, anexo a este contrato.",
+        "Mantener la vigilancia para asegurar la densidad y cobertura arbórea que tiene el predio a la firma.",
+        "Asistir a la capacitación gratuita y dar facilidades para la colecta de germoplasma forestal.",
+    ),
+    "manejo_forestal_sustentable": (
+        "Levantar, con apoyo de un prestador de servicios forestales, el polígono del área por estudiar.",
+        "Asistir a la formación en campo que se otorgue de forma gratuita.",
+        "Presentar copia de la Bitácora para la autorización del Programa de Manejo del concepto aprobado o, en su "
+        "caso, del resolutivo respectivo.",
+    ),
 }
 DOCUMENTOS_PROGRAMA = {
     "capturando_carbono": "la propuesta de actividades que permitan mantener o incrementar los almacenes de "
                           "carbono (FO-PB-520-B) y el Informe Final de Actividades (FO-PB-509-A)",
+    "servicios_ambientales_hidrologicos": "el Informe Final de Actividades, con la comprobación de gastos que "
+                                          "corresponda",
 }
 
 
@@ -179,11 +198,11 @@ def _pdf(sesion: Session, contrato: Contrato) -> bytes:
     pagos = ministraciones.repartir(contrato.monto_total, ministraciones.calendario(clave, contrato.superficie_ha))
     if len(pagos) == 1:
         forma_pago = f"Una sola ministración del 100 % ({_pesos(pagos[0][1])}), " \
-                     f"{ministraciones.ETIQUETA_CONDICION[pagos[0][2]].lower()}."
+                     f"{ministraciones.etiqueta_condicion(clave, pagos[0][2]).lower()}."
     else:
         forma_pago = " ".join(
             f"{'Primera' if n == 0 else 'Segunda'} ministración del {p:.0f} % ({_pesos(m)}), "
-            f"{ministraciones.ETIQUETA_CONDICION[c].lower()}." for n, (p, m, c) in enumerate(pagos))
+            f"{ministraciones.etiqueta_condicion(clave, c).lower()}." for n, (p, m, c) in enumerate(pagos))
 
     doc = DocumentoPdf(vertical=True, margen=56,
                        pie=f"PROBOSQUE · Contrato de Adhesión · Folio {folio} · Texto base de las Reglas de "
@@ -219,6 +238,10 @@ def _pdf(sesion: Session, contrato: Contrato) -> bytes:
         ["Vigencia", f"{MESES_VIGENCIA} meses a partir de la firma"],
     ])
 
+    # RO SAH 8.1.7: su apoyo se entrega con cheque.
+    medio_de_pago = ("Los pagos se hacen con cheque" if clave == programas.SAH else
+                     "Los pagos se hacen por transferencia electrónica a la cuenta bancaria que registre LA PERSONA "
+                     "BENEFICIARIA")
     doc.encabezado("CLÁUSULAS")
     obligaciones = OBLIGACIONES_PROGRAMA.get(clave, ()) + OBLIGACIONES_COMUNES
     documentos = DOCUMENTOS_PROGRAMA.get(clave, "el informe de actividades que determine PROBOSQUE")
@@ -227,8 +250,7 @@ def _pdf(sesion: Session, contrato: Contrato) -> bytes:
                    f"Estado de México, a través de PROBOSQUE."),
         ("Monto y forma de pago", f"PROBOSQUE otorga a LA PERSONA BENEFICIARIA un apoyo de "
                                   f"{_pesos(contrato.monto_total)} por {contrato.superficie_ha:.4f} ha. {forma_pago} "
-                                  "Los pagos se hacen por transferencia electrónica a la cuenta bancaria que registre "
-                                  "LA PERSONA BENEFICIARIA, de acuerdo con la disponibilidad de recursos del "
+                                  f"{medio_de_pago}, de acuerdo con la disponibilidad de recursos del "
                                   "Programa."),
         ("Actividades comprometidas", f"LA PERSONA BENEFICIARIA se obliga a realizar: "
                                       f"{'; '.join(contrato.actividades.splitlines())}."),
@@ -255,6 +277,10 @@ def _pdf(sesion: Session, contrato: Contrato) -> bytes:
         ("Interpretación", "Lo no previsto en este contrato se resolverá conforme a la Convocatoria y las Reglas de "
                            "Operación del Programa, y lo que determine la Instancia Normativa."),
     ]
+    if clave == programas.MFS:  # no hay informe ni verificación en campo: lo que se comprueba es el entregable
+        clausulas[4] = ("Entregable", "LA PERSONA BENEFICIARIA presentará copia de la Bitácora de autorización o del "
+                        "resolutivo de su modalidad, dentro de la vigencia de este contrato. La Delegación Regional "
+                        "Forestal lo revisa y, al aceptarlo, procede el segundo pago.")
     for n, (titulo, texto) in enumerate(clausulas):
         doc.encabezado(f"{ORDINALES[n]}. {titulo.upper()}.")
         if isinstance(texto, tuple):

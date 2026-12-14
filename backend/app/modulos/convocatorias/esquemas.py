@@ -35,6 +35,7 @@ class ProgramaPortal(BaseModel):
     convocatoria_abierta: bool
     publicacion: PublicacionResumen | None
     ultima_publicada: PublicacionResumen | None
+    solicitud_en_linea: bool = False
 
 
 class FormatoSalida(BaseModel):

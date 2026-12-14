@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.nucleo.excepciones import Conflicto, DatosInvalidos, NoEncontrado
 from app.nucleo.tiempo import ZONA
+from app.servicios import programas
 from app.servicios.apoyos import calculo
 from app.servicios.autenticacion.modelos import Usuario
 from app.servicios.bitacora.servicio import registrar
@@ -38,6 +39,9 @@ def factibles(sesion: Session, publicacion_id: int) -> list[Solicitud]:
 
 
 def datos_completos(publicacion: Publicacion) -> bool:
+    # SAH y MFS no usan la tarifa de la convocatoria: su monto sale de la cuenca o de la modalidad.
+    if publicacion.programa.clave in programas.NUEVOS:
+        return publicacion.presupuesto_total is not None
     return None not in (publicacion.presupuesto_total, publicacion.tarifa_por_ha)
 
 

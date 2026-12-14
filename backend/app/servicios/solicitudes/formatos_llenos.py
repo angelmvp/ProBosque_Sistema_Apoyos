@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 
 from app.nucleo.configuracion import obtener_configuracion
 from app.nucleo.excepciones import NoEncontrado
+from app.servicios import programas
 from app.servicios.archivos import firmas
 from app.servicios.solicitudes import conversion
 from app.servicios.autenticacion.modelos import Usuario
@@ -358,6 +359,80 @@ def _llenar_501(sesion: Session, solicitud: Solicitud, folio: str, con_recepcion
     return _guardar(documento)
 
 
+# ---------- FO-PB-501-B (Manejo Forestal Sustentable) ----------
+# Modalidad de apoyo -> renglón de «Concepto y modalidad a solicitar» que se marca.
+RENGLON_501B = {1: "Maderable", 2: "PMF Combinado", 3: "Maderable", 4: "PMF Combinado", 5: "Maderable",
+                6: "PMF Combinado", 7: "No Maderable", 8: "Documento Técnico Unificado", 9: "Unidades para",
+                10: "Informe preventivo"}
+# Requisito -> renglón de la tabla «IV. Documentación presentada».
+DOCUMENTOS_501B = {"identificacion": 1, "curp": 2, "propiedad": 3, "acta_representacion": 4,
+                   "acta_incorporacion": 5, "constitucion": 6, "representacion_legal": 7, "poligono_estudio": 8}
+
+
+def _llenar_501b(sesion: Session, solicitud: Solicitud, folio: str, con_recepcion: bool = True) -> bytes:
+    """Los datos del prestador de servicios forestales no se capturan todavía: quedan en blanco."""
+    documento = Document(str(ruta_formato("fo-pb-501b")))
+    tablas = documento.tables
+    datos = solicitud.datos_501 or {}
+    tipo = datos.get("tipo_persona", "")
+
+    _escribir(_celda(tablas[0], 0, 0), _fecha(solicitud.recibida_en) if con_recepcion else "")
+    _escribir(_celda(tablas[0], 0, 3), folio)
+
+    t = tablas[1]
+    celda = _celda(t, 1, 2)
+    if tipo in TIPOS_PERSONA:
+        _marcar(_parrafo(celda, "Propietario"), TIPOS_PERSONA.index(tipo))
+    elif tipo == "otro":
+        _agregar(_parrafo(celda, "Otro"), f" {datos.get('tipo_persona_otro', '')}")
+    _escribir(_celda(t, 2, 2), datos.get("denominacion"))
+    personas = datos.get("personas") or {}
+    for fila, clave in zip((4, 5, 6, 7), ("solicitante", "secretario", "tesorero", "segunda_beneficiaria")):
+        persona = personas.get(clave) or {}
+        for columna, campo in ((1, "nombre"), (3, "primer_apellido"), (4, "segundo_apellido")):
+            _escribir(_celda(t, fila, columna), persona.get(campo))
+    for texto in dict.fromkeys(GRUPOS_EN_FORMATO.get(g) for g in datos.get("grupos") or []):
+        parrafo = _parrafo(_celda(t, 8, 2), texto) if texto else None
+        if parrafo is not None:
+            _agregar(parrafo, f" ({MARCA})")
+
+    t = tablas[2]
+    _escribir(_celda(t, 2, 0), datos.get("predio_nombre"))
+    _escribir(_celda(t, 4, 0), solicitud.municipio.nombre)
+    _escribir(_celda(t, 4, 1), datos.get("poblacion_localidad"))
+    _escribir(_celda(t, 4, 2), datos.get("superficie_total"))
+
+    renglon = RENGLON_501B.get(programas.numero_modalidad(datos))
+    parrafo = next((p for p in _parrafos(_celda(tablas[3], 1, 0)) if _texto(p).strip().startswith(renglon)),
+                   None) if renglon else None
+    if parrafo is not None:
+        _marcar(parrafo)
+
+    t = tablas[4]
+    _escribir(_celda(t, 2, 1), datos.get("predio_nombre"))
+    _escribir(_celda(t, 3, 1), solicitud.municipio.nombre)
+    _escribir(_celda(t, 4, 1), folio)
+    for item in checklist(sesion, solicitud.id, solicitud.programa.clave, tipo, datos):
+        if item["entregado"] and item["aplica"] and item["clave"] in DOCUMENTOS_501B:
+            _escribir(_celda(tablas[5], DOCUMENTOS_501B[item["clave"]], 1), "X")
+
+    # Firmas: las personas capturadas al enviar; la Delegación, solo cuando ya recibió.
+    if solicitud.enviada_en:
+        claves = ("solicitante", "secretario", "tesorero") if tipo in ("nucleo_agrario", "sociedad", "otro") else (
+            "solicitante", "segunda_beneficiaria", "")
+        for columna, clave in zip((0, 2, 4), claves):
+            nombre = _persona_501(datos, clave) if clave else ""
+            if nombre:
+                _firmar(_celda(tablas[6], 0, columna), nombre)
+            else:
+                _no_aplica(_celda(tablas[6], 0, columna))
+        recepcion = sesion.scalar(select(Recepcion).where(Recepcion.solicitud_id == solicitud.id))
+        if recepcion is not None and con_recepcion:
+            _firmar(_celda(tablas[8], 1, 0), _nombre_cuenta(sesion.get(Usuario, recepcion.receptor_id)),
+                    rotulo="Delegación Regional Forestal")
+    return _guardar(documento)
+
+
 # ---------- FO-PB-502 ----------
 CAMPOS_502 = (  # (fila, columna, clave en datos_502)
     (3, 1, "primer_apellido"), (5, 1, "segundo_apellido"), (7, 1, "nombres"),
@@ -408,7 +483,11 @@ def formato_lleno(sesion: Session, solicitud: Solicitud, clave: str,
 
     registro = folio_de(sesion, solicitud.id) if con_recepcion else None
     folio = registro.valor if registro else ""
-    contenido = (_llenar_501(sesion, solicitud, folio, con_recepcion) if clave == "fo-pb-501a"
+    # En MFS la Solicitud Única es el formato 501-B; la clave que piden las pantallas sigue siendo la misma.
+    if clave == "fo-pb-501a" and solicitud.programa.clave == programas.MFS:
+        clave = "fo-pb-501b"
+    llenar = {"fo-pb-501a": _llenar_501, "fo-pb-501b": _llenar_501b}.get(clave)
+    contenido = (llenar(sesion, solicitud, folio, con_recepcion) if llenar
                  else _llenar_502(sesion, solicitud, folio))
     nombre = next(f.archivo for f in FORMATOS if f.clave == clave).replace("_2026.docx", "")
     return f"{nombre}_{folio or solicitud.prefolio}.docx", contenido

@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.nucleo.configuracion import obtener_configuracion
 from app.nucleo.excepciones import AccesoDenegado, Conflicto, DatosInvalidos, NoEncontrado
+from app.servicios import programas
 from app.servicios.apoyos import calculo as apoyos
 from app.servicios.archivos.almacenamiento import guardar_documento_solicitud, guardar_archivo
 from app.servicios.archivos.modelos import Archivo
@@ -294,6 +295,7 @@ def validar_501(solicitud: Solicitud, sesion: Session | None = None) -> None:
         datos.get("tipo_certificado", "")
     ).strip():
         errores.append({"campo": "datos_501.tipo_certificado", "mensaje": "Campo obligatorio"})
+    errores.extend(_validar_programa(solicitud.programa.clave, datos, superficie_total))
     errores.extend(_validar_refrendo(datos, anios_previos(
         folios.anio_de(sesion, solicitud) if sesion is not None else datetime.now(ZONA).year),
         sesion, str((solicitud.datos_502 or {}).get("curp", "")).strip().upper()))
@@ -302,6 +304,24 @@ def validar_501(solicitud: Solicitud, sesion: Session | None = None) -> None:
     ).strip():
         errores.append({"campo": "datos_501.otro_programa_detalle", "mensaje": "Campo obligatorio"})
     _error_campos(errores, "Revisa los campos obligatorios de la Solicitud Única.")
+
+
+def _validar_programa(programa_clave: str, datos: dict, superficie_total: float) -> list[dict[str, str]]:
+    """Reglas de la solicitud propias de SAH (superficie mínima) y MFS (modalidad y su rango de superficie)."""
+    if programa_clave == programas.SAH and 0 < superficie_total < programas.MINIMO_HA_SAH:
+        return [{"campo": "datos_501.superficie_total",
+                 "mensaje": f"El programa pide al menos {programas.MINIMO_HA_SAH} ha."}]
+    if programa_clave != programas.MFS:
+        return []
+    modalidad = programas.modalidad_de(datos)
+    if modalidad is None:
+        return [{"campo": "datos_501.mfs_modalidad", "mensaje": "Elige la modalidad de apoyo."}]
+    if superficie_total and (
+            (modalidad.mas_de_ha is not None and superficie_total <= modalidad.mas_de_ha)
+            or (modalidad.hasta_ha is not None and superficie_total > modalidad.hasta_ha)):
+        return [{"campo": "datos_501.superficie_total",
+                 "mensaje": f"La superficie no corresponde a la modalidad «{modalidad.nombre}»."}]
+    return []
 
 
 def _ha(valor: float) -> str:

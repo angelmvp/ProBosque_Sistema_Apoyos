@@ -6,6 +6,8 @@ import { fechaCorta } from "@/compartido/formato";
 import { RanurasFotos } from "@/compartido/RanurasFotos";
 import { VisorPdf } from "@/compartido/VisorPdf";
 
+const CON_INFORME = ["capturando_carbono", "servicios_ambientales_hidrologicos"];
+
 type Contrato = { programa_clave: string; estado: string; estado_solicitud: string; actividades: string; fecha_fin: string | null };
 type Foto = { id: number; nombre: string; tipo_mime: string };
 type Informe = { extemporaneo: boolean; evidencias: number; entregado_en: string; archivo_id: number; fotos: Foto[] };
@@ -20,7 +22,7 @@ function VistaPreviaPdf({ archivo }: { archivo: File }) {
 }
 
 /** HU-20 (mockup HU20 «Informe de actividades»): se entrega en su propia pantalla, con el formulario a la
- *  izquierda y el visor del informe a la derecha. Solo Capturando Carbono con contrato firmado. */
+ *  izquierda y el visor del informe a la derecha. Capturando Carbono y SAH, con contrato firmado. */
 export function InformeActividades({ solicitudId, folio }: { solicitudId: number; folio: string }) {
   const [c, setC] = useState<Contrato | null>(null);
   const [informe, setInforme] = useState<Informe | null>(null);
@@ -31,7 +33,7 @@ export function InformeActividades({ solicitudId, folio }: { solicitudId: number
   const cargar = async () => {
     const contrato = await api.obtener<Contrato>(`/api/contratos/mio/${solicitudId}`).catch(() => null);
     setC(contrato);
-    const aplica = contrato?.programa_clave === "capturando_carbono" && contrato.estado === "firmado";
+    const aplica = CON_INFORME.includes(contrato?.programa_clave ?? "") && contrato?.estado === "firmado";
     if (aplica) setInforme(await api.obtener<Informe>(`/api/solicitudes/${solicitudId}/informe-final`).catch(() => null));
   };
   useEffect(() => { void cargar(); }, [solicitudId]);
@@ -53,7 +55,7 @@ export function InformeActividades({ solicitudId, folio }: { solicitudId: number
     } catch (e) { setMensaje(e instanceof ErrorApi ? e.message : (e as Error).message); }
     finally { setEnviando(false); }
   }
-  if (!c || c.programa_clave !== "capturando_carbono" || c.estado !== "firmado") return null;
+  if (!c || !CON_INFORME.includes(c.programa_clave) || c.estado !== "firmado") return null;
   const archivos = `/api/solicitudes/${solicitudId}/informe-final/archivos`;
   return <div className="s2-informe-columnas">
     <section className="s2-tarjeta-consulta">
@@ -70,7 +72,7 @@ export function InformeActividades({ solicitudId, folio }: { solicitudId: number
         <form className="formulario" onSubmit={entregar}>
           <label className="s2-campo">Periodo que se reporta<input readOnly value={c.fecha_fin ? "Hasta " + fechaCorta(c.fecha_fin) : ""} /></label>
           <label className="s2-campo">Actividades realizadas (comprometidas en el contrato)<textarea readOnly rows={3} value={c.actividades} /></label>
-          <label className="s2-campo">Informe final, FO-PB-509-A (PDF)
+          <label className="s2-campo">Informe final{c.programa_clave === "capturando_carbono" && ", FO-PB-509-A"} (PDF)
             <input type="file" accept="application/pdf" onChange={(e) => setPdf(e.target.files?.[0] ?? null)} /></label>
           <span className="s2-etiqueta-campo">Evidencia fotográfica (de 1 a {MAX_FOTOS} fotos, JPG o PNG)</span>
           <RanurasFotos maximo={MAX_FOTOS} alAgregar={agregarFotos} alQuitar={(i) => setFotos(fotos.filter((_, j) => j !== i))}

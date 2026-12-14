@@ -26,9 +26,10 @@ function Contenido() {
   const [porcentaje, setPorcentaje] = useState("");
   const [observaciones, setObservaciones] = useState("");
   const [mensaje, setMensaje] = useState("");
+  const [programa, setPrograma] = useState("");
   const [informe, setInforme] = useState<Informe | null>(null);
   useEffect(() => { api.obtener<{ informe: Informe | null }>(`/api/cumplimiento/solicitudes/${id}/informe`).then((r) => setInforme(r.informe)).catch(() => setInforme(null)); }, [id]);
-  useEffect(() => { api.obtener<{ verificacion: Verificacion | null; visita: Visita | null }>(`/api/cumplimiento/solicitudes/${id}`).then((r) => { setV(r.verificacion); setVisita(r.visita); if (r.visita) setPorcentaje(r.visita.porcentaje_cumplimiento); }).catch((e) => setMensaje(e.message)); }, [id]);
+  useEffect(() => { api.obtener<{ programa_clave: string; verificacion: Verificacion | null; visita: Visita | null }>(`/api/cumplimiento/solicitudes/${id}`).then((r) => { setPrograma(r.programa_clave); setV(r.verificacion); setVisita(r.visita); if (r.visita) setPorcentaje(r.visita.porcentaje_cumplimiento); }).catch((e) => setMensaje(e.message)); }, [id]);
   async function registrarVisita() {
     try { setVisita(await api.enviarJson<Visita>(`/api/cumplimiento/solicitudes/${id}/visita`, { porcentaje_cumplimiento: porcentaje, observaciones })); setMensaje("Visita registrada. La Delegación emitirá su resolución."); }
     catch (e) { setMensaje((e as Error).message); }
@@ -39,19 +40,28 @@ function Contenido() {
     try { setV(await api.enviarJson<Verificacion>(`/api/cumplimiento/solicitudes/${id}/verificacion`, { porcentaje_cumplimiento: porcentaje, observaciones: texto })); setMensaje("Verificación registrada y minuta emitida."); }
     catch (e) { setMensaje((e as Error).message); }
   }
+  // Manejo Forestal Sustentable: no hay visita ni porcentaje; la Delegación acepta o devuelve la bitácora.
+  const esMfs = programa === "manejo_forestal_sustentable";
+  async function resolverEntregable(aceptar: boolean) {
+    try {
+      const r = await api.enviarJson<{ verificacion: Verificacion | null }>(`/api/cumplimiento/solicitudes/${id}/entregable`, { aceptar, observaciones });
+      setV(r.verificacion); if (!aceptar) setInforme(null);
+      setMensaje(aceptar ? "Entregable aceptado y minuta emitida." : "Entregable devuelto a la persona beneficiaria.");
+    } catch (e) { setMensaje((e as Error).message); }
+  }
   if (v === undefined) return <div className="sprint2-page"><p>{mensaje || "Cargando…"}</p></div>;
   return <div className="sprint2-page">
     <Link href="/verificaciones">← Verificaciones</Link>
     <p className="eyebrow">HU-21 · Rol: Delegación Regional Forestal · Solicitud {id}</p>
     <h1>{v ? "Minuta de verificación y solicitud de pago" : "Verificación de cumplimiento"}</h1>
     {mensaje && <p className="s2-mensaje" role="status">{mensaje}</p>}
-    {informe && <section className="tarjeta"><h2>Informe del beneficiario</h2>
+    {informe && <section className="tarjeta"><h2>{esMfs ? "Entregable: bitácora o resolutivo" : "Informe del beneficiario"}</h2>
       <p>Periodo: {informe.periodo_hasta ? `hasta ${fechaCorta(informe.periodo_hasta)}` : "—"} · Entregado el {fechaCorta(informe.entregado_en)}
         {informe.extemporaneo && " (extemporáneo)"} · Evidencias recibidas: {informe.evidencias.length}</p>
       {informe.actividades && <p className="nota">Actividades comprometidas: {informe.actividades}</p>}
       <VisorPdf ruta={`/api/cumplimiento/solicitudes/${id}/informe/archivos/${informe.archivo_id}`} titulo="Informe de actividades"
         nombreDescarga={`informe-${id}.pdf`} alto="45vh" />
-      <h3>Evidencias</h3>
+      {!esMfs && <h3>Evidencias</h3>}
       <div className="acciones">{informe.evidencias.map((e) => {
         const ruta = `/api/cumplimiento/solicitudes/${id}/informe/archivos/${e.id}`;
         return <a key={e.id} href={ruta} target="_blank" rel="noreferrer" title={e.nombre}>
@@ -61,11 +71,18 @@ function Contenido() {
     {visita && <section className="tarjeta"><h2>Visita del técnico de campo</h2>
       <p>Cumplimiento reportado: <strong>{visita.porcentaje_cumplimiento} %</strong> · Evidencias: {visita.evidencias} · {fechaCorta(visita.visitada_en)}</p>
       {visita.observaciones && <p className="nota">{visita.observaciones}</p>}</section>}
-    {!v && tiene("cumplimiento.visitar") && !visita && <section className="tarjeta"><h2>Registrar visita (etapa 1)</h2>
+    {!v && !esMfs && tiene("cumplimiento.visitar") && !visita && <section className="tarjeta"><h2>Registrar visita (etapa 1)</h2>
       <label className="s2-campo">Porcentaje de cumplimiento (0 a 100)<input inputMode="decimal" value={porcentaje} onChange={(e) => setPorcentaje(e.target.value)} /></label>
       <label className="s2-campo">Reporte y observaciones<textarea rows={3} value={observaciones} onChange={(e) => setObservaciones(e.target.value)} /></label>
       <button type="button" className="s2-boton primario" onClick={() => void registrarVisita()}>Registrar visita</button></section>}
-    {!v && !tiene("cumplimiento.verificar") ? null : !v ? <div className="s2-rejilla dos">
+    {!v && !tiene("cumplimiento.verificar") ? null : !v && esMfs ? <section className="tarjeta"><h2>Revisión del entregable</h2>
+      {!informe ? <p className="s2-vacio">La persona beneficiaria todavía no envía su entregable.</p> : <>
+        <label className="s2-campo">Observaciones (obligatorias al devolver)<textarea rows={3} value={observaciones} onChange={(e) => setObservaciones(e.target.value)} /></label>
+        <div className="acciones">
+          <button type="button" className="s2-boton secundario" onClick={() => void resolverEntregable(false)}>Devolver</button>
+          <button type="button" className="s2-boton primario" onClick={() => void resolverEntregable(true)}>Aceptar entregable</button></div>
+      </>}
+    </section> : !v ? <div className="s2-rejilla dos">
       <section className="tarjeta"><h2>Verificación en campo</h2>
         {COMPROBACIONES.map((t, i) => <label key={t} className="s2-check"><input type="checkbox" checked={marcas[i]}
           onChange={(e) => setMarcas(marcas.map((m, j) => (j === i ? e.target.checked : m)))} /> {t}</label>)}
@@ -73,7 +90,7 @@ function Contenido() {
       </section>
       <section className="tarjeta"><h2>Resultado</h2>
         <label className="s2-campo">Porcentaje de cumplimiento (0 a 100)<input inputMode="decimal" value={porcentaje} onChange={(e) => setPorcentaje(e.target.value)} /></label>
-        <p className="nota">Mínimos de referencia: RHF 70 %, PS 100 %, CC 70 %. Cumple o No cumple se determina contra ese mínimo; por debajo se abre un posible incumplimiento y no se solicita el pago.</p>
+        <p className="nota">Mínimos de referencia: RHF 70 %, PS 100 %, CC 70 %{programa === "servicios_ambientales_hidrologicos" && ", SAH 70 % (provisional)"}. Cumple o No cumple se determina contra ese mínimo; por debajo se abre un posible incumplimiento y no se solicita el pago.</p>
         <div className="acciones"><button className="s2-boton primario" onClick={() => void verificar()}>Registrar verificación</button></div>
       </section>
     </div> : <div className="s2-rejilla dos">

@@ -61,8 +61,10 @@ function Contenido() {
                     : solicitud.estado_contrato === "liberado" ? <strong>Mi contrato (firmar)</strong> : "Mi contrato"}</Link>}
                 {solicitud.estado_contrato === "firmado" && <>
                   <Link href={`/mis-pagos?solicitud=${solicitud.id}`}><Icono nombre="dinero" />Mis pagos</Link>
-                  {solicitud.programa_clave === "capturando_carbono" &&
+                  {["capturando_carbono", "servicios_ambientales_hidrologicos"].includes(solicitud.programa_clave) &&
                     <Link href={`/informe-final?solicitud=${solicitud.id}`}><Icono nombre="portapapeles" />Informe final</Link>}
+                  {solicitud.programa_clave === "manejo_forestal_sustentable" &&
+                    <Link href={`/entregables?solicitud=${solicitud.id}`}><Icono nombre="portapapeles" />Entregables</Link>}
                 </>}
                 {solicitud.estado !== "borrador" && <details>
                   <summary><Icono nombre="descarga" />Documentos</summary>

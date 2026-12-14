@@ -121,6 +121,7 @@ Se cambian en `.env` (copia de `.env.ejemplo`) o en `docker-compose.yml`. Despu�
 | `NOTIFICACIONES_ACTIVAS` | `true` (encendido) | Cada persona ve lo que le toca hacer: panel «Te toca» en «Mi inicio» y contadores en los botones y el menú. Con `false` no se calculan ni se muestran | Pedido del equipo (2026-12-13) |
 | `HABILITAR_AUTOLLENADO` | `true` (encendido, solo desarrollo) | Botón «Llenar con datos de prueba» en la solicitud | Para pruebas |
 | `HABILITAR_AUTOCOMPLETAR_INGRESO` | `true` (encendido, solo desarrollo) | En «Ingresar», escribe solo el usuario (p. ej. `solicitante`) y pulsa ↑: completa `@probosque.test` y la contraseña | Para pruebas |
+| `PROGRAMAS_SAH_MFS_ACTIVOS` | **`false` (apagado)** | Entregable opcional: solicitud en línea y flujo de SAH y MFS. Apagado, el sistema trabaja solo con CC, PS y RHF. Para verlos sin tocar la demo: `docker compose -f docker-compose.sah-mfs.yml up --build -d` (http://localhost:3001, base propia). Ver `docs/sah-mfs/README.md` | En paralelo al sistema principal; recorrido solo por la API (equipo, 2026-12-14) |
 | `CARGAR_DATOS_DEMO` | `false` (apagado) | Carga las convocatorias y los expedientes ficticios | Evitar datos ficticios en la demostración (equipo, 2026-12-14) |
 
 Los detalles de cada uno están en `docs/decisiones.md`.

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api } from "@/compartido/api";
+import { useFiltroProgramas } from "@/compartido/programas";
 import { fechaCorta } from "@/compartido/formato";
 import { ProtegidaPorSesion } from "@/compartido/ProtegidaPorSesion";
 
@@ -15,6 +16,7 @@ function Contenido() {
   const [d, setD] = useState<{ casos: Caso[]; registradas: Registrada[] } | null>(null);
   const [error, setError] = useState("");
   const [programa, setPrograma] = useState("");
+  const programas = useFiltroProgramas();
   useEffect(() => {
     api.obtener<{ casos: Caso[]; registradas: Registrada[] }>(`/api/incidencias${programa ? `?programa=${programa}` : ""}`)
       .then(setD).catch((e) => setError(e.message));
@@ -27,9 +29,7 @@ function Contenido() {
     <label className="s2-campo">Programa
       <select value={programa} onChange={(e) => setPrograma(e.target.value)}>
         <option value="">Todos</option>
-        <option value="capturando_carbono">Capturando Carbono</option>
-        <option value="plantaciones_sustentables">Plantaciones Sustentables</option>
-        <option value="restauracion_hidrologico_forestal">Restauración Hidrológico Forestal</option>
+        {programas.map(([clave, nombre]) => <option key={clave} value={clave}>{nombre}</option>)}
       </select></label>
     <section className="tarjeta"><h2>Casos</h2>
       {!d.casos.length ? <p className="s2-vacio">No hay solicitudes contratadas o con incidencias.</p> :

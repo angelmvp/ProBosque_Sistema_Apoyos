@@ -6,6 +6,8 @@ from sqlalchemy.orm import Session
 
 from app.nucleo.excepciones import Conflicto, DatosInvalidos, NoEncontrado
 from app.nucleo.tiempo import ZONA
+from app.servicios import programas
+from app.servicios.apoyos import calculo
 from app.servicios.archivos.almacenamiento import guardar_archivo
 from app.servicios.archivos.modelos import Archivo
 from app.servicios.autenticacion.modelos import Usuario
@@ -77,9 +79,27 @@ def contexto(sesion: Session, solicitud: Solicitud) -> dict:
         "declarado": _declarado(solicitud),
         "recepcion": _recepcion(sesion, solicitud),
         "etiquetas": ETIQUETAS,
+        "sah": _opciones_sah() if solicitud.programa.clave == programas.SAH else None,
         "fundamento_manual_activo": fundamento_manual_activo(),
         "fundamento_legal": fundamento_legal(solicitud.programa.clave, solicitud.programa.nombre),
     }
+
+
+def _opciones_sah() -> dict:
+    """Lo que el dictaminador captura solo en SAH: la cuenca y la tabla de puntaje de sus reglas."""
+    return {"cuencas": [{"clave": clave, "nombre": c.nombre} for clave, c in programas.CUENCAS.items()],
+            "criterios": [{"clave": clave, "criterio": criterio,
+                           "opciones": [{"clave": o, "nombre": n} for o, n, _puntos in opciones]}
+                          for clave, criterio, opciones in programas.CRITERIOS_SAH]}
+
+
+def _capturado_sah(criterios: dict) -> dict:
+    """Cuenca y criterios de SAH, sin valores que no estén en la tabla."""
+    capturado = criterios.get("sah") or {}
+    cuenca = criterios.get("cuenca")
+    return {"cuenca": cuenca if cuenca in programas.CUENCAS else "",
+            "sah": {clave: capturado[clave] for clave, _criterio, opciones in programas.CRITERIOS_SAH
+                    if capturado.get(clave) in {o[0] for o in opciones}}}
 
 
 def _nombre(usuario: Usuario | None) -> str:
@@ -143,6 +163,8 @@ def guardar_borrador(sesion: Session, solicitud: Solicitud, usuario: Usuario, da
         **{clave: bool((datos.get("criterios") or {}).get(clave)) for clave in CRITERIOS_VIABILIDAD},
         "observaciones_viabilidad": str((datos.get("criterios") or {}).get("observaciones_viabilidad") or "").strip(),
     }
+    if solicitud.programa.clave == programas.SAH:
+        dictamen.criterios = {**dictamen.criterios, **_capturado_sah(datos.get("criterios") or {})}
     dictamen.resultado = resultado
     dictamen.fundamento = (datos.get("fundamento") or "").strip()
     dictamen.observaciones = (datos.get("observaciones") or "").strip()
@@ -180,6 +202,11 @@ def emitir(sesion: Session, solicitud: Solicitud, usuario: Usuario, datos: dict)
             if fallan:
                 errores.append({"campo": "resultado",
                                 "mensaje": "No puede proceder: no se cumple " + "; ".join(fallan) + "."})
+            if solicitud.programa.clave == programas.SAH:
+                if not criterios.get("cuenca"):
+                    errores.append({"campo": "cuenca", "mensaje": "Elige la cuenca del predio."})
+                if len(criterios.get("sah") or {}) < len(programas.CRITERIOS_SAH):
+                    errores.append({"campo": "sah", "mensaje": "Captura todos los criterios de puntaje."})
     if errores:
         raise DatosInvalidos("No se puede emitir el dictamen.", errores)
     dictamen.estado = "emitido"
@@ -196,7 +223,11 @@ def emitir(sesion: Session, solicitud: Solicitud, usuario: Usuario, datos: dict)
         *[f"{ETIQUETAS[c]}: {marca(criterios.get(c))}" for c in ETIQUETAS],
         f"Superficie del polígono: {poligono.superficie_calculada_ha:.4f} ha "
         f"(declarada: {poligono.superficie_declarada_ha} ha)",
-        *[f"{texto}: {marca(criterios.get(c))}" for c, texto in CRITERIOS_VIABILIDAD.items()],
+        *([f"{texto}: {marca(criterios.get(c))}" for c, texto in CRITERIOS_VIABILIDAD.items()]
+          if solicitud.programa.clave != programas.SAH else
+          [f"{criterio}: {next((n for o, n, _p in opciones if o == (criterios.get('sah') or {}).get(clave)), 'Sin dato')}"
+           for clave, criterio, opciones in programas.CRITERIOS_SAH]),
+        *([f"Cuenca: {programas.CUENCAS[criterios['cuenca']].nombre}"] if criterios.get("cuenca") else []),
         *([f"Observaciones de viabilidad: {criterios['observaciones_viabilidad']}"]
           if criterios.get("observaciones_viabilidad") else []),
         f"RESULTADO: {'PROCEDE' if dictamen.resultado == 'procede' else 'NO PROCEDE'}",
@@ -215,6 +246,10 @@ def emitir(sesion: Session, solicitud: Solicitud, usuario: Usuario, datos: dict)
     expediente.estado = "dictaminado"
     # D14: un dictamen técnico «no procede» cierra la solicitud como no procedente.
     solicitud.estado = "dictaminada" if dictamen.resultado == "procede" else "no_procedente"
+    # SAH: el monto depende de la cuenca, así que se conoce hasta este dictamen y la priorización lo necesita.
+    if solicitud.programa.clave == programas.SAH and dictamen.resultado == "procede":
+        sesion.flush()
+        solicitud.monto_solicitado = calculo.monto_para_solicitud(sesion, solicitud)
     registrar(sesion, accion="dictamen_tecnico_emitido", recurso=f"solicitud:{solicitud.id}",
               resultado="exitoso", detalle=dictamen.resultado, usuario_id=usuario.id)
     return dictamen

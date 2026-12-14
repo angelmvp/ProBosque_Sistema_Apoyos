@@ -18,8 +18,9 @@ from app.servicios.seguimiento.modelos import DictamenTecnico, Poligono
 from app.servicios.solicitudes.modelos import Solicitud
 
 RADIO_TIERRA_M = 6371008.8
-# Superficie mínima por programa (ha). Solo RHF está definido en las reglas; el resto, por confirmar.
-MINIMOS_HA = {"restauracion_hidrologico_forestal": 0.25}
+# Superficie mínima por programa (ha). RHF y SAH están definidos en las reglas; el resto, por confirmar.
+# MFS depende de la modalidad y se revisa al capturar la solicitud.
+MINIMOS_HA = {"restauracion_hidrologico_forestal": 0.25, "servicios_ambientales_hidrologicos": 20}
 TOLERANCIA_DECLARADA = 0.10  # diferencia aceptada contra la superficie declarada (por confirmar)
 LIMITES_MEXICO = (14.0, 33.5, -119.0, -86.0)  # lat mín, lat máx, lon mín, lon máx
 

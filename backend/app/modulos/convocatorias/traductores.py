@@ -55,4 +55,5 @@ def para_portal(programa, datos: dict) -> ProgramaPortal:
         clave=programa.clave, nombre=programa.nombre, estado=datos["estado"],
         convocatoria_abierta=datos["convocatoria_abierta"],
         publicacion=resumen(datos["publicacion"]), ultima_publicada=resumen(datos["ultima_publicada"]),
+        solicitud_en_linea=programa.solicitud_en_linea,
     )

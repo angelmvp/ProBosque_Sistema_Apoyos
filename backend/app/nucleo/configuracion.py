@@ -26,6 +26,9 @@ class Configuracion(BaseSettings):
                                       "tamano_maximo_pdf_mb", "TAMANO_MAXIMO_PDF_MB"),
     )
     cargar_datos_demo: bool = False
+    # Servicios Ambientales Hidrológicos y Manejo Forestal Sustentable (entregable opcional). Apagado, no admiten
+    # solicitud en línea y el portal se comporta igual que solo con CC, PS y RHF.
+    programas_sah_mfs_activos: bool = False
     # Pedido del equipo (2026-12-14): los formatos se entregan solo en PDF, para que nadie modifique lo que genera
     # el sistema. Con true vuelven las descargas en Word (llenos y en blanco).
     descarga_word_activa: bool = False

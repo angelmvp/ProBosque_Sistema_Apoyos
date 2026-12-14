@@ -10,6 +10,7 @@ y sumarla a REGLAS con su permiso.
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.servicios import programas
 from app.servicios.apoyos import ministraciones
 from app.servicios.apoyos.modelos import CalculoApoyo, Ministracion
 from app.servicios.autenticacion import servicio as autenticacion
@@ -78,7 +79,11 @@ def _mis_solicitudes(sesion: Session, usuario: Usuario):
         if cuenta is None and s.estado in ("contratada", "verificada"):
             yield _pendiente(f"clabe:{s.id}", "mis_solicitudes", f"{base}/datos-bancarios",
                              "Registra tu CLABE para recibir el apoyo", detalle)
-        if (s.estado == "contratada" and s.programa.clave == cumplimiento.CC
+        if (s.estado == "contratada" and s.programa.clave == programas.MFS
+                and cumplimiento.informe_de(sesion, s.id) is None):
+            yield _pendiente(f"entregable:{s.id}", "mis_solicitudes", f"/entregables?solicitud={s.id}",
+                             "Entrega tu bitácora o resolutivo", detalle)
+        if (s.estado == "contratada" and s.programa.clave in cumplimiento.CON_INFORME
                 and cumplimiento.informe_de(sesion, s.id) is None
                 and resultados.obtener(sesion, s.publicacion_id) is not None):
             yield _pendiente(f"informe:{s.id}", "mis_solicitudes", f"/informe-final?solicitud={s.id}",

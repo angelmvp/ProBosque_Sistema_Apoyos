@@ -345,6 +345,34 @@ Igual que PS: por la API el 2026-12-10, sin navegador. Convocatoria id 4: $1,200
 **Nota:** las solicitudes de PS y RHF de `solicitante` (ids 10 y 16) aparecen en su «Mis solicitudes» junto a `CC2026-01`. Con esto quedan también las solicitudes de ejemplo de HU-22 «arriba del tope de 50 ha» en PS y RHF (ids 12 y 18).
 
 
+## Servicios Ambientales Hidrológicos (SAH): recorrido completo por la API (apagado)
+
+**Apagado en el sistema principal** (`PROGRAMAS_SAH_MFS_ACTIVOS=false`). Recorrido el 2026-12-14 por la API, sin navegador, en el segundo entorno (`docker-compose.sah-mfs.yml`, base propia y vacía), con `Escenario` de `app/semillas/flujo_demo.py`. Convocatoria: $1,700,000, sin tarifa. **Las pantallas de SAH no se revisaron a mano.**
+
+| # | HU | Resultado | Estado |
+|---|----|-----------|--------|
+| 1 | HU-03 | convocatoria publicada solo con presupuesto | ✅ API |
+| 2 a 6 | HU-04 a 12 | `solicitante` 25 ha cuenca alta, `solicitante2` 500 ha alta, `solicitante3` 30 ha media/baja, `solicitante4` 25 ha alta con certificado FSC y `solicitante5` 400 ha alta: las 5 `factible`. Rechazados: 10 ha (mínimo 20) y dictamen sin cuenca ni criterios. Montos al dictaminar: $87,500, $1,400,000 (**tope de 400 ha**), $45,000, $90,000 (tarifa FSC) y $1,400,000 | ✅ API |
+| 7 a 9 | HU-13 a 16 | propuesta, acta y resultados: 4 aprobadas; la de menor puntaje queda fuera por presupuesto | ✅ API |
+| 10 a 12 | HU-17 a 22 | contratos con actividades de SAH, firmados y validados; apoyo en 70/30 (firma y verificación) y primer pago con cheque | ✅ API |
+| 13 y 14 | HU-20 y 21 | sin informe final no se admite la visita; con informe, tres al 100 % `verificada` y una al 50 % `posible_incumplimiento` (mínimo 70 %, provisional) | ✅ API |
+| 15 y 16 | HU-23, 24 y 26 | 3 `pagada`. El cierre se rechaza (409) porque queda un `posible_incumplimiento` sin resolver, como en los otros programas | ✅ API |
+
+## Manejo Forestal Sustentable (MFS): recorrido completo por la API (apagado)
+
+**Apagado en el sistema principal**, mismas condiciones que SAH. Convocatoria: $500,000, sin tarifa. **Las pantallas de MFS, incluida HU-58, no se revisaron a mano.**
+
+| # | HU | Resultado | Estado |
+|---|----|-----------|--------|
+| 1 | HU-03 | convocatoria publicada solo con presupuesto | ✅ API |
+| 2 a 6 | HU-04 a 12 | `solicitante` 25 ha modalidad 5, `solicitante2` 300 ha modalidad 1 y `solicitante3` 25 ha modalidad 7: `factible`. Rechazados: sin modalidad, superficie fuera del rango y envío sin el polígono del estudio | ✅ API |
+| 7 a 9 | HU-13 a 16 | propuesta, acta y resultados: las 3 aprobadas | ✅ API |
+| 10 a 12 | HU-17 a 22 | contratos con actividades de MFS; montos $30,000, $165,000 y $25,000 en 70/30 | ✅ API |
+| 13 y 14 | HU-58 | no admite informe final ni visita de verificación; modalidad distinta indica el entregable correcto (CA-2); bitácora registrada (CA-1); devolver exige motivo, se devuelve, se reenvía y la Delegación acepta: `verificada` | ✅ API |
+| 15 y 16 | HU-23, 24 y 26 | los dos pagos con cheque, `pagada`, y convocatoria cerrada: las 3 en **`concluida`** | ✅ API |
+
+**Sin revisar en SAH y MFS:** las pantallas, el contenido de los PDF (contrato, dictamen y 501-B; solo se comprobó que la solicitud llena se descarga) y el filtro de programas. No son pruebas de `pytest`.
+
 ## Avance de la rama `cambios-2026-12-13` (2026-12-13)
 
 - [x] Quitar el máximo de cupos; el corte es solo por presupuesto (migración 0015).

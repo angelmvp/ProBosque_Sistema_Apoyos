@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.nucleo.excepciones import DatosInvalidos
+from app.servicios import programas
 from app.servicios.autenticacion.modelos import Usuario
 from app.servicios.catalogo import servicio as catalogo
 from app.servicios.requisitos.modelos import ConceptoSuperficie
@@ -46,6 +47,8 @@ def datos_501(sesion: Session, solicitud: Solicitud, tipo_persona: str = "propie
         ConceptoSuperficie.programa_clave == solicitud.programa.clave
     ).order_by(ConceptoSuperficie.orden))
     cp = _cp_de(sesion, solicitud)
+    # SAH pide al menos 20 ha; en MFS la superficie debe caber en la modalidad (la 5: más de 7 y hasta 95 ha).
+    superficie = "25" if solicitud.programa.clave in programas.NUEVOS else "5"
     personas = {
         clave: {"nombre": n, "primer_apellido": a, "segundo_apellido": b}
         for clave, (n, a, b) in {"solicitante": _titular(solicitud), **PERSONAS}.items()
@@ -62,8 +65,9 @@ def datos_501(sesion: Session, solicitud: Solicitud, tipo_persona: str = "propie
         "predio_codigo_postal": cp.codigo_postal if cp else "",
         "poblacion_localidad": cp.asentamiento if cp else "San Miguel de Prueba",
         "pmf_vigente": "si", "cuenta_certificado": "si", "tipo_certificado": "Certificado de plantación",
-        "superficie_total": "5",
-        "superficies": {concepto.clave: "5"} if concepto else {},
+        "superficie_total": superficie,
+        "superficies": {concepto.clave: superficie} if concepto else {},
+        **({"mfs_modalidad": "5"} if solicitud.programa.clave == programas.MFS else {}),
         "otro_programa_beneficiado": "no", "otro_programa_detalle": "",
         "mantenimiento_navidena_anio": "",
         "declaratoria_no_litigio": True,

@@ -5,9 +5,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.nucleo.excepciones import DatosInvalidos
+from app.servicios import programas
 from app.servicios.publicacion.modelos import Publicacion
-from app.servicios.requisitos.modelos import ConceptoSuperficie, SuperficieSolicitud
+from app.servicios.requisitos.modelos import ConceptoSuperficie, DocumentoSolicitud, Requisito, SuperficieSolicitud
 from app.servicios.requisitos.servicio import CONCEPTOS_CON_ANIO
+from app.servicios.seguimiento.modelos import DictamenTecnico
 from app.servicios.solicitudes.modelos import Solicitud
 
 # Topes de superficie por solicitud, en hectáreas. CC y PS: según las RO. RHF: ficticio, por confirmar.
@@ -50,10 +52,47 @@ def superficie_apoyable(sesion: Session, solicitud: Solicitud) -> Decimal:
     return sum((_decimal(ha) for clave, ha in filas if clave not in CONCEPTOS_CON_ANIO), Decimal("0"))
 
 
-def monto_para_solicitud(sesion: Session, solicitud: Solicitud) -> Decimal | None:
-    """Monto con la tarifa de la convocatoria; `None` si la convocatoria no tiene tarifa."""
+def certificado_validado(sesion: Session, solicitud_id: int) -> bool:
+    """SAH: el certificado FSC cuenta solo si se entregó y la Delegación lo aceptó."""
+    return sesion.scalar(
+        select(DocumentoSolicitud.solicitud_id).join(Requisito, Requisito.id == DocumentoSolicitud.requisito_id)
+        .where(DocumentoSolicitud.solicitud_id == solicitud_id, Requisito.clave == "certificado_manejo",
+               DocumentoSolicitud.entregado.is_(True), DocumentoSolicitud.resultado == "cumple")) is not None
+
+
+def cuenca_de(sesion: Session, solicitud_id: int) -> programas.Cuenca | None:
+    dictamen = sesion.scalar(select(DictamenTecnico).where(DictamenTecnico.solicitud_id == solicitud_id))
+    return programas.CUENCAS.get((dictamen.criterios or {}).get("cuenca")) if dictamen is not None else None
+
+
+def proyectar(sesion: Session, solicitud: Solicitud) -> tuple[Decimal, Decimal, bool, Decimal | None] | None:
+    """`(monto, superficie_considerada, tope_aplicado, tarifa)`; `None` si todavía no se puede calcular.
+
+    CC, PS y RHF: tarifa de la convocatoria. SAH: tarifa según la cuenca del dictamen técnico y el certificado.
+    MFS: monto fijo de la modalidad, sin tarifa por hectárea."""
+    clave = solicitud.programa.clave
+    if clave == programas.MFS:
+        modalidad = programas.modalidad_de(solicitud.datos_501)
+        if modalidad is None:
+            return None
+        return redondear(modalidad.monto), superficie_apoyable(sesion, solicitud), False, None
+    if clave == programas.SAH:
+        cuenca = cuenca_de(sesion, solicitud.id)
+        if cuenca is None:
+            return None
+        fsc = certificado_validado(sesion, solicitud.id)
+        tarifa, tope = (cuenca.tarifa_fsc, cuenca.tope_ha_fsc) if fsc else (cuenca.tarifa, cuenca.tope_ha)
+        superficie = superficie_apoyable(sesion, solicitud)
+        considerada = min(superficie, tope)
+        return redondear(considerada * tarifa), considerada, superficie > tope, tarifa
     convocatoria = sesion.get(Publicacion, solicitud.publicacion_id) if solicitud.publicacion_id else None
     if convocatoria is None or convocatoria.tarifa_por_ha is None:
         return None
-    return calcular_monto(superficie_apoyable(sesion, solicitud), solicitud.programa.clave,
-                          convocatoria.tarifa_por_ha)[0]
+    return (*calcular_monto(superficie_apoyable(sesion, solicitud), clave, convocatoria.tarifa_por_ha),
+            convocatoria.tarifa_por_ha)
+
+
+def monto_para_solicitud(sesion: Session, solicitud: Solicitud) -> Decimal | None:
+    """Monto del apoyo; `None` si todavía falta el dato del que depende."""
+    proyeccion = proyectar(sesion, solicitud)
+    return None if proyeccion is None else proyeccion[0]

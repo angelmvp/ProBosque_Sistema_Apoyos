@@ -13,6 +13,7 @@ from app.servicios.archivos.almacenamiento import ruta_de_archivo
 from app.servicios.archivos.modelos import Archivo
 from app.servicios.autenticacion.dependencias import usuario_actual
 from app.servicios.autenticacion.modelos import Usuario
+from app.servicios import programas
 from app.servicios.expedientes import etapas, servicio
 from app.servicios.publicacion import servicio as publicaciones
 from app.servicios.publicacion.modelos import Publicacion
@@ -68,6 +69,8 @@ def detalle(expediente_id: int, usuario: Usuario = Depends(usuario_actual),
     if solicitud:
         # La solicitud llena en PDF: se arma al consultarla (ids negativos, no son filas del expediente).
         for numero, (clave, etiqueta) in enumerate(FORMATOS_LLENOS, start=1):
+            if solicitud.programa.clave == programas.MFS:  # su Solicitud Única es el formato 501-B
+                etiqueta = etiqueta.replace("501-A", "501-B")
             documentos.append(DocumentoExpedienteSalida(
                 id=-numero, origen="generado", tipo=clave, etiqueta=etiqueta, etapa=etapas.etapa_de("generado", clave),
                 nombre_original=f"{clave}_{e.folio}.pdf",
