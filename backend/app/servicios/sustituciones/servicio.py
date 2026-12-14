@@ -63,8 +63,11 @@ def monto_comprometido(sesion: Session, solicitud: Solicitud) -> Decimal:
 def presupuesto_libre(sesion: Session, publicacion: Publicacion) -> Decimal:
     solicitudes = sesion.scalars(select(Solicitud).where(Solicitud.publicacion_id == publicacion.id,
                                                          Solicitud.estado.in_(COMPROMETEN)))
-    return Decimal(publicacion.presupuesto_total) - sum((monto_comprometido(sesion, s) for s in solicitudes),
-                                                        Decimal(0))
+    # Si el comité autorizó un monto distinto para el corte, ese es el dinero disponible (2026-12-13).
+    priorizacion = sesion.scalar(select(Priorizacion).where(Priorizacion.publicacion_id == publicacion.id))
+    total = Decimal(priorizacion.monto_autorizado) if priorizacion is not None and \
+        priorizacion.monto_autorizado is not None else Decimal(publicacion.presupuesto_total)
+    return total - sum((monto_comprometido(sesion, s) for s in solicitudes), Decimal(0))
 
 
 def monto_liberado(sesion: Session, baja: Solicitud) -> Decimal:
@@ -158,6 +161,10 @@ def aplicar(sesion: Session, baja_id: int, usuario: Usuario, candidata_id: int |
     viables = [c for c in lista if c["cabe"]]
     if not viables:
         raise Conflicto("Ningún candidato de la lista de espera cabe en el presupuesto liberado.")
+    # El sistema no escoge a quien reemplaza: lo decide el Comité y se registra aquí (2026-12-13).
+    if candidata_id is None:
+        raise DatosInvalidos("Elige a la persona que el Comité decidió incorporar.",
+                             [{"campo": "candidata_id", "mensaje": "Elige a la candidata de la lista de espera."}])
     elegida = viables[0]
     if candidata_id is not None:
         elegida = next((c for c in lista if c["solicitud_id"] == candidata_id), None)
@@ -165,10 +172,10 @@ def aplicar(sesion: Session, baja_id: int, usuario: Usuario, candidata_id: int |
             raise Conflicto("La candidata no está en la lista de espera de la convocatoria.")
         if not elegida["cabe"]:
             raise Conflicto("El monto de la candidata no cabe en el presupuesto liberado.")
+    if not (motivo or "").strip():
+        raise DatosInvalidos("Registra la decisión del Comité.",
+                             [{"campo": "motivo", "mensaje": "Escribe la decisión o el acuerdo del Comité."}])
     motivo = (motivo or "").strip()
-    if elegida is not viables[0] and not motivo:
-        raise DatosInvalidos("Elegir una candidata distinta de la primera viable exige motivo.",
-                             [{"campo": "motivo", "mensaje": "Escribe por qué no se elige a la primera candidata."}])
     omitidas = [{"folio": c["folio"], "orden": c["orden"],
                  "motivo": "No cabe en el presupuesto liberado" if not c["cabe"] else "No elegida"}
                 for c in lista if c["orden"] < elegida["orden"]]
