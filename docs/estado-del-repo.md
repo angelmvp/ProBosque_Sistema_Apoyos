@@ -75,7 +75,7 @@ Estado: **Hecha** = backend, pantalla y pruebas en el repo · **Pendiente** = si
 
 ## Diagramas de ciclo de vida (para la demo)
 
-Un diagrama de flujo por programa, con la HU, el rol y la pantalla en cada paso, y debajo la tabla de trazabilidad: [CC](diagramas/ciclo-de-vida-cc.html), [PS](diagramas/ciclo-de-vida-ps.html) y [RHF](diagramas/ciclo-de-vida-rhf.html). Se abren en el navegador. Se editan a mano (el generador se borró el 2026-12-13).
+Un diagrama de flujo por programa, con la HU, el rol y la pantalla en cada paso, y debajo la tabla de trazabilidad: [CC](diagramas/ciclo-de-vida-cc_conUsuarios.html), [PS](diagramas/ciclo-de-vida-ps_conUsuarios.html) y [RHF](diagramas/ciclo-de-vida-rhf_conUsuarios.html). Los opcionales, con pasos numerados y guía de prueba: [SAH](diagramas/ciclo-de-vida-sah_conUsuarios.html) y [MFS](diagramas/ciclo-de-vida-mfs_conUsuarios.html). Se abren en el navegador. Se editan a mano (el generador se borró el 2026-12-13).
 
 **Trazabilidad (cruce del 2026-12-07)** entre el backlog (`Backlog_PROBOSQUE_v5.xlsx`, hojas Backlog y Trazabilidad) y la matriz de módulos (`PROBOSQUE_Modulos_Trazabilidad.xlsx`, hoja Necesidades).
 - En las 28 historias de los diagramas, el módulo de la historia en el backlog coincide con el que la matriz asigna a su necesidad.

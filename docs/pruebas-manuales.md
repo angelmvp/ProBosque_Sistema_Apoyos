@@ -304,7 +304,7 @@ Datos: el escenario de demostración (`docker compose exec backend python -m app
 
 **E. Acceso denegado:** con cada rol abre una pantalla que no es suya (por ejemplo `/comite` con `unidad.juridica`).
 
-**F. Ciclo de vida completo de Capturando Carbono (diagrama `ciclo-de-vida-cc.html`)** — parte de una solicitud `aprobada` y publicada (recorrido A). Hazlo dos veces: con 5 ha o menos y con más de 5 ha.
+**F. Ciclo de vida completo de Capturando Carbono (diagrama `ciclo-de-vida-cc_conUsuarios.html`)** — parte de una solicitud `aprobada` y publicada (recorrido A). Hazlo dos veces: con 5 ha o menos y con más de 5 ha.
 1. `direccion.restauracion` elabora y envía el contrato; `unidad.juridica` lo libera (HU-17). [ ]
 2. `solicitante` sube el firmado; `delegacion.toluca` lo acepta → `contratada` (HU-18). Opcional: registra la CLABE (HU-19). [ ]
 3. `finanzas` calcula: 100 % al final (5 ha o menos) o 70/30 (más de 5 ha) (HU-22). [ ]
@@ -314,12 +314,12 @@ Datos: el escenario de demostración (`docker compose exec backend python -m app
 7. `direccion.restauracion` solicita la última ministración; `finanzas` la paga → `pagada` (HU-23, HU-24). [ ]
 8. `direccion.restauracion` cierra la convocatoria → `concluida`; `solicitante` lo ve en `/mi-resultado` (HU-26, HU-28). [ ]
 
-**G. Ciclo de vida completo de Plantaciones Sustentables (`ciclo-de-vida-ps.html`)** — igual que F, pero sin informe final y siempre en dos pagos.
+**G. Ciclo de vida completo de Plantaciones Sustentables (`ciclo-de-vida-ps_conUsuarios.html`)** — igual que F, pero sin informe final y siempre en dos pagos.
 1. Contrato, liberación y firma → `contratada` (HU-17, HU-18). [ ]
 2. `finanzas` calcula 70/30 (HU-22); se solicita y paga la 1.ª ministración (HU-23, HU-24). [ ]
 3. `delegacion.toluca` verifica: con 99 % → `posible_incumplimiento` (probar en otra solicitud); con 100 % → `verificada` (HU-21). [ ]
 4. Última ministración del 30 % → `pagada`; cierre → `concluida` (HU-23, HU-24, HU-26). [ ]
 
-**H. Ciclo de vida completo de Restauración Hidrológico-Forestal (`ciclo-de-vida-rhf.html`)** — igual que G con el mínimo del 70 %. En la demo la convocatoria de RHF ya está cerrada: revisa su resumen en `/cierre` y que no deja operar; para recorrerlo desde el contrato, usa una base limpia o una convocatoria nueva de RHF. [ ]
+**H. Ciclo de vida completo de Restauración Hidrológico-Forestal (`ciclo-de-vida-rhf_conUsuarios.html`)** — igual que G con el mínimo del 70 %. En la demo la convocatoria de RHF ya está cerrada: revisa su resumen en `/cierre` y que no deja operar; para recorrerlo desde el contrato, usa una base limpia o una convocatoria nueva de RHF. [ ]
 
 **I. Baja y sustitución** — una `contratada` de CC no cumple (HU-21) → `unidad.juridica` la da de baja con evidencia (HU-25) → `direccion.general` sustituye con la lista de espera (HU-35) → la sustituta está `aprobada` y recibe contrato (HU-17). Gasta datos de la demo: hazlo al final. [ ]

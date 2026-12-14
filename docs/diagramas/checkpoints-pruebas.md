@@ -3,7 +3,7 @@
 Dónde va la prueba manual del ciclo de vida de cada programa, para que cualquier sesión (persona o Claude) la retome sin repetir pasos. **Actualiza este archivo al terminar cada paso.**
 
 - **Después de bajar cambios del frontend usa `docker compose up --build -d -V`** (se agregó `leaflet`; sin `-V` el contenedor conserva las dependencias viejas).
-- Orden y usuarios: `ciclo-de-vida-cc_conUsuarios.html`, `ciclo-de-vida-ps_conUsuarios.html` y `ciclo-de-vida-rhf_conUsuarios.html` (esta carpeta).
+- Orden y usuarios: `ciclo-de-vida-cc_conUsuarios.html`, `ciclo-de-vida-ps_conUsuarios.html` y `ciclo-de-vida-rhf_conUsuarios.html` (esta carpeta). Opcionales, en el segundo entorno: `ciclo-de-vida-sah_conUsuarios.html` y `ciclo-de-vida-mfs_conUsuarios.html`, con los pasos numerados.
 - Pasos detallados: `docs/pruebas-manuales.md`, sección 4 (HU-04 a HU-26) y sección 5 (recorridos A y F).
 - Manda el backlog `Backlog_PROBOSQUE_v5.xlsx` (Google Drive). Lo ya resuelto: `docs/decisiones.md`.
 - Contraseña de todos los usuarios de prueba: `admin123`. La base se recorre desde cero (no se carga `flujo_demo`).

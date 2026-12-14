@@ -6,6 +6,8 @@ La especificación está en `docs/OpcionalesEntregables/sah-mfs-sistema-aparte.m
 **Estado (2026-12-14): recorrido completo por la API** (tablas en `docs/diagramas/checkpoints-pruebas.md`). Sin prueba manual de
 pantallas, sin pruebas de `pytest` y sin `npm run tipos`.
 
+**Para probar paso a paso:** abre `docs/diagramas/ciclo-de-vida-sah_conUsuarios.html` o `docs/diagramas/ciclo-de-vida-mfs_conUsuarios.html`.
+
 ## Cómo prender y apagar
 - Segundo entorno: `docker compose -f docker-compose.sah-mfs.yml up --build -d` → http://localhost:3001 (API :8001, base :5433).
   Usa **siempre** `-f`: sin él actúas sobre la demo.

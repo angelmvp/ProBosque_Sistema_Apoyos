@@ -670,3 +670,10 @@ Ver `docs/sah-mfs/README.md`. Apagado por omisión (`PROGRAMAS_SAH_MFS_ACTIVOS`)
 - MFS: se conservan la visita y el polígono (HU-09 y HU-10); la Delegación Regional acepta el entregable en la pantalla de verificación, en lugar de la visita.
 - MFS: el polígono del estudio se adjunta en PDF (las reglas piden shapefile); el puntaje es el actual y el 501-B sale sin los datos del prestador de servicios.
 - HU-58: «Adjuntar» admite un solo PDF (la bitácora o el resolutivo).
+
+## Diagramas de SAH y MFS, y retiro de los diagramas sin usuarios (pedido del equipo, 2026-12-14)
+
+- Nuevos: `docs/diagramas/ciclo-de-vida-sah_conUsuarios.html` y `ciclo-de-vida-mfs_conUsuarios.html`. Títulos y roles del backlog v5 de Drive, usuarios de `semillas/roles.py`, con pasos numerados y una guía de prueba.
+- Se borraron `ciclo-de-vida-cc.html`, `-ps.html` y `-rhf.html`; quedan sus versiones `_conUsuarios`.
+- Las historias que el backlog no marca para el programa llevan ✱ (en MFS, entre otras, HU-09 y HU-10). SAH no dibuja la HU-19: se paga con cheque y el backlog no la marca, aunque el portal sí ofrece registrar la CLABE.
+- HU-10.5, HU-21.5 y la revisión del entregable de HU-58 no están en el backlog; se indica en cada diagrama.
