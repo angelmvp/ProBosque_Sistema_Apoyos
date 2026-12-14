@@ -42,6 +42,8 @@ class Configuracion(BaseSettings):
     # HU-10.5 (corrección del profesor, 2026-12-09): la Delegación Regional valida el polígono levantado
     # antes del dictamen técnico. Activa por omisión; con false el polígono pasa directo al dictaminador.
     validacion_poligono_activa: bool = True
+    # HU-11 y HU-12: campo de fundamento escrito a mano. Apagado; el fundamento legal sale solo.
+    fundamento_manual_activo: bool = False
     # HU-16 (pedido del equipo): el PDF de los resultados lleva el nombre completo, como el listado oficial de
     # PROBOSQUE. Con false lleva el nombre censurado de la tabla pública (HU-16-CA-4).
     resultados_nombre_completo: bool = True

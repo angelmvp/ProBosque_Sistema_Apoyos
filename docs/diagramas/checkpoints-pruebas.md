@@ -75,7 +75,7 @@ El equipo pidió borrar las convocatorias y solicitudes de las pruebas anteriore
 - Para reconstruir: `CARGAR_DATOS_DEMO=false docker compose up --build -d`. Sin la variable, la semilla vuelve a crear las convocatorias de ejemplo.
 - Convocatoria de PS **id 5**: 13 al **20 de diciembre de 2026**, $160,000, $10,000/ha, tope 150 ha. Tres solicitudes de 5 ha caben; la cuarta va a lista de espera.
 - Datos y archivos de prueba: `Downloads/Documentos Para el sistema PROBOSQUE` (`datos-de-prueba.txt`).
-- **Acompañantes para la demostración (2026-12-14):** `docker compose exec backend python -m app.semillas.acompanantes ps` (o `cc`, `rhf`) abre un menú con el siguiente paso de `solicitante2` a `4`; nada avanza solo (ver README). PS: ids 91 a 93, `PS2026-02` a `04`, con visita cerrada y polígono levantado, **pendiente de validar** (regresadas a «por validar» a pedido del equipo). `PS2026-01` ya está validada. Falta probar el menú completo en vivo.
+- **Acompañantes para la demostración (2026-12-14):** `docker compose exec backend python -m app.semillas.acompanantes ps` (o `cc`, `rhf`) abre un menú con el siguiente paso de `solicitante2` a `4`; nada avanza solo (ver README). PS: ids 91 a 93, `PS2026-02` a `04`, con visita, polígono validado y dictamen técnico «Procede» (2026-12-14). El menú ya se probó en vivo hasta HU-11.
 
 | # | HU | Usuario | Resultado esperado | Estado |
 |---|----|---------|--------------------|--------|
@@ -88,9 +88,10 @@ El equipo pidió borrar las convocatorias y solicitudes de las pruebas anteriore
 | — | formatos llenos en PDF (pedido del equipo) | `delegacion.toluca`, expediente | 501-A y 502 en PDF desde `/recepcion/{id}` y en «Documentos generados» del expediente | ✅ aplicado y confirmado por el equipo el 2026-12-14 |
 | 4 | HU-07 y 08 | `delegacion.toluca` | folio `PS2026-01`, `recibida` (con faltantes: `con_faltantes`) | ✅ hecho (2026-12-14): id 90 → `PS2026-01`, recibida a mano. Las ids 91 a 93 → `PS2026-02` a `04`, recibidas por la API. HU-08 (faltantes) no se probó |
 | 5 | HU-09 | `coordinador.tecnico`, técnico asignado | visita y diagnóstico, `diagnosticado` | ✅ hecho: visita de `PS2026-01` cerrada con evidencias. `PS2026-02` a `04` siguen en la cola de visitas |
-| 6 | HU-10 y 10.5 | técnico, `delegacion.toluca` | polígono levantado y validado | ▶ siguiente: `PS2026-01` validada por `delegacion.toluca` (2026-12-14); faltan `PS2026-02` a `04`, con el menú de acompañantes. 🔧 2026-12-14 (profesor): la pantalla ahora trae los datos registrados, visor de identificación y documentos del predio y «Ver expediente»; **falta revisarla a mano**. Sirve para los 3 programas |
-| 7 | HU-11 | `tecnico.dictaminador` | `dictaminada` | |
-| 8 | HU-12 | `unidad.juridica` | `factible` | |
+| 6 | HU-10 y 10.5 | técnico, `delegacion.toluca` | polígono levantado y validado | ✅ hecho (2026-12-14): los 4 polígonos `validado` (`PS2026-02` a `04` con el menú de acompañantes). 🔧 2026-12-14 (profesor): la pantalla trae los datos registrados, visor de identificación y documentos del predio y «Ver expediente»; **falta confirmar la revisión a mano** (se puede ver en `/poligonos/90`). Sirve para los 3 programas |
+| — | corrección del profesor a HU-11 y HU-12 | `tecnico.dictaminador`, `unidad.juridica` | «Fundamento legal» automático según el programa en pantalla y en el PDF; cuadro de fundamento escrito a mano apagado (`FUNDAMENTO_MANUAL_ACTIVO=false`, pedido del equipo). Ver `docs/decisiones.md` («Fundamento legal en los dictámenes…») | 🔧 aplicada el 2026-12-14. Técnico ✅ revisado en el paso 7; **jurídico: revisar en el paso 8**. Los artículos, por validar con la Unidad Jurídica |
+| 7 | HU-11 | `tecnico.dictaminador` | `dictaminada` | ✅ hecho (2026-12-14): `PS2026-01` «Procede» con las 3 casillas de viabilidad, PDF (archivo 336) con fundamento legal y minuta. `PS2026-02` a `04` «Procede» sin viabilidad, con el menú de acompañantes |
+| 8 | HU-12 | `unidad.juridica` | `factible` | ▶ siguiente: las 4 están `dictaminada` |
 | 9 | HU-13 y 14 | `direccion.restauracion` | propuesta con corte por presupuesto y lista de espera | |
 | 10 | HU-15 | `direccion.general` | acta, `aprobada` | |
 | 11 | HU-16 y 28 | `direccion.restauracion`, `solicitante` | resultados publicados y `/mi-resultado` | |

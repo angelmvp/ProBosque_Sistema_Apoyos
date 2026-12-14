@@ -11,6 +11,7 @@ from app.servicios.archivos.modelos import Archivo
 from app.servicios.autenticacion.modelos import Usuario
 from app.servicios.bitacora.servicio import registrar
 from app.servicios.seguimiento import expediente as exp, poligonos, visitas
+from app.servicios.seguimiento.fundamento import fundamento_legal, fundamento_manual_activo
 from app.servicios.seguimiento.modelos import DictamenTecnico
 from app.servicios.solicitudes.modelos import Recepcion, Solicitud
 from app.servicios.solicitudes.pdf import construir_pdf
@@ -76,6 +77,8 @@ def contexto(sesion: Session, solicitud: Solicitud) -> dict:
         "declarado": _declarado(solicitud),
         "recepcion": _recepcion(sesion, solicitud),
         "etiquetas": ETIQUETAS,
+        "fundamento_manual_activo": fundamento_manual_activo(),
+        "fundamento_legal": fundamento_legal(solicitud.programa.clave, solicitud.programa.nombre),
     }
 
 
@@ -161,7 +164,7 @@ def emitir(sesion: Session, solicitud: Solicitud, usuario: Usuario, datos: dict)
     dictamen.criterios = criterios
     poligono = poligonos.obtener(sesion, solicitud.id)
     errores = []
-    if not dictamen.fundamento:
+    if fundamento_manual_activo() and not dictamen.fundamento:
         errores.append({"campo": "fundamento", "mensaje": "El fundamento es obligatorio."})
     if criterios["recibe_otro_pago_ambiental"]:
         dictamen.resultado = "no_procede"
@@ -197,7 +200,8 @@ def emitir(sesion: Session, solicitud: Solicitud, usuario: Usuario, datos: dict)
         *([f"Observaciones de viabilidad: {criterios['observaciones_viabilidad']}"]
           if criterios.get("observaciones_viabilidad") else []),
         f"RESULTADO: {'PROCEDE' if dictamen.resultado == 'procede' else 'NO PROCEDE'}",
-        f"Fundamento: {dictamen.fundamento}",
+        f"Fundamento legal: {ctx['fundamento_legal']}",
+        *([f"Fundamento: {dictamen.fundamento}"] if fundamento_manual_activo() else []),
         *([f"Restricción: {dictamen.restriccion}"] if dictamen.restriccion else []),
         f"Observaciones: {dictamen.observaciones or 'Sin observaciones'}",
     ]
@@ -206,7 +210,8 @@ def emitir(sesion: Session, solicitud: Solicitud, usuario: Usuario, datos: dict)
     exp.agregar_documento(sesion, expediente, archivo.id, "dictamen_tecnico", "Dictamen técnico")
     exp.minuta_de_paso(sesion, expediente, "Dictamen técnico", "dictamen_tecnico", [
         f"Resultado: {'PROCEDE' if dictamen.resultado == 'procede' else 'NO PROCEDE'}.",
-        f"Fundamento: {dictamen.fundamento}"], _nombre(usuario))
+        f"Fundamento: {dictamen.fundamento}" if fundamento_manual_activo()
+        else f"Observaciones: {dictamen.observaciones or 'Sin observaciones'}"], _nombre(usuario))
     expediente.estado = "dictaminado"
     # D14: un dictamen técnico «no procede» cierra la solicitud como no procedente.
     solicitud.estado = "dictaminada" if dictamen.resultado == "procede" else "no_procedente"

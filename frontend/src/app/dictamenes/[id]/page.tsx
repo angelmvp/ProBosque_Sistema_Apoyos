@@ -17,7 +17,7 @@ const MapaPredio = dynamic(() => import("../../poligonos/[id]/MapaPredio"), { ss
 type Evidencia = { id: number; url: string; nombre: string; tipo_mime: string };
 type Detalle = {
   folio: string | null; programa: string; municipio: string;
-  contexto: { expediente_completo: boolean; pendientes: string[]; automaticos: Record<string, boolean>; etiquetas: Record<string, string>;
+  contexto: { expediente_completo: boolean; pendientes: string[]; automaticos: Record<string, boolean>; etiquetas: Record<string, string>; fundamento_legal: string; fundamento_manual_activo: boolean;
     poligono: { vertices: { lat: number; lon: number }[]; superficie_calculada_ha: number; superficie_declarada_ha: number | null;
       diferencia_porcentaje: number | null; elegible: boolean; motivo: string; capturado_en: string | null } | null;
     visita: { estado: string; cerrada_en: string | null; tecnico: string; evidencias: Evidencia[];
@@ -159,7 +159,10 @@ function Contenido() {
           <p className={crit.recibe_otro_pago_ambiental ? "s2-mensaje error" : "s2-nota"}>
             <strong>Regla:</strong> si el predio ya recibe otro pago por servicios ambientales, el dictamen no puede proceder:
             se emite como «No procede».{crit.recibe_otro_pago_ambiental && " Marcaste esa casilla, así que el resultado queda fijo en «No procede»."}</p>
-          <label>Fundamento<textarea disabled={emitido} rows={4} value={fundamento} onChange={(e) => setFundamento(e.target.value)} /></label>
+          {/* Corrección del profesor: el fundamento legal va en el dictamen. El escrito a mano está apagado. */}
+          <p className="s2-nota"><strong>Fundamento legal:</strong> {contexto.fundamento_legal}</p>
+          {contexto.fundamento_manual_activo && <label>Fundamento<textarea disabled={emitido} rows={4} value={fundamento}
+            onChange={(e) => setFundamento(e.target.value)} /></label>}
           <label>Observaciones<textarea disabled={emitido} rows={5} value={observaciones} onChange={(e) => setObservaciones(e.target.value)} /></label>
         </form>
         {d.dictamen?.restriccion && <p className="s2-mensaje error">Restricción registrada: {d.dictamen.restriccion}</p>}

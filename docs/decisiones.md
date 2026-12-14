@@ -637,3 +637,13 @@ Pedido por el equipo: **INE es el tipo de identificación por defecto** en el fo
 ## Menú de consola para las solicitudes acompañantes (pedido del equipo, 2026-12-14)
 
 En la demostración, las otras solicitudes tienen que avanzar a la vista y cuando el equipo lo decida. Es **decisión tomada**: un menú de consola (`python -m app.semillas.acompanantes`) con el «siguiente paso» de cada una de las tres, incluidos los pasos del personal. No avanza nada solo, no es un servicio de Docker y no agrega nada al sistema ni cambia reglas. Las trabas que se ponen en las pantallas se respetan.
+
+## Fundamento legal en los dictámenes (HU-11 y HU-12, corrección del profesor, 2026-12-14)
+
+El profesor pidió que el dictamen lleve su fundamento («con fundamento en…», las leyes). Es **decisión tomada**. No está en los mockups HU11 ni HU12.
+
+- El sistema arma el texto según el programa: artículos 3.13, 3.17, 3.18, 3.70 y 3.93 del Código para la Biodiversidad del Estado de México; artículos 1, 3, 4, 6 y 10 (fracciones II y XVI) del Reglamento Interno de PROBOSQUE; y el numeral 8.1.1 de las Reglas de Operación del programa (Gaceta del 27-01-2026). Para programas distintos de CC, PS y RHF no se cita numeral ni fecha, porque no se revisaron sus Reglas.
+- Se muestra en `/dictamenes/{id}` y `/juridico/{id}`, sin edición, arriba del campo de fundamento, y sale en el PDF como «Fundamento legal». El campo que se escribía a mano quedó apagado (ver abajo).
+- Los artículos son los que citan las propias Reglas de Operación en su preámbulo. **Por validar con la Unidad Jurídica.**
+- Los dictámenes emitidos antes de este cambio no se regeneran.
+- **Sin fundamento escrito a mano (pedido del equipo, 2026-12-14):** interruptor `FUNDAMENTO_MANUAL_ACTIVO`, apagado por omisión. En el técnico se quita el cuadro «Fundamento» y quedan «Observaciones», opcionales. En el jurídico el cuadro «Fundamento y observaciones» pasa a «Observaciones», obligatorio solo para un «No procede» sin impedimentos marcados. Con `true` vuelve todo como antes; las pruebas lo encienden. Se aparta de HU-11 y HU-12 en que el fundamento ya no lo redacta quien dictamina.
