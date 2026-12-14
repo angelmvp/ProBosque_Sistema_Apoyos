@@ -11,21 +11,41 @@ function Contenido() {
   const { tiene } = useSesion();
   const [expedientes, setExpedientes] = useState<Expediente[] | null>(null);
   const [error, setError] = useState("");
+  const [filtro, setFiltro] = useState({ programa: "", estado: "" });
   useEffect(() => {
     api.obtener<Expediente[]>("/api/expedientes").then(setExpedientes)
       .catch((e) => setError(e instanceof ErrorApi ? e.message : "Error al cargar."));
   }, []);
+  // Pedido del equipo: filtros por programa y estado; las opciones salen de los expedientes visibles.
+  const opciones = (campo: "programa" | "estado") => [...new Set((expedientes ?? []).map((e) => e[campo]))].sort();
+  const filas = (expedientes ?? []).filter((e) => (!filtro.programa || e.programa === filtro.programa)
+    && (!filtro.estado || e.estado === filtro.estado));
   return (
-    <>
+    <div className="sprint2-page">
       <h1>{tiene("expedientes.ver_todos") ? "Todos los expedientes" : "Expedientes de mi delegación"}</h1>
       {error && <div className="error">{error}</div>}
       {expedientes?.length === 0 && <div className="aviso">No hay expedientes para mostrar.</div>}
       {!!expedientes?.length && (
+        <div className="s2-filtros-recepcion">
+          <label className="s2-campo"><span>Programa</span>
+            <select value={filtro.programa} onChange={(e) => setFiltro({ ...filtro, programa: e.target.value })}>
+              <option value="">Todos</option>
+              {opciones("programa").map((v) => <option key={v} value={v}>{v}</option>)}
+            </select></label>
+          <label className="s2-campo"><span>Estado</span>
+            <select value={filtro.estado} onChange={(e) => setFiltro({ ...filtro, estado: e.target.value })}>
+              <option value="">Todos</option>
+              {opciones("estado").map((v) => <option key={v} value={v}>{v.replaceAll("_", " ")}</option>)}
+            </select></label>
+        </div>
+      )}
+      {!!expedientes?.length && !filas.length && <div className="aviso">Ningún expediente coincide con los filtros.</div>}
+      {!!filas.length && (
         <table><thead><tr><th>Folio</th><th>Programa</th><th>Delegación</th><th>Trámite</th><th>Estado</th><th></th></tr></thead>
-          <tbody>{expedientes.map((e) => <tr key={e.id}><td>{e.folio}</td><td>{e.programa}</td><td>{e.delegacion}</td><td>{e.tramite}</td><td>{e.estado}</td>
+          <tbody>{filas.map((e) => <tr key={e.id}><td>{e.folio}</td><td>{e.programa}</td><td>{e.delegacion}</td><td>{e.tramite}</td><td>{e.estado}</td>
             <td><Link href={`/expedientes/${e.id}`}>Ver expediente</Link></td></tr>)}</tbody></table>
       )}
-    </>
+    </div>
   );
 }
 

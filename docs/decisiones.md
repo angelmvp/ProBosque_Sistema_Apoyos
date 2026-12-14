@@ -647,3 +647,7 @@ El profesor pidió que el dictamen lleve su fundamento («con fundamento en…»
 - Los artículos son los que citan las propias Reglas de Operación en su preámbulo. **Por validar con la Unidad Jurídica.**
 - Los dictámenes emitidos antes de este cambio no se regeneran.
 - **Sin fundamento escrito a mano (pedido del equipo, 2026-12-14):** interruptor `FUNDAMENTO_MANUAL_ACTIVO`, apagado por omisión. En el técnico se quita el cuadro «Fundamento» y quedan «Observaciones», opcionales. En el jurídico el cuadro «Fundamento y observaciones» pasa a «Observaciones», obligatorio solo para un «No procede» sin impedimentos marcados. Con `true` vuelve todo como antes; las pruebas lo encienden. Se aparta de HU-11 y HU-12 en que el fundamento ya no lo redacta quien dictamina.
+
+## Filtros en la lista de expedientes (pedido del equipo, 2026-12-14)
+
+`/expedientes` se puede filtrar por programa y por estado, para todos los roles que ven la lista. **No hay mockup:** se usan las mismas listas desplegables de la cola de visitas. Las opciones son los programas y estados de los expedientes que ya se ven; no cambia qué expedientes ve cada rol.

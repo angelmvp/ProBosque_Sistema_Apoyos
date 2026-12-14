@@ -229,7 +229,7 @@ El mensaje entre paréntesis indica de qué sección venía el ítem.
 ### C. Sin hacer
 
 - [ ] **C1.** (Equipo) Filtros por programa en cada unidad, para que no tenga que ver todos los expedientes juntos.
-  - *Hoy:* solo se vieron en recepción, priorización e incumplimientos.
+  - *Hoy:* solo se vieron en recepción, priorización e incumplimientos. 2026-12-14: también en `/expedientes`, por programa y estado (falta revisarlo a mano).
 - [ ] **C2.** (Cierre) Estadísticas para el dashboard.
   - *Hoy:* se descartaron.
 - [ ] **C3.** (Revisión) Armar una convocatoria donde se lleve todo el dinero, para mostrar cómo es el corte.
