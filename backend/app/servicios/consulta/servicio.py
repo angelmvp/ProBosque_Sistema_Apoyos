@@ -108,7 +108,8 @@ def _pagos(sesion: Session, solicitud_id: int) -> list[dict]:
         filas.append({"numero": ministracion.numero, "monto": dinero(ministracion.monto),
                       "condicion": apoyos.ETIQUETA_CONDICION[ministracion.condicion],
                       "estado": ministracion.estado,
-                      "pago": None if pago is None else {"fecha": pago.fecha, "medio": pago.medio,
+                      "pago": None if pago is None else {"solicitud_pago_id": sp.id, "recepcion_confirmada_en": pago.recepcion_confirmada_en,
+                                                         "fecha": pago.fecha, "medio": pago.medio,
                                                          "referencia": pago.referencia}})
     return filas
 

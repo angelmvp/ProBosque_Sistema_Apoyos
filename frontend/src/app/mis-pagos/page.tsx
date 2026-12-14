@@ -6,9 +6,10 @@ import { api, ErrorApi } from "@/compartido/api";
 import { ElegirSolicitud } from "@/compartido/ElegirSolicitud";
 import { dinero, fechaCorta } from "@/compartido/formato";
 import { ProtegidaPorSesion } from "@/compartido/ProtegidaPorSesion";
+import { VisorPdf } from "@/compartido/VisorPdf";
 
 type Pagos = {
-  pagos?: { numero: number; monto: string; condicion: string; estado: string; pago: { fecha: string; medio: string; referencia: string } | null }[];
+  pagos?: { numero: number; monto: string; condicion: string; estado: string; pago: { solicitud_pago_id: number; recepcion_confirmada_en: string | null; fecha: string; medio: string; referencia: string } | null }[];
   cuenta?: { clabe: string; banco: string } | null;
 };
 
@@ -16,10 +17,15 @@ type Pagos = {
 function PagosDe({ solicitudId, folio }: { solicitudId: number; folio: string }) {
   const [datos, setDatos] = useState<Pagos | null>(null);
   const [error, setError] = useState("");
+  const [recarga, setRecarga] = useState(0);
   useEffect(() => {
     api.obtener<Pagos>(`/api/solicitudes/resultado?folio=${encodeURIComponent(folio)}`).then(setDatos)
       .catch((e) => setError(e instanceof ErrorApi ? e.message : "No se pudo consultar."));
-  }, [folio]);
+  }, [folio, recarga]);
+  async function confirmar(id: number) {
+    try { await api.accion(`/api/pagos/solicitudes/${id}/confirmar-recepcion`); setRecarga((n) => n + 1); }
+    catch (e) { setError(e instanceof ErrorApi ? e.message : "No se pudo confirmar."); }
+  }
   if (error) return <p className="alerta">{error}</p>;
   if (!datos) return <p>Cargando…</p>;
   return <section className="s2-tarjeta-consulta">
@@ -30,8 +36,15 @@ function PagosDe({ solicitudId, folio }: { solicitudId: number; folio: string })
     {datos.pagos?.length ? <div className="s2-tabla-contenedor"><table className="s2-tabla">
       <thead><tr><th>#</th><th>Monto</th><th>Condición</th><th>Estado</th><th>Pago</th></tr></thead>
       <tbody>{datos.pagos.map((p) => <tr key={p.numero}><td>{p.numero}</td><td>{dinero(p.monto)}</td><td>{p.condicion}</td><td>{p.estado}</td>
-        <td>{p.pago ? `${p.pago.medio} ${p.pago.referencia} (${fechaCorta(p.pago.fecha)})` : "—"}</td></tr>)}</tbody>
+        <td>{p.pago ? `${p.pago.medio} ${p.pago.referencia} (${fechaCorta(p.pago.fecha)})` : "—"}
+          {p.pago && !p.pago.recepcion_confirmada_en && <><br /><button type="button" className="s2-boton primario"
+            onClick={() => confirmar(p.pago!.solicitud_pago_id)}>Confirmar que recibí el pago</button></>}</td></tr>)}</tbody>
     </table></div> : <p className="nota">Todavía no hay pagos programados.</p>}
+    {datos.pagos?.filter((p) => p.pago?.recepcion_confirmada_en).map((p) => <div key={p.numero}>
+      <h3>Acuse de recepción · ministración {p.numero}</h3>
+      <VisorPdf ruta={`/api/pagos/solicitudes/${p.pago!.solicitud_pago_id}/acuse-recepcion`}
+        titulo={`Acuse de recepción de la ministración ${p.numero}`} nombreDescarga={`acuse-pago-${folio}-${p.numero}.pdf`} alto="60vh" />
+    </div>)}
   </section>;
 }
 

@@ -707,3 +707,9 @@ En el PDF del contrato, la firma «Revisión · Unidad Jurídica» lleva la fech
 
 - En «Mi contrato», al pulsar «Firmar» sale una confirmación: al firmar se aceptan los términos y condiciones del contrato y la persona se asegura de haberlos leído. Si cancela, no se firma. El mockup HU18 no la trae.
 - La Delegación no lleva confirmación al registrar la firma: valida muchos contratos y solo estorbaría.
+
+## Botón «Confirmar que recibí el pago» y acuse en PDF (pedido del equipo, HU-24, 2026-12-14)
+
+- En `/mis-pagos`, cada pago registrado y sin confirmar lleva el botón «Confirmar que recibí el pago» (antes solo existía en la API). Al confirmar aparece debajo el visor con el acuse en PDF (`GET /api/pagos/solicitudes/{id}/acuse-recepcion`), con la firma de muestra de la persona beneficiaria, y el acuse queda en el expediente (tipo `acuse_pago`, etapa «Pagos y verificación»).
+- **Diferencia por confirmar:** el mockup HU24 no trae esta acción de la persona beneficiaria; la ubicación en «Mis pagos» y el contenido del acuse son propuesta nuestra.
+- **Aviso en las notificaciones (pedido del equipo, 2026-12-14):** mientras la persona tenga un pago registrado sin confirmar, sus pendientes de «Mi inicio» y la campana muestran «Confirma que recibiste tu pago» y llevan a `/mis-pagos?solicitud={id}`. Desaparece solo al confirmar (`servicios/notificaciones/servicio.py`, `_mis_solicitudes`).

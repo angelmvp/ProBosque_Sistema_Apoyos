@@ -223,6 +223,34 @@ def procesar_nomina(sesion: Session, usuario: Usuario, hoy: date | None = None) 
     return {"lote": lote, "fecha": hoy, "pagados": pagados, **nomina(sesion)}
 
 
+def _pdf_acuse_recepcion(sesion: Session, sp: SolicitudPago, pago: Pago, solicitud: Solicitud) -> bytes:
+    ministracion, _, _ = _ministracion(sesion, sp.ministracion_id)
+    confirmada = pago.recepcion_confirmada_en.astimezone(ZONA)
+    nombre = nombre_de(solicitud)
+    return construir_pdf([
+        "PROBOSQUE - ACUSE DE RECEPCIÓN DEL PAGO (documento de demostración)",
+        f"Folio de la solicitud: {folio_de(sesion, solicitud.id)}", f"Programa: {solicitud.programa.nombre}",
+        f"Persona beneficiaria: {nombre}",
+        f"Ministración {ministracion.numero} ({ministracion.porcentaje.normalize():f} %)",
+        f"Monto recibido: {dinero(pago.monto)}", f"Medio de pago: {pago.medio}",
+        f"Referencia: {pago.referencia}", f"Fecha del pago: {pago.fecha.strftime('%d/%m/%Y')}",
+        f"Recepción confirmada el {confirmada:%d/%m/%Y a las %H:%M}.",
+        f"La persona beneficiaria declara haber recibido el monto indicado."], [(nombre, "Recibí el pago")])
+
+
+def acuse_recepcion_pdf(sesion: Session, solicitud_pago_id: int, usuario: Usuario) -> tuple[bytes, str]:
+    """PDF del acuse de recepción del pago (solo de la persona beneficiaria, ya confirmado)."""
+    sp = sesion.get(SolicitudPago, solicitud_pago_id)
+    if sp is None:
+        raise NoEncontrado("La solicitud de pago no existe.")
+    solicitud = solicitudes.exigir_propietario(sesion, sp.solicitud_id, usuario)
+    pago = sesion.scalar(select(Pago).where(Pago.solicitud_pago_id == sp.id))
+    if pago is None or pago.recepcion_confirmada_en is None:
+        raise Conflicto("Todavía no confirmas la recepción de este pago.")
+    return (_pdf_acuse_recepcion(sesion, sp, pago, solicitud),
+            f"acuse-pago-{folio_de(sesion, solicitud.id)}-{sp.id}.pdf")
+
+
 def confirmar_recepcion(sesion: Session, solicitud_pago_id: int, usuario: Usuario) -> dict:
     """La persona beneficiaria confirma en el portal que recibió el dinero y obtiene su acuse."""
     sp = sesion.get(SolicitudPago, solicitud_pago_id)
@@ -237,6 +265,10 @@ def confirmar_recepcion(sesion: Session, solicitud_pago_id: int, usuario: Usuari
         registrar(sesion, accion="pago_recepcion_confirmada", recurso=f"solicitud:{solicitud.id}",
                   resultado="exitoso", usuario_id=usuario.id)
         sesion.flush()
+        acuse = guardar_pdf(sesion, f"acuse-pago-{folio_de(sesion, solicitud.id)}-{sp.id}.pdf",
+                            _pdf_acuse_recepcion(sesion, sp, pago, solicitud))
+        exp.agregar_documento(sesion, exp.de_solicitud(sesion, solicitud), acuse.id, "acuse_pago",
+                              f"Acuse de recepción del pago {sp.id}")
     return {"folio": folio_de(sesion, solicitud.id), "monto": dinero(pago.monto), "fecha_pago": pago.fecha,
             "referencia": pago.referencia, "medio": pago.medio,
             "recepcion_confirmada_en": pago.recepcion_confirmada_en,

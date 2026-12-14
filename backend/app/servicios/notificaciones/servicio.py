@@ -20,7 +20,7 @@ from app.servicios.comite import servicio as comites
 from app.servicios.contratos.modelos import Contrato, CuentaBancaria
 from app.servicios.cumplimiento import servicio as cumplimiento
 from app.servicios.pagos import servicio as pagos
-from app.servicios.pagos.modelos import SolicitudPago
+from app.servicios.pagos.modelos import Pago, SolicitudPago
 from app.servicios.priorizacion import servicio as priorizaciones
 from app.servicios.publicacion.modelos import Publicacion
 from app.servicios.resultados import servicio as resultados
@@ -75,6 +75,11 @@ def _mis_solicitudes(sesion: Session, usuario: Usuario):
                              "Firma tu contrato", detalle)
         if contrato.estado != "firmado":
             continue
+        for sp in sesion.scalars(select(SolicitudPago).join(Pago, Pago.solicitud_pago_id == SolicitudPago.id)
+                                 .where(SolicitudPago.solicitud_id == s.id, Pago.recepcion_confirmada_en.is_(None))
+                                 .order_by(SolicitudPago.id)):
+            yield _pendiente(f"recepcion-pago:{sp.id}", "mis_solicitudes", f"/mis-pagos?solicitud={s.id}",
+                             "Confirma que recibiste tu pago", detalle)
         cuenta = sesion.scalar(select(CuentaBancaria.id).where(CuentaBancaria.solicitud_id == s.id))
         if cuenta is None and s.estado in ("contratada", "verificada"):
             yield _pendiente(f"clabe:{s.id}", "mis_solicitudes", f"{base}/datos-bancarios",

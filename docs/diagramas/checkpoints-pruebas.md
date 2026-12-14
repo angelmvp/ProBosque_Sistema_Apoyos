@@ -102,7 +102,7 @@ El equipo pidió borrar las convocatorias y solicitudes de las pruebas anteriore
 | 13 | HU-18 y 19 | `solicitante`, `delegacion.toluca` | firmado y validado, `contratada`; CLABE | ✅ hecho (2026-12-14): `PS2026-01`, `03` y `04` (ids 90, 92 y 93) con contrato `firmado` y solicitud `contratada`. `PS2026-01` con cuenta bancaria y carátula. Las de `03` y `04` no tienen CLABE: sin ella no se les paga por depósito |
 | — | pedido del equipo a HU-19 | `solicitante`, `delegacion.toluca` | cambiar la cuenta bancaria deja la minuta «Cambio de cuenta bancaria» en el expediente, con la CLABE enmascarada | ✅ aplicada y probada por el equipo el 2026-12-14 (`PS2026-01`, archivo 386) |
 | 14 | HU-22 | `finanzas` | 70 % al firmar y 30 % al verificar | ✅ hecho (2026-12-14, base recargada con datos nuevos: ids 36, 38 y 39): las 3 con $30,000 (70 % $21,000 y 30 % $9,000). La 36 en el navegador; `PS2026-03` y `04` por la API |
-| 15 | HU-23 y 24 | `direccion.restauracion`, `finanzas` | 1.ª ministración (70 %) pagada | ✅ hecho (2026-12-14): las 3 primeras ministraciones (ids 20, 16 y 18, de las solicitudes 36, 38 y 39) están `pagada`, $21,000 cada una por `deposito`, sin retraso. Solicitudes de pago ids 10, 9 y 11, con oficio (archivos 462, 461 y 463). Pagadas en un solo lote de nómina (`NOM-20261214-152310`, por `finanzas`), con referencia automática. 🔧 la columna «Ministración» de `/pagos` mostraba `70.00 %`; el backend ahora manda `70` y `30` (`servicios/pagos/servicio.py`). **Falta confirmar la confirmación de recepción (`recepcion_confirmada_en` vacío en los 3 pagos): la hace el beneficiario por la API, no hay botón (B1)**. La 2.ª ministración (30 %) sigue `programada` en las 3. La 37 sigue en `lista_espera` |
+| 15 | HU-23 y 24 | `direccion.restauracion`, `finanzas` | 1.ª ministración (70 %) pagada | ✅ hecho (2026-12-14): las 3 primeras ministraciones (ids 20, 16 y 18, de las solicitudes 36, 38 y 39) están `pagada`, $21,000 cada una por `deposito`, sin retraso. Solicitudes de pago ids 10, 9 y 11, con oficio (archivos 462, 461 y 463). Pagadas en un solo lote de nómina (`NOM-20261214-152310`, por `finanzas`), con referencia automática. 🔧 la columna «Ministración» de `/pagos` mostraba `70.00 %`; el backend ahora manda `70` y `30` (`servicios/pagos/servicio.py`). Recepción confirmada con el botón nuevo «Confirmar que recibí el pago» de `/mis-pagos`, con visor del acuse en PDF y aviso «Confirma que recibiste tu pago» en las notificaciones (B1): la 36 en el navegador y la 38 por la API; **la 39 (`solicitante4`) queda sin confirmar para ver el aviso**. La 2.ª ministración (30 %) sigue `programada` en las 3. La 37 sigue en `lista_espera` |
 | 16 | HU-21 | técnico y `delegacion.toluca` | 100 % plantado, `verificada` (dos etapas) | ▶ siguiente. Solicitudes 36, 38 y 39 `contratada` con el 70 % pagado |
 | 17 | HU-23 y 24 | `direccion.restauracion`, `finanzas` | 30 % pagado, `pagada` | |
 | 18 | HU-26 | `direccion.restauracion` | cierre, `concluida` y padrón | |
@@ -207,8 +207,8 @@ El mensaje entre paréntesis indica de qué sección venía el ítem.
 
 ### B. A medias: falta algo
 
-- [ ] **B1.** (Pago) Acuse de recepción del dinero por parte del usuario.
-  - *Falta:* **no hay botón en ninguna pantalla**; solo existe en la API y en `semillas/acompanantes.py`.
+- [x] **B1.** (Pago) Acuse de recepción del dinero por parte del usuario.
+  - *Hecho (2026-12-14):* botón y visor PDF en `/mis-pagos`, acuse en el expediente y aviso en notificaciones. Probado en navegador con la 36.
 - [ ] **B2.** (Pago) La fecha no se captura: se toma del sistema.
   - *Falta:* la nómina sí la toma, pero `/pagos/registrar/{id}` todavía la pide.
 - [ ] **B3.** (Pago) Validar por tipo de pago (efectivo, clave, cheque) para ahorrar captura.

@@ -1,5 +1,5 @@
 """HU-23 y HU-24: solicitud de pago (Dirección) y registro del pago (Finanzas)."""
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
@@ -38,6 +38,15 @@ def procesar_nomina(usuario: Usuario = Depends(requiere_permiso(REGISTRAR)), ses
 def confirmar_recepcion(solicitud_pago_id: int, usuario: Usuario = Depends(requiere_permiso(PROPIAS)),
                         sesion: Session = Depends(obtener_sesion)):
     return servicio.confirmar_recepcion(sesion, solicitud_pago_id, usuario)
+
+
+@router.get("/solicitudes/{solicitud_pago_id}/acuse-recepcion", summary="PDF del acuse de recepción del pago")
+def acuse_recepcion(solicitud_pago_id: int, descargar: bool = False,
+                    usuario: Usuario = Depends(requiere_permiso(PROPIAS)), sesion: Session = Depends(obtener_sesion)):
+    contenido, nombre = servicio.acuse_recepcion_pdf(sesion, solicitud_pago_id, usuario)
+    disposicion = "attachment" if descargar else "inline"
+    return Response(contenido, media_type="application/pdf",
+                    headers={"Content-Disposition": f'{disposicion}; filename="{nombre}"'})
 
 
 @router.post("/vencidas/procesar", summary="Marca las solicitudes de pago con plazo vencido")
