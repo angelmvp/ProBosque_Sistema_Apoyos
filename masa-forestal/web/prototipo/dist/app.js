@@ -1,4 +1,4 @@
-import { normalize, periodLabel, availablePeriods, validateFilters, buildHistory, buildComparison, buildComposition, buildOrigins, buildAnalysis, ANALYSIS_GROUP_COLORS, ANALYSIS_GROUP_ORDER, buildFireSummary, fireRadius, CHANGE_ORIGIN_GROUPS, changeOriginLayers, originLayerName, landUseCategories, speciesGenera, INCIDENT_LABELS, parsePathRings, landUseBands, tilesForBounds, isReference, restrictReferences, STATE, STATE_ID, MAP_SCALES, mapColor } from './domain.js';
+import { normalize, periodLabel, availablePeriods, validateFilters, buildHistory, buildComparison, buildComposition, buildOrigins, buildAnalysis, ANALYSIS_GROUP_COLORS, ANALYSIS_GROUP_ORDER, buildFireSummary, fireRadius, CHANGE_ORIGIN_GROUPS, changeOriginLayers, landUseCategories, speciesGenera, INCIDENT_LABELS, parsePathRings, landUseBands, tilesForBounds, isReference, restrictReferences, STATE, STATE_ID, MAP_SCALES, mapColor } from './domain.js';
 import { createApiClient, ServiceError } from './api-client.js';
 import { forestLine, changeBars, shareBars, hBars, MARKER_NAMES } from './charts.js';
 
@@ -331,21 +331,12 @@ function showLandUseMap(result) {
   loadCategoryTiles(info).then(() => { if (state.landUse === info) updateMap(); }, () => {});
 }
 // Teselas MapBiomas de cada categoría de uso de suelo con superficie en el territorio (cada una se colorea aparte).
-function loadCategoryTiles(info, signal) {
+function loadCategoryTiles(info) {
   if (!local) return Promise.resolve();
-  const cats = info.parts.filter(p => p.ha > 0);
-  // Cada categoría por separado y con un reintento: si una falla, las demás se dibujan igual.
-  const one = (c, retry = true) => api.landUseTiles(info.municipality, info.year, signal, `cat-${c.key}`).then(d => ({ key: c.key, color: c.color, tiles: d.tiles }),
-    error => { if (error.name === 'AbortError' || !retry) throw error; return new Promise(r => setTimeout(r, 2000)).then(() => one(c, false)); });
-  return Promise.allSettled(cats.map(c => one(c))).then(results => {
-    if (signal?.aborted) throw new DOMException('Solicitud cancelada', 'AbortError');
-    const ok = results.filter(r => r.status === 'fulfilled').map(r => r.value);
-    const failed = results.filter(r => r.status === 'rejected');
-    info.missingCategories = cats.filter(c => !ok.some(o => o.key === c.key)).map(c => c.name);
-    info.tileMessage = failed[0]?.reason?.message || '';
-    if (!ok.length && cats.length) { info.tileStatus = 'error'; return; }
-    info.categoryTiles = ok; info.tileStatus = 'listo';
-  });
+  // Una sola imagen por zona, ya coloreada por categoría en el servidor (server/composite_tiles.py).
+  info.compositeTiles = `/api/teselas/uso/${info.year}/{z}/{x}/{y}.png`;
+  info.tileStatus = 'listo';
+  return Promise.resolve();
 }
 // Resumen del mapa de especies (porcentaje de cada tipo de bosque); se pide una vez por territorio.
 function loadSpecies(municipality) {
@@ -365,6 +356,7 @@ function drawLandUseLayer() {
 }
 // Capas ocultas desde la leyenda (categorías de uso de suelo y tipos de bosque «sp:…»).
 const HIDDEN = new Set();
+const LAND_USE_KEYS = ['forestal', 'natural', 'agricola', 'ganadero', 'urbano', 'agua', 'otros'];
 const SPECIES_KEYS = ['oyamel', 'pino', 'pino_encino', 'encino', 'tascate', 'mesofilo', 'selva_baja', 'cultivado', 'otra_vegetacion', 'no_forestal'];
 // Contornos municipales compartidos: los mapas los reutilizan con <use> en vez de copiar cada trazo
 // (en todo el estado eran varios MB de texto repetidos en cada mapa y recorte).
@@ -389,19 +381,59 @@ function territoryBox(municipality, pad = 2) {
 }
 // Imagen de tesela con reintentos. Earth Engine a veces falla la primera vez que se pide una zona
 // recién creada y la misma tesela carga segundos después; antes, una sola falla convertía todo el mapa
-// en franjas. Ahora cada tesela se reintenta (1, 3 y 6 s) y, si aun así falla, solo esa queda vacía.
-const TILE_RETRY_MS = [1000, 3000, 6000];
+// en franjas. Ahora cada tesela se reintenta con esperas crecientes y, si aun así falla, solo esa queda vacía.
+const TILE_RETRY_MS = [1000, 3000, 6000, 10000, 15000, 20000, 30000]; // ≈ 85 s en total: el servidor puede tardar si Earth Engine está saturado
 function tileImage(attrs, onGiveUp) {
-  const make = attempt => {
-    // El fragmento #rN obliga al navegador a pedirla otra vez sin cambiar la consulta (Earth Engine rechaza parámetros extra).
-    const image = svgNode('image', { ...attrs, href: attempt ? `${attrs.href}#r${attempt}` : attrs.href });
-    image.addEventListener('error', () => {
-      if (attempt >= TILE_RETRY_MS.length) { onGiveUp?.(); return; }
-      setTimeout(() => { if (image.isConnected) image.replaceWith(make(attempt + 1)); }, TILE_RETRY_MS[attempt]);
-    }, { once: true });
-    return image;
-  };
-  return make(0);
+  // Siempre el mismo nodo <image>: los reintentos solo cambian su dirección. Así, al mover o acercar,
+  // el mapa encuentra el nodo que está en pantalla (antes guardaba el nodo viejo, ya reemplazado).
+  const image = svgNode('image', attrs);
+  let attempt = 0;
+  image.addEventListener('load', () => { image.dataset.loaded = '1'; delete image.dataset.failed; });
+  image.addEventListener('error', () => {
+    if (!image.getAttribute('href')) return; // petición cancelada a propósito (ver cancelTile)
+    image.dataset.failed = '1';
+    if (attempt >= TILE_RETRY_MS.length) { image.dataset.gaveUp = '1'; onGiveUp?.(); return; }
+    const wait = TILE_RETRY_MS[attempt++];
+    image._retry = setTimeout(() => {
+      // El fragmento #rN obliga al navegador a pedirla otra vez sin cambiar la consulta (Earth Engine rechaza parámetros extra).
+      if (image.isConnected) { delete image.dataset.failed; image.setAttribute('href', `${attrs.href}#r${attempt}`); }
+      else image.dataset.cancelled = '1'; // ya no está en el mapa: si vuelve a verse se crea otra vez
+    }, wait);
+  });
+  return image;
+}
+// Tesela que ya no se ve (otro zoom o fuera de pantalla) y aún no carga: se cancela su descarga y sus reintentos.
+// Sin esto, al acercar varias veces seguían en cola las teselas de los zooms anteriores y el navegador
+// (máx. 6 conexiones por servidor) tardaba minutos en pedir las que sí están en pantalla.
+function cancelTile(image) {
+  clearTimeout(image._retry);
+  if (image.dataset.loaded !== '1') { image.removeAttribute('href'); image.dataset.cancelled = '1'; }
+}
+// Teselas de cada mapa (scope = su recorte). Al mover o acercar, el mapa se vuelve a armar, pero:
+// · las imágenes que siguen en pantalla se reutilizan (mismo nodo <image>, ya cargado o cargando): no se vuelven a pedir ni parpadean;
+// · las del nivel de zoom anterior se quedan debajo hasta que cargan las nuevas, más detalladas (sin zonas en blanco);
+// · las que ya no se ven y no habían cargado se cancelan, para no ocupar conexiones.
+const tileNodes = new Map();
+function placeTiles(scope, layerId, group, specs, onGiveUp) {
+  const prev = tileNodes.get(scope) || { layerId, nodes: new Map() }, next = new Map(), fresh = [];
+  for (const spec of specs) {
+    let image = prev.nodes.get(spec.href);
+    if (image && image.dataset.gaveUp !== '1' && image.dataset.cancelled !== '1') { for (const k of ['x', 'y', 'width', 'height']) image.setAttribute(k, spec[k]); }
+    else { image = tileImage(spec, onGiveUp); fresh.push(image); }
+    next.set(spec.href, image);
+  }
+  tileNodes.set(scope, { layerId, nodes: next });
+  const gone = [...prev.nodes].filter(([href]) => !next.has(href)).map(([, el]) => el);
+  // Solo de la misma capa (mismo año y capas visibles): nunca se muestra otro año debajo.
+  const stale = prev.layerId === layerId ? gone.filter(el => el.dataset.loaded === '1') : [];
+  for (const el of gone) if (el.dataset.loaded !== '1') cancelTile(el);
+  if (stale.length && fresh.length) {
+    const under = svgNode('g', { class: 'tile-underlay' }); under.append(...stale); group.append(under);
+    let pending = fresh.length; const done = () => { if (--pending <= 0) under.remove(); };
+    for (const el of fresh) { el.addEventListener('load', done, { once: true }); el.addEventListener('error', done, { once: true }); }
+    setTimeout(() => under.remove(), 10000);
+  }
+  group.append(...next.values());
 }
 // Mientras llega el mapa de MapBiomas: fondo neutro y un aviso, en lugar de franjas que parecen un error.
 function loadingNodes(municipality, group, text = 'Cargando mapa de MapBiomas…') {
@@ -429,10 +461,10 @@ function speciesNodes(municipality, clipId, tileBounds = null) {
   const visible = SPECIES_KEYS.filter(k => !HIDDEN.has(`sp:${k}`));
   if (!visible.length) return [clip, group, outline];
   const keys = visible.length === SPECIES_KEYS.length ? '' : visible.join(',');
-  for (const t of tilesForBounds(tileBounds || state.geoBounds.get(municipality))) {
+  placeTiles(clipId, `especies|${keys}`, group, tilesForBounds(tileBounds || state.geoBounds.get(municipality)).map(t => {
     const [x0, y0] = state.project([t.west, t.north]), [x1, y1] = state.project([t.east, t.south]);
-    group.append(tileImage({ href: `/api/vegetacion/tesela?${new URLSearchParams({ z: t.z, x: t.x, y: t.y, ...(keys ? { keys } : {}) })}`, x: x0, y: y0, width: x1 - x0 + .04, height: y1 - y0 + .04, preserveAspectRatio: 'none', class: 'land-use-tile' }));
-  }
+    return { href: `/api/vegetacion/tesela?${new URLSearchParams({ z: t.z, x: t.x, y: t.y, ...(keys ? { keys } : {}) })}`, x: x0, y: y0, width: x1 - x0 + .04, height: y1 - y0 + .04, preserveAspectRatio: 'none', class: 'land-use-tile' };
+  }));
   return [clip, group, outline];
 }
 // Fila de leyenda que oculta o muestra su capa en el mapa.
@@ -451,20 +483,15 @@ function landUseNodes(info, clipId, onTileError, tileBounds = null) {
   const clip = territoryClip(clipId, info.municipality);
   const group = svgNode('g', { 'clip-path': `url(#${clipId})` });
   const outline = territoryOutline(info.municipality);
-  if (info.categoryTiles && info.tileStatus === 'listo') {
-    // Ubicación real: teselas MapBiomas de cada categoría, coloreadas con la paleta de categorías y recortadas al límite INEGI.
-    const defs = svgNode('defs', {}), tiles = tilesForBounds(tileBounds || state.geoBounds.get(info.municipality));
-    for (const cat of info.categoryTiles) {
-      if (HIDDEN.has(cat.key)) continue;
-      defs.append(tintFilter(`${clipId}-${cat.key}`, cat.color));
-      const g = svgNode('g', { filter: `url(#${clipId}-${cat.key})` });
-      for (const t of tiles) {
-        const [x0, y0] = state.project([t.west, t.north]), [x1, y1] = state.project([t.east, t.south]);
-        g.append(tileImage({ href: cat.tiles.replace('{z}', t.z).replace('{x}', t.x).replace('{y}', t.y), x: x0, y: y0, width: x1 - x0 + .04, height: y1 - y0 + .04, preserveAspectRatio: 'none', class: 'land-use-tile' }, onTileError)); // .04: evita costuras entre teselas
-      }
-      group.append(g);
-    }
-    return [defs, clip, group, outline];
+  if (info.compositeTiles && info.tileStatus === 'listo') {
+    // Categorías ocultas desde la leyenda: el servidor entrega la imagen sin ellas (también queda guardada).
+    const hidden = LAND_USE_KEYS.filter(k => HIDDEN.has(k));
+    const query = hidden.length ? `?ocultas=${hidden.join(',')}` : '';
+    placeTiles(clipId, `${info.compositeTiles}${query}`, group, tilesForBounds(tileBounds || state.geoBounds.get(info.municipality)).map(t => {
+      const [x0, y0] = state.project([t.west, t.north]), [x1, y1] = state.project([t.east, t.south]);
+      return { href: info.compositeTiles.replace('{z}', t.z).replace('{x}', t.x).replace('{y}', t.y) + query, x: x0, y: y0, width: x1 - x0 + .04, height: y1 - y0 + .04, preserveAspectRatio: 'none', class: 'land-use-tile' }; // .04: evita costuras
+    }), onTileError);
+    return [clip, group, outline];
   }
   if (info.tileStatus === 'cargando') return [clip, group, outline, ...loadingNodes(info.municipality, group)];
   // Sin teselas: franjas proporcionales al área de cada categoría (no indican su ubicación).
@@ -624,7 +651,12 @@ function compareCanvas(label, selectedFill = null, selected = null) {
 const COMPARE_VIEW_MAPS = { fechas: ['from', 'to'], cambios: ['change'], especies: ['species'] };
 const visibleCompareMaps = () => (COMPARE_VIEW_MAPS[state.compareKind] || []).map(key => state.compareMaps?.[key]).filter(Boolean);
 function activateCompareMaps() {
-  for (const map of visibleCompareMaps()) { if (!map.loaded) { map.loaded = true; map.load?.(); } map.draw(); }
+  for (const map of visibleCompareMaps()) {
+    if (!map.loaded) { map.loaded = true; map.load?.(); }
+    // Solo se redibuja si cambió la vista, las capas ocultas o lo cargado (volver a una pestaña no repite el trabajo).
+    const key = `${state.compareView.join()}|${[...HIDDEN].join()}|${map.info?.tileStatus}|${map.info?.groups?.length || 0}`;
+    if (map.lastKey !== key) { map.draw(); map.lastKey = key; }
+  }
 }
 // HU-MAF-02 · Dos mapas (Desde y Hasta) con el uso de suelo de cada año; en «Hasta», los incendios de CONAFOR del periodo.
 function renderComparisonMaps(result) {
@@ -673,6 +705,7 @@ function renderComparisonMaps(result) {
 // Mapa de cambios de masa forestal entre las dos fechas. Se combinan los mapas de bosque MapBiomas de cada año
 // (solo clases forestales): bosque en ambos años = sin cambio; solo en el inicial = pérdida; solo en el final = ganancia.
 const CHANGE_COLORS = { loss: '#f0602b', gain: '#0b6e3c', stable: '#cfe0cf', none: '#f4f1ea' }; // validados (CVD)
+const changeTileUrl = (info, t) => `/api/teselas/cambios/${info.from}-${info.to}/${t.z}/${t.x}/${t.y}.png`;
 function changeLayerNodes(info, id) {
   const box = territoryBox(info.municipality); if (!box || !territoryIds(info.municipality).length) return [];
   const clip = territoryClip(`${id}-clip`, info.municipality);
@@ -687,77 +720,48 @@ function changeLayerNodes(info, id) {
   }
   const tileList = tilesForBounds(compareTileBounds(info.municipality)), seam = state.compareView[2] / 420; // ≈ 1 px de traslape: sin costuras entre teselas
   info.tileList = tileList; // para saber qué hay bajo el cursor
-  const images = template => tileList.map(t => {
+  // Una imagen por zona, calculada en el servidor: bosque sin cambio y un color por origen de pérdida o ganancia.
+  const hidden = CHANGE_ORIGIN_GROUPS.filter(g => HIDDEN.has(`chg:${g.id}`)).map(g => g.id);
+  info.query = hidden.length ? `?ocultas=${hidden.join(',')}` : '';
+  placeTiles(id, `cambios|${info.from}-${info.to}${info.query}`, group, tileList.map(t => {
     const [x0, y0] = state.project([t.west, t.north]), [x1, y1] = state.project([t.east, t.south]);
-    return tileImage({ href: template.replace('{z}', t.z).replace('{x}', t.x).replace('{y}', t.y), x: x0, y: y0, width: x1 - x0 + seam, height: y1 - y0 + seam, preserveAspectRatio: 'none' }, () => info.onError?.());
-  });
-  const tint = (name, hex, grow = 0) => {
-    const f = svgNode('filter', { id: `${id}-${name}`, 'color-interpolation-filters': 'sRGB', filterUnits: 'userSpaceOnUse', ...box });
-    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
-    if (grow) f.append(svgNode('feMorphology', { operator: 'dilate', radius: grow })); // resalta parches pequeños (≈ 1 px en pantalla)
-    f.append(svgNode('feColorMatrix', { type: 'matrix', values: `0 0 0 0 ${r} 0 0 0 0 ${g} 0 0 0 0 ${b} 0 0 0 1 0` }));
-    return f;
-  };
-  const mask = (name, template, keep) => {
-    const m = svgNode('mask', { id: `${id}-${name}`, maskUnits: 'userSpaceOnUse', ...box });
-    if (!keep) m.append(svgNode('rect', { ...box, fill: '#fff' }));
-    const g = svgNode('g', { filter: `url(#${id}-${keep ? 'white' : 'black'})` }); g.append(...images(template)); m.append(g);
-    return m;
-  };
-  const grow = state.compareView[2] / 420 * .6;
-  const defs = svgNode('defs', {});
-  defs.append(tint('white', '#ffffff'), tint('black', '#000000'), tint('stable', CHANGE_COLORS.stable), mask('in-from', info.tilesFrom, true));
-  const layer = (color, template, maskName) => { const outer = svgNode('g', { filter: `url(#${id}-${color})` }); const inner = svgNode('g', { mask: `url(#${id}-${maskName})` }); inner.append(...images(template)); outer.append(inner); return outer; };
-  group.append(layer('stable', info.tilesTo, 'in-from'));
-  const groups = (info.groups || []).filter(g => g.tiles);
-  if (groups.length) {
-    // Pérdida por origen: bosque del año inicial que en el año final es de la clase del grupo (cultivo, pastizal, urbano…).
-    // Ganancia por origen: bosque del año final que en el año inicial era de la clase del grupo.
-    groups.forEach((g, i) => {
-      if (HIDDEN.has(`chg:${g.id}`)) return;
-      defs.append(tint(`o${i}`, g.color, grow), mask(`m${i}`, g.tiles, true));
-      group.append(layer(`o${i}`, g.kind === 'perdida' ? info.tilesFrom : info.tilesTo, `m${i}`));
-    });
-  } else {
-    // Sin origen disponible: pérdida y ganancia en un solo color cada una.
-    defs.append(tint('loss', CHANGE_COLORS.loss, grow), tint('gain', CHANGE_COLORS.gain, grow), mask('not-from', info.tilesFrom, false), mask('not-to', info.tilesTo, false));
-    group.append(layer('loss', info.tilesFrom, 'not-to'), layer('gain', info.tilesTo, 'not-from'));
-  }
-  return [defs, clip, group, outline];
+    return { href: changeTileUrl(info, t) + info.query, x: x0, y: y0, width: x1 - x0 + seam, height: y1 - y0 + seam, preserveAspectRatio: 'none' };
+  }), () => info.onError?.());
+  return [clip, group, outline];
 }
 // Qué hay bajo el cursor en el mapa de cambios: se leen los píxeles de las mismas teselas (Earth Engine permite leerlos).
 const tilePixels = new Map();
-function tileAlpha(url) {
-  if (!tilePixels.has(url)) tilePixels.set(url, new Promise(resolve => {
-    const img = new Image(); img.crossOrigin = 'anonymous';
-    img.onload = () => { try { const c = document.createElement('canvas'); c.width = c.height = 256; const ctx = c.getContext('2d', { willReadFrequently: true }); ctx.drawImage(img, 0, 0, 256, 256); resolve(ctx.getImageData(0, 0, 256, 256).data); } catch { resolve(null); } };
+// Color → índice (1 = bosque sin cambio; 2… = posición en CHANGE_ORIGIN_GROUPS + 2).
+const CHANGE_COLOR_INDEX = new Map([[CHANGE_COLORS.stable, 1], ...CHANGE_ORIGIN_GROUPS.map((g, i) => [g.color, i + 2])].map(([hex, i]) => [parseInt(hex.slice(1), 16), i]));
+function tileGroups(url) {
+  // Grupo de cada píxel de la imagen compuesta (por su color): 1 byte por píxel, como máximo 100 teselas (≈ 6.5 MB).
+  if (tilePixels.has(url)) { const hit = tilePixels.get(url); tilePixels.delete(url); tilePixels.set(url, hit); return hit; }
+  tilePixels.set(url, new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => { try {
+      const c = document.createElement('canvas'); c.width = c.height = 256; const ctx = c.getContext('2d', { willReadFrequently: true }); ctx.drawImage(img, 0, 0, 256, 256);
+      const rgba = ctx.getImageData(0, 0, 256, 256).data, out = new Uint8Array(65536);
+      for (let p = 0; p < 65536; p++) if (rgba[p * 4 + 3] > 128) out[p] = CHANGE_COLOR_INDEX.get((rgba[p * 4] << 16) | (rgba[p * 4 + 1] << 8) | rgba[p * 4 + 2]) || 0;
+      resolve(out);
+    } catch { resolve(null); } };
     img.onerror = () => { tilePixels.delete(url); resolve(null); };
     img.src = url;
   }));
-  if (tilePixels.size > 600) tilePixels.delete(tilePixels.keys().next().value);
+  if (tilePixels.size > 100) tilePixels.delete(tilePixels.keys().next().value);
   return tilePixels.get(url);
 }
 async function changeAt(info, lon, lat) {
   const t = info.tileList?.find(t => lon >= t.west && lon < t.east && lat <= t.north && lat > t.south); if (!t) return null;
   // Misma colocación que en el mapa: la tesela se estira de forma lineal entre sus bordes.
   const i = Math.min(255, Math.floor((lon - t.west) / (t.east - t.west) * 256)), j = Math.min(255, Math.floor((t.north - lat) / (t.north - t.south) * 256));
-  const url = template => template.replace('{z}', t.z).replace('{x}', t.x).replace('{y}', t.y);
-  const [from, to] = await Promise.all([tileAlpha(url(info.tilesFrom)), tileAlpha(url(info.tilesTo))]);
-  if (!from || !to) return null;
-  const at = (data, di = 0, dj = 0) => { const x = i + di, y = j + dj; return x >= 0 && y >= 0 && x < 256 && y < 256 && data[(y * 256 + x) * 4 + 3] > 128; };
-  // Los parches pequeños se dibujan algo más grandes: se busca el cambio más cercano (2 píxeles alrededor).
-  const near = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1], [2, 0], [-2, 0], [0, 2], [0, -2]];
-  for (const [di, dj] of near) {
-    const f = at(from, di, dj), g = at(to, di, dj);
-    if (f === g) continue;
-    const kind = f ? 'perdida' : 'ganancia';
-    for (const group of (info.groups || []).filter(gr => gr.kind === kind && gr.tiles && !HIDDEN.has(`chg:${gr.id}`))) {
-      const data = await tileAlpha(url(group.tiles));
-      if (data && at(data, di, dj)) return { kind, group };
-    }
-    return { kind, group: null };
-  }
-  return at(from) && at(to) ? { kind: 'estable' } : { kind: 'sin_bosque' };
+  const data = await tileGroups(changeTileUrl(info, t) + (info.query || ''));
+  if (!data) return null;
+  const index = data[j * 256 + i];
+  if (!index) return { kind: 'sin_bosque' };
+  if (index === 1) return { kind: 'estable' };
+  const base = CHANGE_ORIGIN_GROUPS[index - 2];
+  const group = (info.groups || []).find(g => g.id === base.id) || { ...base, ha: null, pct: null };
+  return { kind: base.kind, group };
 }
 function enableChangeTooltip(svg, info, result) {
   const figure = $('compare-map-change'); let tip = figure.querySelector('.change-tip');
@@ -774,7 +778,7 @@ function enableChangeTooltip(svg, info, result) {
     tip.replaceChildren(
       element('strong', '', found.kind === 'estable' ? 'Bosque sin cambio' : `${found.kind === 'perdida' ? 'Pérdida' : 'Ganancia'} de bosque${g ? ` · ${g.label}` : ''}`),
       element('span', '', found.kind === 'estable' ? `Bosque en ${result.from} y en ${result.to}.`
-        : g ? `${found.kind === 'perdida' ? '−' : '+'}${fmt(g.ha)} ha por este origen en ${period}${g.pct != null ? ` (${fmt(g.pct)} % de la ${found.kind === 'perdida' ? 'pérdida' : 'ganancia'})` : ''}.`
+        : g ? (g.ha != null ? `${found.kind === 'perdida' ? '−' : '+'}${fmt(g.ha)} ha por este origen en ${period}${g.pct != null ? ` (${fmt(g.pct)} % de la ${found.kind === 'perdida' ? 'pérdida' : 'ganancia'})` : ''}.` : `${g.detail} Las hectáreas aparecen al cargar el origen de los cambios.`)
         : `${found.kind === 'perdida' ? 'El bosque desapareció' : 'Apareció bosque'} entre ${period}; origen no determinado.`));
     if (g) { const sw = element('i', 'change-swatch'); sw.style.background = g.color; tip.firstChild.prepend(sw); }
     const fr = figure.getBoundingClientRect();
@@ -787,7 +791,7 @@ function enableChangeTooltip(svg, info, result) {
 }
 function renderChangeMap(result, token, signal, onUpdate) {
   const total = result.rows?.find(r => r.total);
-  const info = { municipality: result.municipality, tilesFrom: null, tilesTo: null, groups: [], tileStatus: local ? 'cargando' : 'sin_servidor', netHa: total?.ha ?? null, netPct: total?.pct ?? null };
+  const info = { municipality: result.municipality, from: result.from, to: result.to, groups: [], tileStatus: local ? 'listo' : 'sin_servidor', netHa: total?.ha ?? null, netPct: total?.pct ?? null };
   const name = result.municipality === STATE_ID ? 'el Estado de México' : result.name;
   const { svg, overlay, fires } = compareCanvas(`Cambios de masa forestal en ${name} entre ${result.from} y ${result.to}`);
   const draw = () => { if (token === state.compareMapsRequest) overlay.replaceChildren(...changeLayerNodes(info, 'change-map')); };
@@ -796,22 +800,14 @@ function renderChangeMap(result, token, signal, onUpdate) {
   caption.append(element('strong', '', `${result.from} → ${result.to}`), element('span', 'secondary', `${result.name}: ${total ? `cambio neto ${signed(total.ha)} ha (${signed(total.pct)} %)` : 'sin resultado disponible'}`));
   const tip = enableChangeTooltip(svg, info, result);
   $('compare-map-change').replaceChildren(caption, svg, compareControls(), tip);
+  // El mapa se dibuja de inmediato (imágenes del servidor); el origen probable solo aporta las hectáreas de cada grupo.
   const load = () => {
     if (!local) return;
     const range = { municipality: result.municipality, from: result.from, to: result.to };
-    // Mapas de bosque de ambos años y, en paralelo, el origen probable (transiciones) para dividir la pérdida y la ganancia.
-    const forest = Promise.all([result.from, result.to].map(year => api.landUseTiles(result.municipality, year, signal, 'bosque')));
-    const origins = api.origins(range, signal).then(payload => changeOriginLayers(buildOrigins(range, state.municipalities, state.snapshot, payload))).catch(error => { if (error.name === 'AbortError') throw error; return []; });
-    forest.then(async ([a, b]) => {
+    api.origins(range, signal).then(payload => {
       if (token !== state.compareMapsRequest) return;
-      info.tilesFrom = a.tiles; info.tilesTo = b.tiles; info.tileStatus = 'listo'; draw(); onUpdate();
-      const groups = await origins;
-      // Cada grupo usa la clase del otro año: pérdida → año final; ganancia → año inicial.
-      const loaded = await Promise.all(groups.map(g => api.landUseTiles(result.municipality, g.kind === 'perdida' ? result.to : result.from, signal, originLayerName(g))
-        .then(d => ({ ...g, tiles: d.tiles }), error => { if (error.name === 'AbortError') throw error; return { ...g, tiles: null }; })));
-      if (token !== state.compareMapsRequest) return;
-      info.groups = loaded; info.originsReady = true; draw(); onUpdate();
-    }).catch(error => { if (error.name === 'AbortError' || token !== state.compareMapsRequest) return; info.tileStatus = 'error'; info.tileMessage = error.message; draw(); onUpdate(); });
+      info.groups = changeOriginLayers(buildOrigins(range, state.municipalities, state.snapshot, payload)); info.originsReady = true; onUpdate();
+    }).catch(error => { if (error.name === 'AbortError' || token !== state.compareMapsRequest) return; info.originsReady = true; onUpdate(); });
   };
   return { info, draw, load, fires, svg, period: result.to };
 }
@@ -867,7 +863,7 @@ function renderComparisonLegend(result, landUses, maps) {
   legend.append(only(element('strong', '', `Cambios de masa forestal · ${result.from} → ${result.to}`), 'cambios'));
   const total = result.rows?.find(r => r.total);
   const changeInfo = maps.change?.info;
-  const groups = (changeInfo?.groups || []).filter(g => g.tiles);
+  const groups = changeInfo?.originsReady ? (changeInfo.groups || []) : CHANGE_ORIGIN_GROUPS.filter(g => g.key !== 'no_observado').map(g => ({ ...g, ha: null }));
   const swatchRow = (color, label, value, key) => {
     const row = element('span'); const swatch = element('i', 'change-swatch'); swatch.style.background = color;
     const text = element('p', 'legend-text', label); if (value) text.append(element('b', 'diff', ` · ${value}`));
@@ -878,9 +874,9 @@ function renderComparisonLegend(result, landUses, maps) {
     // Un color por origen probable; al pasar el cursor por el mapa se ve el origen de cada zona.
     for (const kind of ['perdida', 'ganancia']) {
       const list = groups.filter(g => g.kind === kind); if (!list.length) continue;
-      const sum = list.reduce((n, g) => n + g.ha, 0);
-      legend.append(only(element('p', 'legend-group', `${kind === 'perdida' ? 'Pérdida' : 'Ganancia'} de bosque · ${fmt(sum)} ha`), 'cambios'));
-      for (const g of list) legend.append(swatchRow(g.color, g.label, `${kind === 'perdida' ? '−' : '+'}${fmt(g.ha)} ha${g.pct != null ? ` (${fmt(g.pct)} %)` : ''}`, `chg:${g.id}`));
+      const sum = list.reduce((n, g) => n + (g.ha || 0), 0);
+      legend.append(only(element('p', 'legend-group', `${kind === 'perdida' ? 'Pérdida' : 'Ganancia'} de bosque${changeInfo?.originsReady ? ` · ${fmt(sum)} ha` : ''}`), 'cambios'));
+      for (const g of list) legend.append(swatchRow(g.color, g.label, g.ha == null ? '' : `${kind === 'perdida' ? '−' : '+'}${fmt(g.ha)} ha${g.pct != null ? ` (${fmt(g.pct)} %)` : ''}`, `chg:${g.id}`));
     }
   } else {
     for (const [color, label, value] of [[CHANGE_COLORS.loss, 'Pérdida de bosque', origins ? `${fmt(origins.totals.loss)} ha` : ''], [CHANGE_COLORS.gain, 'Ganancia de bosque', origins ? `${fmt(origins.totals.gain)} ha` : '']]) legend.append(swatchRow(color, label, value));
@@ -899,7 +895,7 @@ function renderComparisonLegend(result, landUses, maps) {
   const holes = tiles.some(i => i.failedTiles) ? ' Algunas zonas del mapa no cargaron; mueve o acerca el mapa para reintentarlas.' : '';
   const notes = [located ? `Ubicación de cada uso: mapa anual MapBiomas (30 m) recortado al límite INEGI; clases agrupadas en categorías. Pulsa una categoría para ocultarla o mostrarla.${gaps.length ? ` No se pudo cargar (${gaps.join('; ')}); vuelve a comparar para reintentar.` : ''}${holes}` : pending ? 'Cargando el mapa de MapBiomas…' : local ? `${tiles.find(i => i.tileMessage)?.tileMessage || 'No se pudo cargar el mapa de MapBiomas.'} Se muestran franjas proporcionales al área de cada uso (no indican su ubicación).` : 'Sin servidor local: franjas proporcionales al área de cada uso (no indican su ubicación).'];
   const change = maps.change?.info;
-  const changeNote = !change ? '' : change.tileStatus === 'listo' ? `Mapa de cambios: bosque (clases forestales MapBiomas, 30 m) de ${result.from} contra ${result.to}; ${change.groups?.some(g => g.tiles) ? 'cada color es un origen probable (misma regla que «Origen de los cambios»: la clase que ocupa el bosque perdido o la que había donde apareció bosque). Pasa el cursor por el mapa para ver el tipo de cambio y sus hectáreas; pulsa un origen para ocultarlo. ' : change.originsReady ? 'no se pudo dividir por origen; pérdida y ganancia en un solo color. ' : 'cargando el origen de cada cambio… '}Los parches pequeños se resaltan para que se vean; acerca el mapa para ver el detalle.${change.failedTiles ? ' Algunas zonas no cargaron; mueve o acerca el mapa para reintentarlas.' : ''}`
+  const changeNote = !change ? '' : change.tileStatus === 'listo' ? `Mapa de cambios: bosque (clases forestales MapBiomas, 30 m) de ${result.from} contra ${result.to}; ${change.tileStatus === 'listo' ? 'cada color es un origen probable (misma regla que «Origen de los cambios»: la clase que ocupa el bosque perdido o la que había donde apareció bosque). Pasa el cursor por el mapa para ver el tipo de cambio y sus hectáreas; pulsa un origen para ocultarlo. ' : change.originsReady ? 'no se pudo dividir por origen; pérdida y ganancia en un solo color. ' : 'cargando el origen de cada cambio… '}Los parches pequeños se resaltan para que se vean; acerca el mapa para ver el detalle.${change.failedTiles ? ' Algunas zonas no cargaron; mueve o acerca el mapa para reintentarlas.' : ''}`
     : change.tileStatus === 'cargando' ? 'Cargando los mapas de bosque de MapBiomas…' : `${local ? (change.tileMessage || 'No se pudieron cargar los mapas de bosque de MapBiomas').replace(/\.$/, '') : 'Sin servidor local'}: el color del municipio indica solo el cambio neto (${total ? `${signed(total.pct)} %` : 'sin dato'}), no dónde ocurrió.`;
   const fireNote = (maps.fireStatus === 'cargando' ? 'Consultando incendios de CONAFOR…' : maps.fireStatus === 'error' ? `Incendios no disponibles: ${maps.fireMessage}` : maps.fireStatus === 'sin_servidor' ? 'Los incendios requieren el servidor local.' : 'Incendios: CONAFOR, polígonos de incendios forestales (punto central de cada polígono).');
   const small = element('small', 'legend-note');

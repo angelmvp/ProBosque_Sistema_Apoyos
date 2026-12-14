@@ -37,28 +37,46 @@ export function createApiClient({ fetcher = fetch, wait = delay, interval = 1000
     if (!Array.isArray(result.rows) || !result.rows.length || result.municipality !== params.municipality) throw new ServiceError('El servidor devolvió un historial incompleto.', 'respuesta_invalida');
     return result;
   };
+  // Caché pequeña (40 respuestas) de consultas que no cambian durante la sesión: origen de los cambios, incendios y especies.
+  // La consulta compartida no se cancela si un llamador se va; cada llamador solo deja de esperarla.
+  const memo = new Map();
+  const remember = (key, load, signal) => {
+    if (!memo.has(key)) {
+      const promise = load(); memo.set(key, promise);
+      promise.catch(() => memo.delete(key));
+      if (memo.size > 40) memo.delete(memo.keys().next().value);
+    } else { const hit = memo.get(key); memo.delete(key); memo.set(key, hit); }
+    const shared = memo.get(key);
+    if (!signal) return shared;
+    if (signal.aborted) return Promise.reject(new DOMException('Solicitud cancelada', 'AbortError'));
+    return new Promise((resolve, reject) => {
+      const onAbort = () => reject(new DOMException('Solicitud cancelada', 'AbortError'));
+      signal.addEventListener('abort', onAbort, { once: true });
+      shared.then(resolve, reject).finally(() => signal.removeEventListener('abort', onAbort));
+    });
+  };
   return {
     status: () => request('estado'),
-    origins: async (params, signal) => {
-      const result = await request(`origenes?${new URLSearchParams(params)}`, { signal, timeoutMs: 120000 }); // todo el estado puede tardar
+    origins: (params, signal) => remember(`origenes?${new URLSearchParams(params)}`, async () => {
+      const result = await request(`origenes?${new URLSearchParams(params)}`, { timeoutMs: 120000 }); // todo el estado puede tardar
       if (!Array.isArray(result?.transitions?.items) || result.transitions.municipality !== params.municipality) throw new ServiceError('El servidor devolvió transiciones incompletas.', 'respuesta_invalida');
       return result;
-    },
+    }, signal),
     landUseTiles: async (municipality, year, signal, layer) => {
       const result = await request(`uso-suelo?${new URLSearchParams(layer ? { municipality, year, layer } : { municipality, year })}`, { signal, timeoutMs: 150000 }); // el servidor reintenta si MapBiomas tarda
       if (!/^https:\/\/earthengine\.googleapis\.com\/v1\/projects\/mapbiomas\/maps\/[A-Za-z0-9_-]+\/tiles\/\{z\}\/\{x\}\/\{y\}$/.test(result.tiles || '')) throw new ServiceError('El servidor devolvió un mapa no reconocido.', 'respuesta_invalida');
       return result;
     },
-    fires: async (params, signal) => {
-      const result = await request(`incendios?${new URLSearchParams(params)}`, { signal, timeoutMs: 180000 }); // la primera consulta del estado puede tardar; luego queda guardada
+    fires: (params, signal) => remember(`incendios?${new URLSearchParams(params)}`, async () => {
+      const result = await request(`incendios?${new URLSearchParams(params)}`, { timeoutMs: 180000 }); // la primera consulta del estado puede tardar; luego queda guardada
       if (!Array.isArray(result?.fires) || result.municipality !== params.municipality) throw new ServiceError('El servidor devolvió incendios incompletos.', 'respuesta_invalida');
       return result;
-    },
-    vegetation: async (municipality, signal) => {
-      const result = await request(`vegetacion?${new URLSearchParams({ municipality })}`, { signal, timeoutMs: 180000 }); // la primera vez descarga teselas de CONAFOR
+    }, signal),
+    vegetation: (municipality, signal) => remember(`vegetacion?${municipality}`, async () => {
+      const result = await request(`vegetacion?${new URLSearchParams({ municipality })}`, { timeoutMs: 180000 }); // la primera vez descarga teselas de CONAFOR
       if (!Array.isArray(result?.classes) || result.municipality !== municipality) throw new ServiceError('El servidor devolvió un mapa de especies incompleto.', 'respuesta_invalida');
       return result;
-    },
+    }, signal),
     history,
     async update(params, { signal, onProgress = () => {} } = {}) {
       let job = await request('consultas', { signal, body: params });

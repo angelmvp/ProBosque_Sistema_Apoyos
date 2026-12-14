@@ -124,7 +124,7 @@ class LandUseTiles:
                 raise TileError(502, 'mapbiomas_sin_conexion', 'No se pudo consultar el mapa de MapBiomas. Revisa la conexión a internet.') from None
         raise TileError(502, 'mapbiomas_rechazo', f'MapBiomas no entregó el mapa {year}.')
 
-    def template(self, municipality, year, layer='cobertura'):
+    def template(self, municipality, year, layer='cobertura', refresh=False):
         if municipality not in self.index:
             raise TileError(422, 'municipio_invalido', 'Selecciona uno de los 125 municipios o todo el estado.')
         if not str(year).isdigit() or int(year) not in YEARS:
@@ -134,8 +134,9 @@ class LandUseTiles:
         key = (municipality, int(year), layer)
         with self.lock:
             cached = self.cache.get(key)
-            if cached and self.clock() - cached['fetchedAt'] < TTL_SECONDS:
+            if cached and not refresh and self.clock() - cached['fetchedAt'] < TTL_SECONDS:
                 return cached
+            if refresh: self.cache.pop(key, None)  # la dirección caducó en Earth Engine
         # Si otra consulta ya está pidiendo este mismo mapa, se espera su resultado en vez de repetirla.
         with self.lock:
             event = self.pending.get(key)

@@ -10,6 +10,7 @@ import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from server.tile_cache import WRITER
 from server.vegetation_map import CLASSES, VegetationError, VegetationMap, decode_png, getmap, sld, tiles_for_bounds
 
 
@@ -30,6 +31,7 @@ class VegetationMapTest(unittest.TestCase):
         self.calls = []
 
     def tearDown(self):
+        WRITER.flush()  # espera las escrituras en segundo plano antes de borrar la carpeta temporal
         self.tmp.cleanup()
 
     def service(self, image=None):
