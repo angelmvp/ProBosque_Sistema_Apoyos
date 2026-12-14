@@ -19,6 +19,7 @@ from app.servicios.contratos.modelos import Contrato, CuentaBancaria
 from app.servicios.pagos.modelos import Pago, SolicitudPago
 from app.servicios.seguimiento import expediente as exp
 from app.servicios.solicitudes import servicio as solicitudes
+from app.servicios.solicitudes.modelos import Solicitud
 from app.servicios.solicitudes.resumen import obtener_solicitud
 
 PESOS = (3, 7, 1)
@@ -90,6 +91,24 @@ def _validar(titular: str, banco: str, clabe: str) -> None:
         raise DatosInvalidos("Los datos bancarios no son válidos.", errores)
 
 
+def _minuta_de_cambio(sesion: Session, solicitud: Solicitud, usuario: Usuario, anterior: tuple[str, str, str],
+                      nueva: tuple[str, str, str], con_caratula: bool) -> None:
+    """Minuta del cambio de cuenta (pedido del equipo). El primer registro no la lleva y la CLABE va enmascarada."""
+    def datos(cuenta: tuple[str, str, str]) -> list[str]:
+        titular, banco, clabe = cuenta
+        return [f"Titular: {titular or 'sin dato'}", f"Banco: {banco or 'sin dato'}",
+                f"CLABE: {enmascarar(clabe) if clabe else 'sin dato'}"]
+
+    cambios = [nombre for nombre, antes, ahora in zip(("titular", "banco", "CLABE"), anterior, nueva) if antes != ahora]
+    exp.minuta_de_paso(
+        sesion, exp.de_solicitud(sesion, solicitud), "Cambio de cuenta bancaria", "cambio_cuenta",
+        [f"Datos que cambiaron: {', '.join(cambios)}.", "", "Cuenta anterior", *datos(anterior), "",
+         "Cuenta nueva", *datos(nueva)],
+        " ".join(filter(None, [usuario.nombre, usuario.apellido_paterno, usuario.apellido_materno])),
+        documentos=["Estado de cuenta o carátula bancaria"] if con_caratula else None,
+        firmar=False)  # la persona captura el cambio en el portal; no firma la minuta
+
+
 def guardar(sesion: Session, solicitud_id: int, usuario: Usuario, titular: str, banco: str, clabe: str,
             caratula: tuple[str, bytes] | None = None) -> CuentaBancaria:
     solicitud = solicitudes.exigir_propietario(sesion, solicitud_id, usuario)
@@ -107,6 +126,7 @@ def guardar(sesion: Session, solicitud_id: int, usuario: Usuario, titular: str, 
     titular, banco, clabe = titular[:200], banco[:120], clabe[:18]
     archivo = guardar_documento_solicitud(sesion, *caratula) if caratula else None
     cuenta = de_solicitud(sesion, solicitud_id)
+    anterior = (cuenta.titular, cuenta.banco, cuenta.clabe) if cuenta else None
     if cuenta is None:
         cuenta = CuentaBancaria(solicitud_id=solicitud_id, titular=titular, banco=banco, clabe=clabe)
         sesion.add(cuenta)
@@ -116,6 +136,8 @@ def guardar(sesion: Session, solicitud_id: int, usuario: Usuario, titular: str, 
         cuenta.caratula_archivo_id = archivo.id
         exp.agregar_documento(sesion, exp.de_solicitud(sesion, solicitud), archivo.id, "caratula_bancaria",
                               "Estado de cuenta o carátula bancaria")
+    if anterior is not None and anterior != (titular, banco, clabe):
+        _minuta_de_cambio(sesion, solicitud, usuario, anterior, (titular, banco, clabe), archivo is not None)
     registrar(sesion, accion="clabe_registrada", recurso=f"solicitud:{solicitud_id}", resultado="exitoso",
               usuario_id=usuario.id)
     sesion.flush()

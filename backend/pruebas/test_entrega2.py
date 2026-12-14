@@ -174,6 +174,26 @@ def test_hu19_se_corrige_hasta_que_exista_un_pago_por_deposito(como, pdf_valido)
     assert como("solicitante").get(f"/api/contratos/mio/{solicitud_id}/datos-bancarios").json()["editable"] is False
 
 
+def test_hu19_cambiar_la_cuenta_deja_una_minuta_en_el_expediente(como, pdf_valido):
+    """HU-19-CA-3 y pedido del equipo. El primer registro no lleva minuta; cada cambio de cuenta sí."""
+    from sqlalchemy import func, select
+    from app.servicios.expedientes.modelos import Expediente, ExpedienteDocumento
+    _, solicitud_id, _ = hasta_contratada(como, pdf_valido, PS, 5)
+
+    def minutas():
+        sesion = base_datos.nueva_sesion()
+        try:
+            return sesion.scalar(select(func.count()).select_from(ExpedienteDocumento).join(
+                Expediente, Expediente.id == ExpedienteDocumento.expediente_id).where(
+                Expediente.solicitud_id == solicitud_id, ExpedienteDocumento.tipo == "minuta_cambio_cuenta"))
+        finally:
+            sesion.close()
+
+    assert _guardar_clabe(como, solicitud_id).status_code == 200 and minutas() == 0
+    assert _guardar_clabe(como, solicitud_id).status_code == 200 and minutas() == 0  # los mismos datos
+    assert _guardar_clabe(como, solicitud_id, _clabe("00201007777777777")).status_code == 200 and minutas() == 1
+
+
 # ---------- HU-25 ----------
 def _posible_incumplimiento(como, pdf, programa=CC, hectareas=5):
     _, solicitud_id, _ = hasta_contratada(como, pdf, programa, hectareas)

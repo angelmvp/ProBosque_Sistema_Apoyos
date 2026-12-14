@@ -622,6 +622,7 @@ Pedido por el equipo: **INE es el tipo de identificación por defecto** en el fo
 ## Minutas de registro en el expediente (autorizadas por el equipo, 2026-12-14)
 
 - Cada minuta es un PDF del sistema, con responsable y los documentos del paso: documentos faltantes y su entrega, visita técnica (ampliada), polígono del predio, dictámenes técnico y jurídico, resolución del comité (también lista de espera y no aprobadas), contrato (aceptación, rechazo de firma y baja por no firmar), verificación en campo, incidencias, levantamientos, sustituciones y cierre.
+- **Cambio de cuenta bancaria (pedido del equipo, 2026-12-14):** si la persona beneficiaria cambia titular, banco o CLABE ya registrados (HU-19), se genera la minuta «Cambio de cuenta bancaria» con la cuenta anterior y la nueva, quién la cambió y cuándo. La CLABE va enmascarada (HU-19-CA-3) y la minuta no lleva firma. El primer registro, guardar los mismos datos o cambiar solo la carátula no la generan. Va en el paso «Contrato» del expediente.
 - **Sin minuta:** envío de la solicitud (bastan sus PDF), recepción y folio (el acuse de recepción está desactivado; **por confirmar** si tampoco se quiere minuta) y cada pago.
 - Se generan desde este cambio; los pasos ya completados no se rellenan.
 - En el expediente, minutas y anexos van plegados («Minutas y anexos») y «Ver expediente completo» los abre todos. El polígono se captura como vértices, sin archivo: queda dentro de su minuta.

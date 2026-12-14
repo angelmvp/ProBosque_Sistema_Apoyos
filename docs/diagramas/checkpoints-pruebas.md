@@ -99,8 +99,9 @@ El equipo pidió borrar las convocatorias y solicitudes de las pruebas anteriore
 | 11 | HU-16 y 28 | `direccion.restauracion`, `solicitante` | resultados publicados y `/mi-resultado` | ✅ hecho (2026-12-14): resultados de la convocatoria 5 publicados (archivo 360), por `direccion.general`, no por `direccion.restauracion`; se publica una sola vez. Aprobadas `PS2026-01`, `03` y `04`; `PS2026-02` en lista de espera |
 | — | corrección del equipo a HU-17 | `direccion.restauracion` | actividades compactas, «Otras actividades», fecha en el contrato y «Regenerar borrador» bajo el visor | ✅ aplicada y vista por el equipo el 2026-12-14 |
 | 12 | HU-17 | `direccion.restauracion`, `unidad.juridica` | contrato liberado | ✅ hecho (2026-12-14): `PS2026-01` (contrato id 22) `liberado`, plazo de firma al 2026-12-28. Los de `PS2026-03` y `04` (ids 23 y 24) también quedaron `liberado` (2026-12-14), con el mismo plazo |
-| 13 | HU-18 y 19 | `solicitante`, `delegacion.toluca` | firmado y validado, `contratada`; CLABE | ▶ en curso (2026-12-14): `PS2026-01` firmado por `solicitante` (`firma_cargada`), falta que la Delegación lo valide y la CLABE. `PS2026-03` `contratada`; `PS2026-04` en `firma_cargada` |
-| 14 | HU-22 | `finanzas` | 70 % al firmar y 30 % al verificar | |
+| 13 | HU-18 y 19 | `solicitante`, `delegacion.toluca` | firmado y validado, `contratada`; CLABE | ✅ hecho (2026-12-14): `PS2026-01`, `03` y `04` (ids 90, 92 y 93) con contrato `firmado` y solicitud `contratada`. `PS2026-01` con cuenta bancaria y carátula. Las de `03` y `04` no tienen CLABE: sin ella no se les paga por depósito |
+| — | pedido del equipo a HU-19 | `solicitante`, `delegacion.toluca` | cambiar la cuenta bancaria deja la minuta «Cambio de cuenta bancaria» en el expediente, con la CLABE enmascarada | ✅ aplicada y probada por el equipo el 2026-12-14 (`PS2026-01`, archivo 386) |
+| 14 | HU-22 | `finanzas` | 70 % al firmar y 30 % al verificar | ▶ siguiente: ninguna de las 3 tiene cálculo todavía |
 | 15 | HU-23 y 24 | `direccion.restauracion`, `finanzas` | 1.ª ministración (70 %) pagada (**nunca probado en navegador**) | |
 | 16 | HU-21 | técnico y `delegacion.toluca` | 100 % plantado, `verificada` (dos etapas) | |
 | 17 | HU-23 y 24 | `direccion.restauracion`, `finanzas` | 30 % pagado, `pagada` | |

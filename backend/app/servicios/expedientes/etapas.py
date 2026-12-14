@@ -14,7 +14,7 @@ ETAPA_DE_TIPO = {
     "dictamen_juridico": 6, "minuta_dictamen_juridico": 6,
     "acta_comite": 7, "constancia_aprobacion": 7, "minuta_comite": 7, "minuta_sustituta": 7,
     "contrato_firmado": 8, "minuta_contrato": 8, "caratula_bancaria": 8,
-    "minuta_rechazo_firma": 8, "minuta_baja_contrato": 8,
+    "minuta_rechazo_firma": 8, "minuta_baja_contrato": 8, "minuta_cambio_cuenta": 8,
     "oficio_pago": 9, "informe_final": 9, "evidencia_informe": 9, "acuse_visita": 9,
     "minuta_verificacion": 9, "evidencia_incidencia": 9,
     "minuta_incidencia": 9, "minuta_levantamiento": 9, "minuta_sustitucion": 9, "minuta_cierre": 10,
