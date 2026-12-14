@@ -588,3 +588,8 @@ Pedido por el equipo: **INE es el tipo de identificación por defecto** en el fo
 ## Datos bancarios sin validación (HU-19, pedido del equipo, 2026-12-14)
 
 - Con `VALIDAR_CLABE=false` no se revisa titular, banco ni CLABE (deja sin efecto HU-19-CA-2 y CA-4 mientras esté apagado). Se quitó la nota del mockup sobre el titular del convenio.
+
+## La Delegación y el expediente también entregan los formatos llenos en PDF (pedido del equipo, 2026-12-14)
+
+- **Recepción (`/recepcion/{id}`, también en la consulta del comité):** en «Solicitud llena», el FO-PB-501-A y el FO-PB-502 se descargan en **PDF**, con «en Word» al lado, igual que en la pantalla de la persona solicitante. Difiere del mockup HU07b, que no tiene esa sección.
+- **Expediente (`/expedientes/{id}`):** en «Documentos generados» aparecen la Solicitud Única y el Registro de Información llenos, en PDF, con visor y «Descargar». Se arman al consultarlos (no se guardan como filas del expediente), así que reflejan los datos y firmas actuales. Ruta: `GET /api/expedientes/{id}/formatos/{fo-pb-501a|fo-pb-502}`, con los mismos permisos que el expediente.

@@ -14,11 +14,13 @@ from docx import Document
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt
 from docx.text.paragraph import Paragraph
+from fastapi import Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.nucleo.excepciones import NoEncontrado
 from app.servicios.archivos import firmas
+from app.servicios.solicitudes import conversion
 from app.servicios.autenticacion.modelos import Usuario
 from app.servicios.catalogo.formatos import FORMATOS, ruta_formato
 from app.servicios.requisitos.servicio import checklist
@@ -406,3 +408,15 @@ def formato_lleno(sesion: Session, solicitud: Solicitud, clave: str) -> tuple[st
                  else _llenar_502(sesion, solicitud, folio))
     nombre = next(f.archivo for f in FORMATOS if f.clave == clave).replace("_2026.docx", "")
     return f"{nombre}_{folio or solicitud.prefolio}.docx", contenido
+
+
+def formato_para_descarga(sesion: Session, solicitud: Solicitud, clave: str, formato: str = "docx",
+                          disposicion: str = "attachment") -> Response:
+    """El formato lleno como respuesta HTTP: Word, o PDF con `formato="pdf"`."""
+    nombre, contenido = formato_lleno(sesion, solicitud, clave)
+    tipo = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    if formato == "pdf":
+        contenido = conversion.docx_a_pdf(contenido)
+        nombre, tipo = f"{nombre.removesuffix('.docx')}.pdf", "application/pdf"
+    return Response(contenido, media_type=tipo,
+                    headers={"Content-Disposition": f'{disposicion}; filename="{nombre}"'})

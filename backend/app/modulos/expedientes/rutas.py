@@ -15,9 +15,24 @@ from app.servicios.autenticacion.modelos import Usuario
 from app.servicios.expedientes import servicio
 from app.servicios.publicacion import servicio as publicaciones
 from app.servicios.publicacion.modelos import Publicacion
+from app.servicios.solicitudes import formatos_llenos
 from app.servicios.solicitudes.modelos import Solicitud
 
 router = APIRouter(prefix="/api/expedientes", tags=["Expedientes"])
+FORMATOS_LLENOS = (("fo-pb-501a", "Solicitud Única (FO-PB-501-A)"),
+                   ("fo-pb-502", "Registro de Información (FO-PB-502)"))
+
+
+@router.get("/{expediente_id}/formatos/{clave}", summary="La solicitud llena del expediente, en PDF")
+def formato_lleno(expediente_id: int, clave: str, descargar: bool = False,
+                  usuario: Usuario = Depends(usuario_actual),
+                  sesion: Session = Depends(obtener_sesion)):
+    e = servicio.obtener_visible(sesion, usuario, expediente_id)
+    solicitud = sesion.get(Solicitud, e.solicitud_id) if e.solicitud_id else None
+    if solicitud is None:
+        raise NoEncontrado("El expediente no tiene una solicitud.")
+    return formatos_llenos.formato_para_descarga(sesion, solicitud, clave, "pdf",
+                                                 "attachment" if descargar else "inline")
 
 
 def _resumen(e) -> ExpedienteSalida:
@@ -44,6 +59,13 @@ def detalle(expediente_id: int, usuario: Usuario = Depends(usuario_actual),
             id=d.id, origen=d.origen, tipo=d.tipo, etiqueta=d.etiqueta,
             nombre_original=archivo.nombre_original,
             url=f"/api/expedientes/{e.id}/documentos/{d.id}/archivo"))
+    if solicitud:
+        # La solicitud llena en PDF: se arma al consultarla (ids negativos, no son filas del expediente).
+        for numero, (clave, etiqueta) in enumerate(FORMATOS_LLENOS, start=1):
+            documentos.append(DocumentoExpedienteSalida(
+                id=-numero, origen="generado", tipo=clave, etiqueta=etiqueta,
+                nombre_original=f"{clave}_{e.folio}.pdf",
+                url=f"/api/expedientes/{e.id}/formatos/{clave}"))
     persona = solicitud.solicitante if solicitud else None
     return ExpedienteDetalle(
         **_resumen(e).model_dump(), prefolio=solicitud.prefolio if solicitud else None,

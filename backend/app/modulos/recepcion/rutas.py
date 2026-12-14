@@ -1,6 +1,6 @@
 from datetime import date
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends
 from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -193,16 +193,13 @@ def archivo_acuse(solicitud_id: int, descargar: bool = False,
 
 
 @router.get("/solicitudes/{solicitud_id}/formatos/{clave}",
-            summary="La solicitud llena en el formato oficial (fo-pb-501a o fo-pb-502, .docx)")
-def formato_lleno(solicitud_id: int, clave: str,
+            summary="La solicitud llena en el formato oficial (fo-pb-501a o fo-pb-502, en .docx o .pdf)")
+def formato_lleno(solicitud_id: int, clave: str, formato: str = "docx",
                   usuario: Usuario = Depends(requiere_alguno(*LECTURA)),
                   sesion: Session = Depends(obtener_sesion)):
     """Los mismos formatos llenos que descarga la persona solicitante, para la Delegación."""
     solicitud = _solicitud_de_mi_delegacion(sesion, solicitud_id, usuario)
-    nombre, contenido = formatos_llenos.formato_lleno(sesion, solicitud, clave)
-    return Response(contenido,
-                    media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                    headers={"Content-Disposition": f'attachment; filename="{nombre}"'})
+    return formatos_llenos.formato_para_descarga(sesion, solicitud, clave, formato)
 
 
 @router.get("/solicitudes/{solicitud_id}/acuse-envio/archivo")
