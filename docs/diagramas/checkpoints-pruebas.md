@@ -260,4 +260,10 @@ Igual que PS: por la API el 2026-12-10, sin navegador. Convocatoria id 4: $1,200
 - [x] HU-21 en dos etapas, técnico de campo y Delegación (migración 0019).
 - [x] HU-25/35: filtro por programa y sustitución decidida por el Comité.
 - [x] Pasaporte como identificación; la CURP ya no cuenta.
-- [ ] Sigue pendiente: documentos del expediente, condiciones de cierre, padrón PDF y marca de beneficiaria, Leaflet local, visor PDF, caché de masa forestal, municipios, matriz de roles y datos de prueba de PS y RHF (ver `docs/decisiones.md`).
+- [x] Constancia de aprobación y minuta por paso en el expediente.
+- [x] Condiciones de cierre (HU-26): no se cierra con solicitudes sin concluir.
+- [x] Padrón PDF y marca de beneficiaria.
+- [x] Leaflet empacado con respaldo sin internet, caché de masa forestal, botón «Recargar visor» (mitigación, causa sin reproducir).
+- [x] Catálogo de 125 municipios (los 45 nuevos, Delegación por confirmar).
+- [x] Matriz de roles regenerada; `docs/lista-de-pruebas.md` con CURP, refrendos y el corte que gasta todo el dinero.
+- [ ] Sigue pendiente: registros nuevos en la semilla de demostración (hoy solo hay guía en `lista-de-pruebas.md`), recorrer PS y RHF a mano en el navegador, estadísticas para el dashboard (descartado), recuperar incumplidas y pasar su cupo (HU-35 cubre la sustitución).
