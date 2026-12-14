@@ -23,9 +23,9 @@ const ETAPA_ETIQUETA: Record<Etapa["estado"], [string, string]> = {
 
 function Contenido() {
   const { id } = useParams<{ id: string }>();
-  // `?volver=/comite/1`: se abrió desde la aprobación del comité (HU-15).
+  // `?volver=/comite/1` o `/poligonos/1`: se abrió desde la aprobación del comité (HU-15) o la validación del polígono.
   const volver = useSearchParams().get("volver");
-  const desdeComite = volver?.startsWith("/") ?? false;
+  const hayRegreso = volver?.startsWith("/") ?? false;
   const [d, setD] = useState<Detalle | null>(null);
   const [error, setError] = useState("");
   const [visto, setVisto] = useState<Documento | null>(null);
@@ -61,7 +61,7 @@ function Contenido() {
   };
   return (
     <>
-      <p>{desdeComite ? <Link href={volver!}>← Aprobación de solicitudes</Link> : <Link href="/expedientes">← Expedientes</Link>}</p>
+      <p>{hayRegreso ? <Link href={volver!}>{volver!.startsWith("/poligonos") ? "← Validación del polígono" : "← Aprobación de solicitudes"}</Link> : <Link href="/expedientes">← Expedientes</Link>}</p>
       <h1>Expediente {d.folio}</h1>
       <p className="nota">Solo lectura · {d.programa} · {d.delegacion}</p>
       {actual && <p>Estado actual: <span className={`s2-etiqueta ${ETAPA_ETIQUETA[actual.estado][1]}`}>

@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { api } from "@/compartido/api";
 
+import DocumentosPredio, { type DocumentoPredio, type Registro } from "./DocumentosPredio";
 import type { Zonas } from "./MapaPredio";
 
 const MapaPredio = dynamic(() => import("./MapaPredio"), { ssr: false,
@@ -22,7 +23,9 @@ export type Poligono = { vertices: { lat: number; lon: number }[]; superficie_ca
 export type Datos = { folio: string; programa: string; municipio: string; localidad: string; predio: string; validar_zona: boolean;
   superficie_declarada_ha: number | null; minimo_programa_ha: number | null; poligono: Poligono | null;
   validacion_activa: boolean; puntos_validacion: Record<"zona_correcta" | "trazo_correcto", string>;
-  estado_solicitud: string; dictamen_emitido: boolean };
+  estado_solicitud: string; dictamen_emitido: boolean;
+  // Solo para quien valida (HU-10.5).
+  expediente_id?: number | null; registro?: Registro; documentos?: DocumentoPredio[] };
 
 export const ETIQUETA_VALIDACION: Record<EstadoValidacion, [string, string]> = {
   pendiente: ["Por validar", "s2-aviso"], validado: ["Validado", "s2-exito"], devuelto: ["Devuelto al técnico de campo", "s2-error"],
@@ -61,11 +64,13 @@ export default function ValidacionDelegacion({ id, datos, zonas, onGuardado }: {
     finally { setEnviando(false); }
   }
 
-  return <div className="sprint2-page">
+  return <div className="sprint2-page s2-dictamen-ancha">
     <Link href="/poligonos">← Polígonos</Link>
     <p className="eyebrow">HU-10.5 · Rol: Delegación Regional Forestal · Folio {datos.folio}</p>
     <h1>Validación del polígono del predio</h1>
     <p className="nota">{datos.programa} · {datos.predio && `${datos.predio} · `}{datos.localidad && `${datos.localidad}, `}{datos.municipio}.</p>
+    {datos.expediente_id && <div className="acciones">
+      <Link className="s2-boton secundario" href={`/expedientes/${datos.expediente_id}?volver=/poligonos/${id}`}>Ver expediente</Link></div>}
     {mensaje && <p className={`s2-mensaje${error ? " error" : ""}`} role="status">{mensaje}</p>}
 
     <div className="s2-poligono-columnas">
@@ -110,5 +115,7 @@ export default function ValidacionDelegacion({ id, datos, zonas, onGuardado }: {
         </form>}
       </section>
     </div>
+
+    {datos.registro && <DocumentosPredio registro={datos.registro} documentos={datos.documentos ?? []} />}
   </div>;
 }
