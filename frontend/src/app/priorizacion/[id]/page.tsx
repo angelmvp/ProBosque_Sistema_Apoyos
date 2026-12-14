@@ -41,7 +41,7 @@ function Contenido() {
     <p className="eyebrow">HU-14 · Rol: Dirección de Restauración · {p.convocatoria.programa} · {p.convocatoria.titulo}</p>
     <h1>Lista de prelación y corte por presupuesto</h1>
     {mensaje && <p className="s2-mensaje" role="status">{mensaje}</p>}
-    {!p.convocatoria.datos_completos && <p className="s2-mensaje error">La convocatoria no tiene presupuesto, cupos y tarifa: captúralos en la gestión de publicaciones para priorizar.</p>}
+    {!p.convocatoria.datos_completos && <p className="s2-mensaje error">La convocatoria no tiene presupuesto y tarifa: captúralos en la gestión de publicaciones para priorizar.</p>}
 
     <div className="s2-prelacion-columnas">
       <section className="tarjeta"><h2>Solicitudes ordenadas por puntaje</h2>
@@ -69,7 +69,7 @@ function Contenido() {
         <p className="s2-nota">Viene de la convocatoria (gestión de publicaciones).</p>
         <div className="s2-superficie"><span>Monto acumulado</span><strong>{propuesta ? dinero(propuesta.total_asignado) : "—"}</strong></div>
         <div className="s2-superficie"><span>Solicitudes dentro del corte</span>
-          <strong>{propuesta ? `${propuesta.cupos_usados} de ${propuesta.cupos_maximos} cupos` : "—"}</strong></div>
+          <strong>{propuesta ? `${propuesta.asignadas} de ${propuesta.items.length} (según presupuesto)` : "—"}</strong></div>
         <div className="s2-superficie"><span>Estado</span><strong>{estadoTexto}</strong></div>
         {gestiona && abierta && <div className="acciones s2-acciones-cierre">
           <button className="s2-boton secundario" disabled={!p.convocatoria.datos_completos || !sinPropuesta.length}
