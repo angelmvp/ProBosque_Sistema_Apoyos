@@ -51,11 +51,11 @@ def _grupo(titulo: str, obligatorias: tuple = (), opciones: tuple = (), minimo: 
 
 CAPTURA = _grupo("Capturando Carbono · Reglas de Operación 8.1.7", ("vigilancia_densidad", "monitoreo_carbono"))
 CAPTURA_PROPUESTA = _grupo(
-    "Para mantener o incrementar los almacenes de carbono · propuesta del equipo, por confirmar",
+    "Para mantener o incrementar los almacenes de carbono",
     opciones=("reposicion", "cajeteo", "deshierbe", "podas", "plagas", "brechas", "cercado"), minimo=1)
 PS_PLANTACION = _grupo("Plantación forestal comercial", ("plantacion",),
                        ("preparacion_terreno", "brechas", "cercado"))
-PS_CUIDADO = _grupo("Cuidado de la plantación · propuesta del equipo, por confirmar",
+PS_CUIDADO = _grupo("Cuidado de la plantación",
                     opciones=("cajeteo", "deshierbe", "plagas", "fertilizacion", "podas", "riegos", "vigilancia"))
 PS_MANTENIMIENTO = _grupo("Mantenimiento de plantaciones", ("reposicion",),
                           ("cajeteo", "deshierbe", "plagas", "fertilizacion", "podas", "hidrogel", "riegos",
@@ -75,7 +75,7 @@ RHF_PRESERVACION = _grupo("Preservación de reforestaciones establecidas", ("rep
 SAH_GRUPO = _grupo("Pago por Servicios Ambientales Hidrológicos · Reglas de Operación 8.1.7",
                    ("vigilancia_cobertura",))
 # Las actividades se registran en el formato FO-PB-520-A, que no tenemos: falta que PROBOSQUE las confirme.
-SAH_PROPUESTA = _grupo("Protección, conservación y mantenimiento · propuesta del equipo, por confirmar",
+SAH_PROPUESTA = _grupo("Protección, conservación y mantenimiento",
                        opciones=("brechas", "plagas", "incendios", "cercado", "obras_suelo_agua", "reforestacion"),
                        minimo=1)
 MFS_ETF = _grupo("Estudios Técnicos Forestales · Reglas de Operación 8.1.7", ("estudio_tecnico", "entregable_mfs"))
@@ -124,15 +124,24 @@ def opciones(sesion: Session, solicitud: Solicitud, guardadas: str) -> list[dict
     } for g in _grupos(sesion, solicitud)]
 
 
-def texto_de(sesion: Session, solicitud: Solicitud, claves: list[str]) -> str:
-    """Un renglón por actividad marcada, en el orden de la lista; las obligatorias entran siempre."""
+def otras_de(sesion: Session, solicitud: Solicitud, guardadas: str) -> str:
+    """Lo escrito a mano: los renglones guardados que no son de la lista de esta solicitud."""
+    de_lista = {TEXTOS[c] for g in _grupos(sesion, solicitud) for c in g["obligatorias"] + g["opciones"]}
+    return "\n".join(r for r in (guardadas or "").splitlines() if r not in de_lista)
+
+
+def texto_de(sesion: Session, solicitud: Solicitud, claves: list[str], otras: str = "") -> str:
+    """Un renglón por actividad marcada, en el orden de la lista; las obligatorias entran siempre.
+    Al final van las «otras actividades», una por renglón; no cuentan para el mínimo de las reglas."""
     grupos = _grupos(sesion, solicitud)
     validas = [c for g in grupos for c in g["obligatorias"] + g["opciones"]]
     if set(claves) - set(validas):
         raise DatosInvalidos("Hay actividades que no corresponden a este programa o concepto.",
                              [{"campo": "actividades", "mensaje": "Márcalas de la lista."}])
     elegidas = set(claves).union(*(g["obligatorias"] for g in grupos))
-    return "\n".join(dict.fromkeys(TEXTOS[c] for c in validas if c in elegidas))
+    # Sin punto final: el contrato las une con «; ».
+    a_mano = [r for r in (renglon.strip(" \t.;") for renglon in otras.splitlines()) if r]
+    return "\n".join(dict.fromkeys([TEXTOS[c] for c in validas if c in elegidas] + a_mano))
 
 
 def exigir_minimos(sesion: Session, solicitud: Solicitud, guardadas: str) -> None:

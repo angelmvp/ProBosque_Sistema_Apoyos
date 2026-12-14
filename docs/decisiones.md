@@ -658,6 +658,10 @@ El profesor pidió que el dictamen lleve su fundamento («con fundamento en…»
 - **De las Reglas de Operación 2026:** Plantaciones Sustentables (mantenimiento, protección), Restauración Hidrológico-Forestal (cada modalidad y concepto, con su número mínimo de actividades alternas) y las dos obligatorias de Capturando Carbono (vigilancia y monitoreo, 8.1.7).
 - **Propuesta del equipo, por confirmar con PROBOSQUE:** las actividades opcionales de Capturando Carbono (las reglas remiten al formato FO-PB-520-B, que no tenemos), las de «Cuidado de la plantación» en PS y el mínimo de una en CC y en la modalidad uno de RHF.
 - En la bandeja, «Elaborar contrato» ya no pide texto; las casillas están dentro del contrato. Los contratos anteriores conservan su texto hasta que se vuelvan a guardar.
+- **Pedido del equipo (2026-12-14, paso 12 de PS):** las casillas van compactas y en columnas, un recuadro por grupo, y debajo el cuadro **«Otras actividades»** (opcional, una por renglón) para lo que la Dirección quiera agregar. Entran al contrato después de las marcadas y no cuentan para el mínimo de las reglas. El mockup HU17 no trae ninguno de los dos.
+- El equipo pidió quitar de la pantalla la nota «propuesta del equipo, por confirmar» de los títulos de grupo; las actividades propuestas siguen pendientes de confirmar.
+- **Fecha del contrato** (equipo, mismo paso): el PDF la lleva junto al folio y en la frase de cierre (antes quedaba en blanco hasta firmar). Es la del día en que se arma el PDF; firmado en el portal, la de la firma.
+- **«Regenerar borrador»** (equipo): el botón que se llamaba «Guardar» guarda lo marcado y rehace el PDF antes de «Generar convenio». Va debajo del visor, en el lugar de «Recargar visor», y se quitó «Descargar borrador» (está en el mockup HU17; el visor ya trae «Descargar (PDF)»).
 
 ## SAH y MFS: flujo genérico (entregable opcional, 2026-12-14)
 

@@ -70,7 +70,8 @@ def _exigir_estado(contrato: Contrato, *estados: str, accion: str) -> None:
         raise Conflicto(f"No se puede {accion}: el contrato está «{contrato.estado}».")
 
 
-def crear(sesion: Session, solicitud_id: int, usuario: Usuario, actividades: list[str]) -> Contrato:
+def crear(sesion: Session, solicitud_id: int, usuario: Usuario, actividades: list[str],
+          otras: str = "") -> Contrato:
     """HU-17-CA-1: con la solicitud aprobada, el contrato se llena con superficie, actividades y monto aprobado."""
     solicitud = obtener_solicitud(sesion, solicitud_id)
     exigir_abierta(sesion, solicitud)
@@ -89,7 +90,7 @@ def crear(sesion: Session, solicitud_id: int, usuario: Usuario, actividades: lis
         raise Conflicto("La solicitud no tiene un acuerdo de aprobación con monto.")
     superficie = calculo.superficie_apoyable(sesion, solicitud)
     contrato = Contrato(solicitud_id=solicitud_id, superficie_ha=superficie, monto_total=monto,
-                        actividades=catalogo.texto_de(sesion, solicitud, actividades),
+                        actividades=catalogo.texto_de(sesion, solicitud, actividades, otras),
                         elaborado_por_id=usuario.id)
     sesion.add(contrato)
     sesion.flush()
@@ -99,11 +100,12 @@ def crear(sesion: Session, solicitud_id: int, usuario: Usuario, actividades: lis
     return contrato
 
 
-def editar(sesion: Session, contrato: Contrato, usuario: Usuario, actividades: list[str]) -> Contrato:
+def editar(sesion: Session, contrato: Contrato, usuario: Usuario, actividades: list[str],
+           otras: str = "") -> Contrato:
     _exigir_estado(contrato, "borrador", "observado", accion="editar")
     solicitud = obtener_solicitud(sesion, contrato.solicitud_id)
     exigir_abierta(sesion, solicitud)
-    contrato.actividades = catalogo.texto_de(sesion, solicitud, actividades)
+    contrato.actividades = catalogo.texto_de(sesion, solicitud, actividades, otras)
     _regenerar_pdf(sesion, contrato)
     sesion.flush()
     return contrato
@@ -204,12 +206,15 @@ def _pdf(sesion: Session, contrato: Contrato) -> bytes:
             f"{'Primera' if n == 0 else 'Segunda'} ministración del {p:.0f} % ({_pesos(m)}), "
             f"{ministraciones.etiqueta_condicion(clave, c).lower()}." for n, (p, m, c) in enumerate(pagos))
 
+    # Fecha del contrato: la de la firma en el portal o, mientras no se firme, el día en que se arma el PDF.
+    firma = contrato.firma_aplicada_en.astimezone(ZONA) if contrato.firma_aplicada_en else None
+    fecha_contrato = _fecha_larga(firma.date() if firma else fecha_hoy())
     doc = DocumentoPdf(vertical=True, margen=56,
                        pie=f"PROBOSQUE · Contrato de Adhesión · Folio {folio} · Texto base de las Reglas de "
                            "Operación, por validar con la Unidad Jurídica")
     doc.titulo("Protectora de Bosques del Estado de México", 10)
     doc.titulo(f"Contrato de Adhesión al Programa {programa.nombre} {anio}", 10)
-    doc.parrafo(f"Folio {folio}", 8, "derecha")
+    doc.parrafo(f"Folio {folio} · Fecha: {fecha_contrato}", 8, "derecha")
     doc.parrafo(
         "CONTRATO DE ADHESIÓN QUE CELEBRAN, POR UNA PARTE, LA PROTECTORA DE BOSQUES DEL ESTADO DE MÉXICO, EN LO "
         "SUCESIVO «PROBOSQUE», REPRESENTADA POR LA PERSONA TITULAR DE LA DIRECCIÓN DE RESTAURACIÓN Y FOMENTO "
@@ -290,11 +295,8 @@ def _pdf(sesion: Session, contrato: Contrato) -> bytes:
         else:
             doc.parrafo(texto, 8)
 
-    firma = contrato.firma_aplicada_en.astimezone(ZONA) if contrato.firma_aplicada_en else None
-    fecha_firma = (f"{firma.day} de {MESES[firma.month - 1]} de {firma.year}" if firma
-                   else f"____ de ________________ de {anio}")
     doc.parrafo(f"Leído que fue el presente contrato y enteradas las partes de su contenido y alcance, lo firman de "
-                f"conformidad en {municipio}, Estado de México, a {fecha_firma}.", 8)
+                f"conformidad en {municipio}, Estado de México, a {fecha_contrato}.", 8)
     # Cada quien firma cuando interviene: PROBOSQUE al generarlo, Jurídico al revisarlo, la persona
     # beneficiaria al pulsar «Firmar» (la Delegación deja constancia al validar, en su minuta).
     elaboro = sesion.get(Usuario, contrato.elaborado_por_id) if contrato.elaborado_por_id else None
@@ -512,6 +514,7 @@ def a_dict(sesion: Session, contrato: Contrato) -> dict:
         "superficie_ha": str(contrato.superficie_ha), "monto_total": dinero(contrato.monto_total),
         "actividades": contrato.actividades,
         "actividades_opciones": catalogo.opciones(sesion, solicitud, contrato.actividades),
+        "actividades_otras": catalogo.otras_de(sesion, solicitud, contrato.actividades),
         "observaciones_juridico": contrato.observaciones_juridico,
         "firma_aplicada_en": contrato.firma_aplicada_en, "liberado_en": contrato.liberado_en, "fecha_limite_firma": contrato.fecha_limite_firma,
         "dias_habiles_restantes": dias, "firmado_en": contrato.firmado_en, "fecha_fin": contrato.fecha_fin,

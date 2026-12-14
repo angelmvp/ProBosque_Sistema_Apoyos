@@ -52,7 +52,8 @@ def procesar_vencidos(usuario: Usuario = Depends(requiere_permiso(VALIDAR_FIRMA)
 @router.post("/solicitudes/{solicitud_id}", status_code=201, summary="Elabora el contrato de una solicitud aprobada")
 def crear(solicitud_id: int, entrada: ContratoEntrada, usuario: Usuario = Depends(requiere_permiso(ELABORAR)),
           sesion: Session = Depends(obtener_sesion)):
-    return servicio.a_dict(sesion, servicio.crear(sesion, solicitud_id, usuario, entrada.actividades))
+    return servicio.a_dict(sesion, servicio.crear(sesion, solicitud_id, usuario, entrada.actividades,
+                                                 entrada.otras))
 
 
 @router.get("/mio/{solicitud_id}", summary="Mi contrato, una vez liberado para firma")
@@ -112,7 +113,7 @@ def detalle(contrato_id: int, usuario: Usuario = Depends(requiere_permiso(VER)),
 def editar(contrato_id: int, entrada: ContratoEntrada, usuario: Usuario = Depends(requiere_permiso(ELABORAR)),
            sesion: Session = Depends(obtener_sesion)):
     contrato = servicio.obtener(sesion, contrato_id)
-    return servicio.a_dict(sesion, servicio.editar(sesion, contrato, usuario, entrada.actividades))
+    return servicio.a_dict(sesion, servicio.editar(sesion, contrato, usuario, entrada.actividades, entrada.otras))
 
 
 @router.post("/{contrato_id}/enviar", summary="Envía el contrato a revisión jurídica")

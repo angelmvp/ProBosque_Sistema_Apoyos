@@ -96,9 +96,10 @@ El equipo pidió borrar las convocatorias y solicitudes de las pruebas anteriore
 | 9 | HU-13 y 14 | `direccion.restauracion` | propuesta con corte por presupuesto y lista de espera | ✅ hecho (2026-12-14): propuesta id 4 `enviada_comite`, corte de $160,000: `PS2026-01` a `03` dentro y `04` en lista de espera. El campo capturable de HU-14 falta confirmarlo |
 | — | correcciones recibidas a HU-15 | `direccion.general` | la sesión admite hoy o una fecha futura, no una pasada; cinco vocales con nombre y Gabriela como «Dirección General» (quórum 4 de 6). Un cuadro de motivo por cada solicitud rechazada o pasada a espera; las aprobadas no llevan. Montos de la propuesta y de lo aprobado a la vista. Pruebas ajustadas, sin correr | 🔧 aplicadas el 2026-12-14, **revisar en el paso 10** |
 | 10 | HU-15 | `direccion.general` | acta, `aprobada` | ✅ hecho (2026-12-14): acta `ACUERDO-PS-2026-004` (archivo 352), sesión del 14, 6 presentes (4 a favor, 1 en contra, 1 abstención). `aprobada`: `PS2026-01`, `03` y `04` (ids 90, 92 y 93), $50,000 cada una. `lista_espera` #1: `PS2026-02` (id 91), decidida en la sesión con un motivo de prueba que quedó en el acta |
-| 11 | HU-16 y 28 | `direccion.restauracion`, `solicitante` | resultados publicados y `/mi-resultado` | ▶ siguiente |
-| 12 | HU-17 | `direccion.restauracion`, `unidad.juridica` | contrato liberado | |
-| 13 | HU-18 y 19 | `solicitante`, `delegacion.toluca` | firmado y validado, `contratada`; CLABE | |
+| 11 | HU-16 y 28 | `direccion.restauracion`, `solicitante` | resultados publicados y `/mi-resultado` | ✅ hecho (2026-12-14): resultados de la convocatoria 5 publicados (archivo 360), por `direccion.general`, no por `direccion.restauracion`; se publica una sola vez. Aprobadas `PS2026-01`, `03` y `04`; `PS2026-02` en lista de espera |
+| — | corrección del equipo a HU-17 | `direccion.restauracion` | actividades compactas, «Otras actividades», fecha en el contrato y «Regenerar borrador» bajo el visor | ✅ aplicada y vista por el equipo el 2026-12-14 |
+| 12 | HU-17 | `direccion.restauracion`, `unidad.juridica` | contrato liberado | ✅ hecho (2026-12-14): `PS2026-01` (contrato id 22) `liberado`, plazo de firma al 2026-12-28. Los de `PS2026-03` y `04` (ids 23 y 24) siguen `en_revision`: se liberan con el menú de acompañantes |
+| 13 | HU-18 y 19 | `solicitante`, `delegacion.toluca` | firmado y validado, `contratada`; CLABE | ▶ siguiente |
 | 14 | HU-22 | `finanzas` | 70 % al firmar y 30 % al verificar | |
 | 15 | HU-23 y 24 | `direccion.restauracion`, `finanzas` | 1.ª ministración (70 %) pagada (**nunca probado en navegador**) | |
 | 16 | HU-21 | técnico y `delegacion.toluca` | 100 % plantado, `verificada` (dos etapas) | |

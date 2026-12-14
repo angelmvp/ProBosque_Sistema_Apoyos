@@ -129,6 +129,17 @@ def test_hu17_ca1_el_contrato_se_llena_con_superficie_actividades_y_monto(como, 
     assert como("direccion.general").get(f"/api/contratos/{contrato['id']}/archivo").content[:4] == b"%PDF"
 
 
+def test_hu17_ca1_otras_actividades_escritas_a_mano_entran_al_contrato(como, pdf_valido):
+    """HU-17-CA-1. Además de la lista, la Dirección puede escribir otras actividades, una por renglón."""
+    _, solicitud_id = hasta_aprobada(como, pdf_valido, CC, 5)
+    direccion = como("direccion.restauracion")
+    contrato = direccion.post(f"/api/contratos/solicitudes/{solicitud_id}",
+                              json={"actividades": [], "otras": "Colocar señalamientos.\n\n"}).json()
+    assert contrato["actividades"].splitlines()[-1] == "Colocar señalamientos"
+    assert contrato["actividades_otras"] == "Colocar señalamientos"
+
+
+
 def test_hu17_ca1_solo_con_solicitud_aprobada(como, pdf_valido):
     """HU-17-CA-1. Una solicitud que no está aprobada no tiene contrato (409)."""
     _, solicitud_id = hasta_factible(como, pdf_valido)
