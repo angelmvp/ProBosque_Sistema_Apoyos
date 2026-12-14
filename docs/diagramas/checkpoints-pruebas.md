@@ -230,10 +230,6 @@ El mensaje entre paréntesis indica de qué sección venía el ítem.
 - [ ] **D5.** (Cierre) Recuperar a quienes no cumplieron (no hicieron sus actividades o fallecieron) y pasar su cupo; aplica también a la lista de espera.
   - *Hoy:* existe la baja y la sustitución (HU-25 y 35); falta probarlas.
 
-### Riesgo aparte para la demostración
-
-`.env.ejemplo` trae `RESULTADOS_NOMBRE_COMPLETO=true`, contrario a la decisión del 2026-12-13. Si el `.env` se copió de ahí, los PDF de resultados salen con el nombre completo.
-
 **Preparación para la siguiente revisión del profesor**
 - El profesor revisará **solo Plantaciones Sustentables (PS) y Reforestación (RHF)**. Hoy PS y RHF solo se recorrieron por API y sus pantallas **no se han revisado a mano**: hay que recorrerlas en el navegador, como se hizo con CC. Si todo está bien la calificación es 6; si se presenta algo más, sube.
 
@@ -332,7 +328,7 @@ Igual que PS: por la API el 2026-12-10, sin navegador. Convocatoria id 4: $1,200
 - [x] Quitar el máximo de cupos; el corte es solo por presupuesto (migración 0015).
 - [x] Campo editable «Monto autorizado para el corte» con el presupuesto publicado visible aparte (`/comite/{id}`).
 - [x] Convocatoria cerrada: no se crea ni se envía solicitud; lo enviado se consulta.
-- [x] Nombre censurado en resultados por omisión.
+- [x] ~~Nombre censurado en resultados por omisión.~~ Revertido el 2026-12-14: el PDF lleva el nombre completo.
 - [x] Refrendo buscado en registros previos con «no existe» (migración 0016).
 - [x] Firma del contrato con botón «Firmar» (migración 0017).
 - [x] Nómina por lote FIFO por transferencia y confirmación de recepción (migración 0018).

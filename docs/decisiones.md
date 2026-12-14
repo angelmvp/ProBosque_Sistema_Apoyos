@@ -617,3 +617,11 @@ Pedido por el equipo: **INE es el tipo de identificación por defecto** en el fo
 - **Sin minuta:** envío de la solicitud (bastan sus PDF), recepción y folio (el acuse de recepción está desactivado; **por confirmar** si tampoco se quiere minuta) y cada pago.
 - Se generan desde este cambio; los pasos ya completados no se rellenan.
 - En el expediente, minutas y anexos van plegados («Minutas y anexos») y «Ver expediente completo» los abre todos. El polígono se captura como vértices, sin archivo: queda dentro de su minuta.
+
+## Nombres completos en el PDF de resultados (pedido del equipo, 2026-12-14)
+
+- `RESULTADOS_NOMBRE_COMPLETO` vuelve a `true` por omisión; reemplaza el punto «Privacidad» del 2026-12-13. Aplica al PDF de resultados y al padrón. La tabla y el JSON públicos siguen censurados (HU-16-CA-4); el PDF público se aparta de ese criterio.
+
+## HU-21 partida en HU-21 y HU-21.5 en los diagramas (pedido del equipo, 2026-12-14)
+
+- En los 6 `ciclo-de-vida-*.html`: HU-21 es la visita y el reporte del técnico de campo; HU-21.5 es la resolución de la Delegación, con minuta y solicitud de pago. Solo cambian los diagramas y su tabla: el código y las pruebas siguen bajo HU-21.
