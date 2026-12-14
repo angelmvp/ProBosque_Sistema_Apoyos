@@ -62,7 +62,7 @@
 
 ## HU-12 a HU-16 (Sprint 4, 2026-12-07)
 - **D7:** el dictamen jurídico es binario (`procedente` o `no_procedente`). Con litigio, documentos sin validez, adeudo o listado de incumplidos siempre es `no_procedente` y exige motivo; la sanción PROFEPA no cambia el resultado y solo se aclara.
-- **D8:** el comité lo opera `direccion.general` como Secretaría Técnica, con votos y quórum (presentes > la mitad de los activos). Los 5 integrantes son registros ficticios.
+- **D8:** el comité lo opera `direccion.general` como Secretaría Técnica, con votos y quórum (presentes > la mitad de los activos). Los integrantes son cinco vocales y la Dirección General (ver «Correcciones recibidas a HU-15», 2026-12-14).
 - **D9:** tres listados de resultados (aprobados, lista de espera, no procedentes) que se eligen al publicar; nombre censurado, sin motivos ni montos; una sola vez por convocatoria. Emitir el acta autoriza la publicación.
 - **D10:** el dictamen técnico guarda `zona_prioritaria`, `sin_sobreposicion`, `primera_vez` y `observaciones_viabilidad` en `criterios`. **D14:** un dictamen técnico «no procede» deja la solicitud en `no_procedente`.
 - La superficie apoyable del monto excluye los conceptos de preservación (RHF) y mantenimiento (PS) de los tres años previos; el puntaje usa la superficie total declarada.
@@ -345,7 +345,7 @@ Antes de los pasos 7 a 9 de la prueba manual de CC se compararon las pantallas c
 - Casillas para elegir qué listados se publican en HU-16 (D9).
 - Enlace «Por publicar» en `/resultados` para la Dirección.
 
-**Diferencia por confirmar:** en el mockup HU14 el presupuesto disponible se **captura**; en el sistema viene de la convocatoria (gestión de publicaciones) y se muestra en solo lectura. No se cambió porque altera la lógica del corte.
+**Resuelta (corrección recibida por el equipo, 2026-12-14):** como en el mockup HU14, el presupuesto disponible se **captura** en la propuesta. Botón «Recalcular corte»; «Enviar a aprobación» se apaga si hay un monto escrito sin recalcular. Se guarda como el monto autorizado para el corte (lo recibe el comité, HU-15) y queda en la bitácora; el presupuesto publicado de la convocatoria no cambia. Regenerar la propuesta regresa al presupuesto publicado. Interruptor `MONTO_CORTE_EDITABLE=true`: con `false` vuelve a ser de solo lectura en HU-14 (el campo del comité no depende de él).
 
 ## Pendiente para el profesor: ajuste manual de la propuesta de priorización, HU-14 (2026-12-10)
 
@@ -671,9 +671,17 @@ Ver `docs/sah-mfs/README.md`. Apagado por omisión (`PROGRAMAS_SAH_MFS_ACTIVOS`)
 - MFS: el polígono del estudio se adjunta en PDF (las reglas piden shapefile); el puntaje es el actual y el 501-B sale sin los datos del prestador de servicios.
 - HU-58: «Adjuntar» admite un solo PDF (la bitácora o el resolutivo).
 
+## Correcciones recibidas a HU-15: fecha de la sesión e integrantes del comité (2026-12-14)
+
+- **Fecha de la sesión:** hoy o una fecha futura; nunca una pasada (antes se rechazaban las futuras). Se revisa al guardar y al emitir el acta (una fecha guardada otro día ya no sirve). Las actas ya emitidas no cambian.
+- **Integrantes:** dejan de llamarse «Integrante de prueba N (ficticio)». Cinco vocales con nombre asignado por el equipo (inventados: sustituirlos por los del comité real cuando PROBOSQUE los dé) y **Gabriela** como «Dirección General». Con 6 integrantes el **quórum pasa de 3 a 4**. La Presidencia la sigue firmando la primera vocalía: **por confirmar** quién preside.
+
 ## Diagramas de SAH y MFS, y retiro de los diagramas sin usuarios (pedido del equipo, 2026-12-14)
 
 - Nuevos: `docs/diagramas/ciclo-de-vida-sah_conUsuarios.html` y `ciclo-de-vida-mfs_conUsuarios.html`. Títulos y roles del backlog v5 de Drive, usuarios de `semillas/roles.py`, con pasos numerados y una guía de prueba.
 - Se borraron `ciclo-de-vida-cc.html`, `-ps.html` y `-rhf.html`; quedan sus versiones `_conUsuarios`.
 - Las historias que el backlog no marca para el programa llevan ✱ (en MFS, entre otras, HU-09 y HU-10). SAH no dibuja la HU-19: se paga con cheque y el backlog no la marca, aunque el portal sí ofrece registrar la CLABE.
 - HU-10.5, HU-21.5 y la revisión del entregable de HU-58 no están en el backlog; se indica en cada diagrama.
+- **Motivos:** el mockup HU15 trae un solo cuadro (el del renglón elegido) y con dos rechazos no se veía dónde iba cada uno. Ahora hay **un cuadro por cada solicitud** rechazada o cambiada frente a la propuesta, con su folio, más el del renglón elegido (opcional).
+- **Las aprobadas no llevan motivo** (equipo): ni se pide ni se guarda, aunque la propuesta las tuviera en lista de espera. Se aparta de HU-15-CA-3 («todo cambio frente a la propuesta exige motivo») solo en ese caso; rechazar o pasar a espera lo sigue exigiendo, y el tope de presupuesto no cambia.
+- **Contexto de presupuesto en `/comite/{id}`** (equipo; el mockup HU15 no lo trae): arriba de la tabla se ve lo que asigna la propuesta, lo que suman las marcadas como aprobadas y el restante o excedente, con aviso al pasarse; cada renglón muestra su monto. Es solo informativo: quien lo impide sigue siendo la emisión del acta (HU-15-CA-4).

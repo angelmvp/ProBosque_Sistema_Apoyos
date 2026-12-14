@@ -89,12 +89,14 @@ El equipo pidió borrar las convocatorias y solicitudes de las pruebas anteriore
 | 4 | HU-07 y 08 | `delegacion.toluca` | folio `PS2026-01`, `recibida` (con faltantes: `con_faltantes`) | ✅ hecho (2026-12-14): id 90 → `PS2026-01`, recibida a mano. Las ids 91 a 93 → `PS2026-02` a `04`, recibidas por la API. HU-08 (faltantes) no se probó |
 | 5 | HU-09 | `coordinador.tecnico`, técnico asignado | visita y diagnóstico, `diagnosticado` | ✅ hecho: visita de `PS2026-01` cerrada con evidencias. `PS2026-02` a `04` siguen en la cola de visitas |
 | 6 | HU-10 y 10.5 | técnico, `delegacion.toluca` | polígono levantado y validado | ✅ hecho (2026-12-14): los 4 polígonos `validado` (`PS2026-02` a `04` con el menú de acompañantes). 🔧 2026-12-14 (profesor): la pantalla trae los datos registrados, visor de identificación y documentos del predio y «Ver expediente»; **falta confirmar la revisión a mano** (se puede ver en `/poligonos/90`). Sirve para los 3 programas |
-| — | corrección del profesor a HU-11 y HU-12 | `tecnico.dictaminador`, `unidad.juridica` | «Fundamento legal» automático según el programa en pantalla y en el PDF; cuadro de fundamento escrito a mano apagado (`FUNDAMENTO_MANUAL_ACTIVO=false`, pedido del equipo). Ver `docs/decisiones.md` («Fundamento legal en los dictámenes…») | 🔧 aplicada el 2026-12-14. Técnico ✅ revisado en el paso 7; **jurídico: revisar en el paso 8**. Los artículos, por validar con la Unidad Jurídica |
+| — | corrección del profesor a HU-11 y HU-12 | `tecnico.dictaminador`, `unidad.juridica` | «Fundamento legal» automático según el programa en pantalla y en el PDF; cuadro de fundamento escrito a mano apagado (`FUNDAMENTO_MANUAL_ACTIVO=false`, pedido del equipo). Ver `docs/decisiones.md` («Fundamento legal en los dictámenes…») | 🔧 aplicada el 2026-12-14. Técnico ✅ revisado en el paso 7; jurídico ✅ revisado en el paso 8. Los artículos, por validar con la Unidad Jurídica |
 | 7 | HU-11 | `tecnico.dictaminador` | `dictaminada` | ✅ hecho (2026-12-14): `PS2026-01` «Procede» con las 3 casillas de viabilidad, PDF (archivo 336) con fundamento legal y minuta. `PS2026-02` a `04` «Procede» sin viabilidad, con el menú de acompañantes |
-| 8 | HU-12 | `unidad.juridica` | `factible` | ▶ siguiente: las 4 están `dictaminada` |
-| 9 | HU-13 y 14 | `direccion.restauracion` | propuesta con corte por presupuesto y lista de espera | |
-| 10 | HU-15 | `direccion.general` | acta, `aprobada` | |
-| 11 | HU-16 y 28 | `direccion.restauracion`, `solicitante` | resultados publicados y `/mi-resultado` | |
+| 8 | HU-12 | `unidad.juridica` | `factible` | ✅ hecho (2026-12-14): los 4 dictámenes «Procede» con las 4 acreditaciones; `PS2026-01` en el navegador (PDF archivo 344 y minuta 345), `PS2026-02` a `04` con el menú de acompañantes. Las 4 `factible` con puntaje: `PS2026-01` 60 (se emitió **con sanción PROFEPA marcada**, -15) y las otras 30 |
+| — | corrección recibida a HU-14 | `direccion.restauracion` | «Presupuesto disponible» capturable en la propuesta, con «Recalcular corte» (`MONTO_CORTE_EDITABLE=true`) | 🔧 aplicada el 2026-12-14, **falta revisarla a mano** en el paso 9 |
+| 9 | HU-13 y 14 | `direccion.restauracion` | propuesta con corte por presupuesto y lista de espera | ✅ hecho (2026-12-14): propuesta id 4 `enviada_comite`, corte de $160,000: `PS2026-01` a `03` dentro y `04` en lista de espera. El campo capturable de HU-14 falta confirmarlo |
+| — | correcciones recibidas a HU-15 | `direccion.general` | la sesión admite hoy o una fecha futura, no una pasada; cinco vocales con nombre y Gabriela como «Dirección General» (quórum 4 de 6). Un cuadro de motivo por cada solicitud rechazada o pasada a espera; las aprobadas no llevan. Montos de la propuesta y de lo aprobado a la vista. Pruebas ajustadas, sin correr | 🔧 aplicadas el 2026-12-14, **revisar en el paso 10** |
+| 10 | HU-15 | `direccion.general` | acta, `aprobada` | ✅ hecho (2026-12-14): acta `ACUERDO-PS-2026-004` (archivo 352), sesión del 14, 6 presentes (4 a favor, 1 en contra, 1 abstención). `aprobada`: `PS2026-01`, `03` y `04` (ids 90, 92 y 93), $50,000 cada una. `lista_espera` #1: `PS2026-02` (id 91), decidida en la sesión con un motivo de prueba que quedó en el acta |
+| 11 | HU-16 y 28 | `direccion.restauracion`, `solicitante` | resultados publicados y `/mi-resultado` | ▶ siguiente |
 | 12 | HU-17 | `direccion.restauracion`, `unidad.juridica` | contrato liberado | |
 | 13 | HU-18 y 19 | `solicitante`, `delegacion.toluca` | firmado y validado, `contratada`; CLABE | |
 | 14 | HU-22 | `finanzas` | 70 % al firmar y 30 % al verificar | |
@@ -168,15 +170,15 @@ El mensaje entre paréntesis indica de qué sección venía el ítem.
 
 ### A. En el código y completas: comprobar en pantalla
 
-- [ ] **A1.** (Demostración) Documentar el arranque de masa forestal (v6) junto con Docker: README, `docs/estado-del-repo.md` y `CLAUDE.md`; confirmar que la rama de masa forestal viaje con la entrega.
-  - *Contra qué:* leer los tres archivos. La rama aún no está en `main`.
-- [ ] **A2.** (Demostración) Ampliar `LISTA-DE-PRUEBAS.md` con CURP válidas, listas para copiar.
+- [x] **A1.** (Demostración) Documentar el arranque de masa forestal (v6) junto con Docker: README, `docs/estado-del-repo.md` y `CLAUDE.md`; confirmar que la rama de masa forestal viaje con la entrega.
+  - *Contra qué:* leer los tres archivos. Comprobado el 2026-12-14: la v6 viene en `cambios-2026-12-13`, aún no en `main`; la entrega debe salir de esa rama o fusionarse.
+- [x] **A2.** (Demostración) Ampliar `LISTA-DE-PRUEBAS.md` con CURP válidas, listas para copiar.
   - *Contra qué:* `docs/lista-de-pruebas.md`.
 - [ ] **A3.** (Expediente) Constancia de aprobación en PDF, agregada al expediente (antes eran dos ítems).
   - *Contra qué:* expediente de una solicitud aprobada por el comité.
-- [ ] **A4.** (Expediente) Documento de la visita más su minuta.
+- [x] **A4.** (Expediente) Documento de la visita más su minuta.
   - *Contra qué:* expediente después de cerrar una visita técnica.
-- [ ] **A5.** (Solicitudes) Mejorar «Mi inicio» para que no sea solo texto.
+- [x] **A5.** (Solicitudes) Mejorar «Mi inicio» para que no sea solo texto.
   - *Contra qué:* `/inicio` con varios roles.
 - [ ] **A6.** (Contrato) «Liberar para firma» sin observaciones.
   - *Contra qué:* `unidad.juridica`: el botón libera sin enviar el texto (el cuadro de observaciones sigue visible para «Devolver»).
@@ -196,9 +198,9 @@ El mensaje entre paréntesis indica de qué sección venía el ítem.
   - *Contra qué:* `/cierre/{id}`.
 - [ ] **A14.** (Cierre) Marcar como beneficiaria a la persona que ya recibió el apoyo.
   - *Contra qué:* `/mi-resultado` con un folio ya pagado.
-- [ ] **A15.** (Equipo) Identificación oficial: aceptar también el **pasaporte**; la CURP no cuenta como identificación oficial.
+- [x] **A15.** (Equipo) Identificación oficial: aceptar también el **pasaporte**; la CURP no cuenta como identificación oficial.
   - *Contra qué:* paso del formato FO-PB-502.
-- [ ] **A16.** (Equipo) Si no existe el registro que se busca (el equipo escribió «referendo», por confirmar a qué pantalla se refiere), mostrar «no existe» en vez de una pantalla vacía.
+- [x] **A16.** (Equipo) Si no existe el registro que se busca (el equipo escribió «referendo», por confirmar a qué pantalla se refiere), mostrar «no existe» en vez de una pantalla vacía.
   - *Contra qué:* buscar un folio de refrendo inventado.
 
 ### B. A medias: falta algo

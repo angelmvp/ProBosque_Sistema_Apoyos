@@ -201,7 +201,7 @@ Necesitan solicitudes **dictaminadas** (sección 5, recorrido A). Para ver prior
 - Datos: la convocatoria debe tener presupuesto, cupos y tarifa (las demo ya los traen). Para ver la lista de espera **por presupuesto**, publica una convocatoria con presupuesto bajo.
 
 **HU-15 · Comité** · `direccion.general` · `/comite`, `/comite/{id}`
-- Pon la fecha de sesión y guarda los acuerdos (cambiar lo propuesto exige motivo). Marca presentes y votos de los 5 integrantes (ficticios) y guarda: quórum = más de la mitad presentes, y más votos a favor que en contra.
+- Pon la fecha de sesión y guarda los acuerdos (cambiar lo propuesto exige motivo). Marca presentes y votos de los 6 integrantes (cinco vocales y la Dirección General) y guarda: quórum = más de la mitad presentes, y más votos a favor que en contra.
 - Revisa los listados (aprobados, lista de espera, no procedentes con su motivo) y pulsa **Emitir acta y autorizar publicación de listados**: acta con número `ACUERDO-CC-2026-001` y PDF; las solicitudes pasan a `aprobada`, `lista_espera` o `no_aprobada`; el solicitante recibe correo. Con la acta emitida, nada se edita.
 - Prueba de falla: guarda solo 2 presentes → 422 «no hay quórum».
 

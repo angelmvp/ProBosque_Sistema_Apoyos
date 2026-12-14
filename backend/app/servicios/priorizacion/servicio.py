@@ -5,6 +5,7 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.nucleo.configuracion import obtener_configuracion
 from app.nucleo.excepciones import Conflicto, DatosInvalidos, NoEncontrado
 from app.nucleo.tiempo import ZONA
 from app.servicios import programas
@@ -176,6 +177,19 @@ def recalcular_corte(sesion: Session, priorizacion: Priorizacion, monto, usuario
     return items(sesion, priorizacion)
 
 
+def cambiar_monto_de_la_propuesta(sesion: Session, publicacion_id: int, monto, usuario: Usuario) -> Priorizacion:
+    """HU-14: cambia el monto del corte mientras la propuesta no se envíe al comité (MONTO_CORTE_EDITABLE)."""
+    if not obtener_configuracion().monto_corte_editable:
+        raise Conflicto("El monto del corte no se puede cambiar: se usa el presupuesto de la convocatoria.")
+    priorizacion = obtener(sesion, publicacion_id)
+    if priorizacion is None:
+        raise Conflicto("Primero hay que generar la propuesta.")
+    if priorizacion.estado != "propuesta":
+        raise Conflicto("La propuesta ya se envió al comité.")
+    recalcular_corte(sesion, priorizacion, monto, usuario)
+    return priorizacion
+
+
 def items(sesion: Session, priorizacion: Priorizacion) -> list[PriorizacionItem]:
     return list(sesion.scalars(select(PriorizacionItem).where(
         PriorizacionItem.priorizacion_id == priorizacion.id).order_by(PriorizacionItem.posicion)))
@@ -198,6 +212,7 @@ def a_dict(sesion: Session, priorizacion: Priorizacion) -> dict:
             "presupuesto_total": dinero(priorizacion.presupuesto_total),
             "presupuesto_publicado": dinero(priorizacion.presupuesto_total),
             "monto_autorizado": dinero(monto_del_corte(priorizacion)),
+            "monto_editable": obtener_configuracion().monto_corte_editable and priorizacion.estado == "propuesta",
             "generada_en": priorizacion.generada_en,
             "enviada_en": priorizacion.enviada_en,
             "total_asignado": dinero(sum((i.monto for i in asignadas), Decimal("0"))),

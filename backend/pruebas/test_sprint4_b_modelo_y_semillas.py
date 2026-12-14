@@ -95,9 +95,9 @@ def test_semillas_corridas_dos_veces_no_duplican():
                 primera = conteos()
         assert conteos() == primera
         total_integrantes, personas = primera[2], primera[3]
-        assert total_integrantes == 5 and personas == 4
+        assert total_integrantes == 6 and personas == 4
         assert sesion.scalar(select(func.count()).select_from(IntegranteComite).where(
-            IntegranteComite.ficticio.is_(True))) == 5
+            IntegranteComite.ficticio.is_(True))) == 0
         # las convocatorias vigentes de los tres programas traen presupuesto y tarifa
         vigentes = [p for p in sesion.scalars(select(Publicacion)) if p.presupuesto_total is not None]
         assert {p.programa.clave for p in vigentes} == {

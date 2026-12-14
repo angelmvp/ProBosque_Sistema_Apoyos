@@ -30,8 +30,8 @@ DECISIONES = ("aprobada", "lista_espera", "no_aprobada")
 VOTOS = ("a_favor", "en_contra", "abstencion")
 ETIQUETA_DECISION = {"aprobada": "Aprobada", "lista_espera": "Lista de espera", "no_aprobada": "No aprobada"}
 ETIQUETA_VOTO = {"a_favor": "A favor", "en_contra": "En contra", "abstencion": "Abstención"}
-NOTA_INTEGRANTES = ("Los integrantes del comité son registros de demostración ficticios; en la operación "
-                    "real votan las personas del Comité de Admisión y Seguimiento.")
+NOTA_INTEGRANTES = ("La Secretaría Técnica captura la asistencia y los votos de las personas integrantes del "
+                    "Comité de Admisión y Seguimiento.")
 # Decisión equivalente a lo propuesto por la priorización.
 _EQUIVALENTE = {"asignada": "aprobada", "lista_espera": "lista_espera"}
 
@@ -80,7 +80,7 @@ def _cambia(item: PriorizacionItem, decision: str) -> bool:
 
 def guardar_acuerdos(sesion: Session, publicacion_id: int, usuario: Usuario, datos: dict) -> ActaComite:
     """Un acuerdo por solicitud de la propuesta. Lo no capturado se mantiene como se propuso.
-    Todo cambio frente a la propuesta exige motivo (HU-15-CA-3)."""
+    Cambiar lo propuesto exige motivo (HU-15-CA-3), salvo al aprobar (equipo, 2026-12-14)."""
     priorizacion = _priorizacion(sesion, publicacion_id)
     if priorizacion.estado == "cerrada":
         raise Conflicto("El acta ya fue emitida y no se puede modificar.")
@@ -98,14 +98,14 @@ def guardar_acuerdos(sesion: Session, publicacion_id: int, usuario: Usuario, dat
         elif decision not in DECISIONES:
             errores.append({"campo": f"{campo}.decision",
                             "mensaje": "La decisión debe ser «aprobada», «lista_espera» o «no_aprobada»."})
-        elif _cambia(items[solicitud_id], decision) and not (acuerdo.get("motivo") or "").strip():
+        elif decision != "aprobada" and _cambia(items[solicitud_id], decision) and not (acuerdo.get("motivo") or "").strip():
             errores.append({"campo": f"{campo}.motivo",
-                            "mensaje": "Todo cambio frente a la propuesta exige motivo."})
+                            "mensaje": "Rechazar o pasar a lista de espera frente a la propuesta exige motivo."})
         else:
             recibidos[solicitud_id] = (decision, (acuerdo.get("motivo") or "").strip())
     if "fecha_sesion" in datos and datos["fecha_sesion"] is not None:
-        if datos["fecha_sesion"] > fecha_hoy():
-            errores.append({"campo": "fecha_sesion", "mensaje": "La fecha de la sesión no puede ser futura."})
+        if datos["fecha_sesion"] < fecha_hoy():
+            errores.append({"campo": "fecha_sesion", "mensaje": "La fecha de la sesión no puede ser anterior a hoy."})
         else:
             acta.fecha_sesion = datos["fecha_sesion"]
     if errores:
@@ -120,7 +120,7 @@ def guardar_acuerdos(sesion: Session, publicacion_id: int, usuario: Usuario, dat
         if acuerdo is None:
             acuerdo = AcuerdoComite(acta_id=acta.id, solicitud_id=solicitud_id, decision=decision)
             sesion.add(acuerdo)
-        acuerdo.decision, acuerdo.motivo = decision, motivo
+        acuerdo.decision, acuerdo.motivo = decision, "" if decision == "aprobada" else motivo  # aprobada: sin motivo
         acuerdo.modifica_propuesta = _cambia(item, decision)
     sesion.flush()
     return acta
@@ -297,6 +297,8 @@ def validar(sesion: Session, priorizacion: Priorizacion, acta: ActaComite) -> li
                         f"Los votos a favor ({cuenta['a_favor']}) no superan a los en contra ({cuenta['en_contra']})."})
     if acta.fecha_sesion is None:
         errores.append({"campo": "fecha_sesion", "mensaje": "Captura la fecha de la sesión."})
+    elif acta.fecha_sesion < fecha_hoy():  # se guardó otro día y no se emitió
+        errores.append({"campo": "fecha_sesion", "mensaje": "La fecha de la sesión no puede ser anterior a hoy."})
     return errores
 
 
@@ -319,8 +321,7 @@ def _pdf(sesion: Session, acta: ActaComite, priorizacion: Priorizacion, acuerdos
     programa = f"{publicacion.programa.nombre} {publicacion.vigencia_inicio.year}"
     votos = {v.integrante_id: v for v in sesion.scalars(select(VotoComite).where(VotoComite.acta_id == acta.id))}
     cuenta = _conteo_votos(sesion, acta)
-    doc = DocumentoPdf(pie=f"PROBOSQUE · Acta {acta.numero_acuerdo} · Integrantes del comité: registros ficticios "
-                           "de demostración")
+    doc = DocumentoPdf(pie=f"PROBOSQUE · Acta {acta.numero_acuerdo} · Documento de demostración")
 
     def renglon_solicitud(numero: str, a: dict, monto) -> tuple[list[str], Decimal]:
         solicitud = sesion.get(Solicitud, a["solicitud_id"])

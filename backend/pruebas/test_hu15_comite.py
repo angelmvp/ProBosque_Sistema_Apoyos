@@ -1,4 +1,4 @@
-"""HU-15: comité con votos de integrantes ficticios, acuerdos por solicitud y acta inmutable."""
+"""HU-15: comité con votos de los integrantes, acuerdos por solicitud y acta inmutable."""
 import pytest
 from sqlalchemy import select, text
 
@@ -36,8 +36,8 @@ def test_hu15_ca1_el_comite_aprueba_el_listado_con_fecha_y_votos(como, pdf_valid
     detalle = como("direccion.general").get(_url(publicacion_id)).json()
     assert detalle["acta"]["estado"] == "emitida" and detalle["acta"]["fecha_sesion"] == _fecha()
     assert detalle["acta"]["numero_acuerdo"].startswith("ACUERDO-CC-")
-    assert detalle["resumen"]["a_favor"] == 5 and detalle["resumen"]["presentes"] == 5
-    assert [i["voto"] for i in detalle["integrantes"]] == ["a_favor"] * 5
+    assert detalle["resumen"]["a_favor"] == 6 and detalle["resumen"]["presentes"] == 6
+    assert [i["voto"] for i in detalle["integrantes"]] == ["a_favor"] * 6
     por_id = {x["solicitud_id"]: x for x in detalle["acuerdos"]}
     assert por_id[c]["orden_lista_espera"] == 1 and por_id[a]["monto_aprobado"] == "40000.00"
     assert por_id[c]["monto_aprobado"] is None and detalle["resumen"]["monto_aprobado"] == "96000.00"
@@ -88,7 +88,7 @@ def test_hu15_ca3_la_decision_y_la_solicitud_deben_ser_validas(como, pdf_valido)
     assert secretaria.put(_url(publicacion_id, "/acuerdos"), json={"acuerdos": [
         {"solicitud_id": 99999, "decision": "aprobada"}]}).status_code == 422
     assert secretaria.put(_url(publicacion_id, "/acuerdos"), json={
-        "fecha_sesion": "2999-01-01"}).status_code == 422
+        "fecha_sesion": "2000-01-01"}).status_code == 422
 
 
 def test_hu15_ca4_no_se_emite_si_se_excede_el_presupuesto(como, pdf_valido):
@@ -104,10 +104,10 @@ def test_hu15_ca4_no_se_emite_si_se_excede_el_presupuesto(como, pdf_valido):
 
 
 @pytest.mark.parametrize("kwargs,fragmento", [
-    ({"a_favor": 2}, "No hay quórum"),              # 2 de 5 presentes: se requieren 3
+    ({"a_favor": 2}, "No hay quórum"),              # 2 de 6 presentes: se requieren 4
     ({"a_favor": 2, "en_contra": 2}, "no superan"),  # 4 presentes, empate
-    ({"a_favor": 1, "en_contra": 2}, "no superan"),  # más en contra
-    ({"a_favor": 1, "abstenciones": 2}, None),       # 3 presentes y 1 a favor sin votos en contra: pasa
+    ({"a_favor": 1, "en_contra": 3}, "no superan"),  # más en contra
+    ({"a_favor": 1, "abstenciones": 3}, None),       # 4 presentes y 1 a favor sin votos en contra: pasa
 ])
 def test_hu15_ca4_quorum_y_votos(como, pdf_valido, kwargs, fragmento):
     """HU-15-CA-4: se exige quórum (presentes > la mitad) y más votos a favor que en contra."""
@@ -140,7 +140,7 @@ def test_hu15_votos_validos(como, pdf_valido):
     ok = secretaria.put(_url(publicacion_id, "/votos"), json={"votos": [
         {"integrante_id": integrante, "presente": True, "voto": "abstencion"}]})
     assert ok.status_code == 200 and ok.json()["integrantes"][0]["voto"] == "abstencion"
-    assert ok.json()["acta"]["quorum_requerido"] == 3
+    assert ok.json()["acta"]["quorum_requerido"] == 4
 
 
 def test_hu15_ca5_el_acta_emitida_es_inmutable_y_va_al_expediente_de_cada_solicitud(como, pdf_valido):

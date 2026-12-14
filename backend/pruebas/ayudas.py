@@ -220,8 +220,8 @@ def hasta_propuesta_enviada(como, pdf, programa="capturando_carbono", especifica
     return publicacion_id, ids
 
 
-def registrar_votos(como, publicacion_id, a_favor=5, en_contra=0, abstenciones=0, ausentes=0):
-    """La Secretaría Técnica captura asistencia y votos de los integrantes ficticios."""
+def registrar_votos(como, publicacion_id, a_favor=6, en_contra=0, abstenciones=0, ausentes=0):
+    """La Secretaría Técnica captura asistencia y votos de los integrantes."""
     secretaria = como("direccion.general")
     integrantes = secretaria.get(f"/api/comite/convocatorias/{publicacion_id}").json()["integrantes"]
     votos = (["a_favor"] * a_favor + ["en_contra"] * en_contra + ["abstencion"] * abstenciones)

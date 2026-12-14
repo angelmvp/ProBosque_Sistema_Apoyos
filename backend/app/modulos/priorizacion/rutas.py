@@ -1,5 +1,8 @@
 """HU-13 (puntaje) y HU-14 (priorización y lista de espera)."""
+from decimal import Decimal
+
 from fastapi import APIRouter, Depends
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.nucleo.base_datos import obtener_sesion
@@ -73,6 +76,18 @@ def propuesta(publicacion_id: int, _usuario=Depends(requiere_permiso(VER)),
     if priorizacion is None:
         raise NoEncontrado("La convocatoria todavía no tiene propuesta.")
     return servicio.a_dict(sesion, priorizacion)
+
+
+class MontoCorte(BaseModel):
+    monto_autorizado: Decimal
+
+
+@router.put("/convocatorias/{publicacion_id}/propuesta/corte", summary="Cambia el monto del corte de la propuesta")
+def cambiar_monto(publicacion_id: int, entrada: MontoCorte, usuario: Usuario = Depends(requiere_permiso(GESTIONAR)),
+                  sesion: Session = Depends(obtener_sesion)):
+    servicio.convocatoria(sesion, publicacion_id)
+    return servicio.a_dict(sesion, servicio.cambiar_monto_de_la_propuesta(
+        sesion, publicacion_id, entrada.monto_autorizado, usuario))
 
 
 @router.post("/convocatorias/{publicacion_id}/propuesta/enviar", summary="Envía la propuesta al comité")

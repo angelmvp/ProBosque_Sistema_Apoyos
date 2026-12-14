@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, ErrorApi } from "@/compartido/api";
+import { dinero } from "@/compartido/formato";
 import { ProtegidaPorSesion } from "@/compartido/ProtegidaPorSesion";
 import { Acuerdo, DECISION, Detalle, Integrante, PROPUESTA } from "../tipos";
 
@@ -28,7 +29,7 @@ function Contenido() {
     setCampos([]);
     try {
       await api.enviarJson<Detalle>(`/api/comite/convocatorias/${id}/acuerdos`, {
-        fecha_sesion: fecha || null, acuerdos: acuerdos.map((a) => ({ solicitud_id: a.solicitud_id, decision: a.decision, motivo: a.motivo })) }, "PUT");
+        fecha_sesion: fecha || null, acuerdos: acuerdos.map((a) => ({ solicitud_id: a.solicitud_id, decision: a.decision, motivo: a.decision === "aprobada" ? "" : a.motivo })) }, "PUT");
       aplicar(await api.enviarJson<Detalle>(`/api/comite/convocatorias/${id}/votos`, {
         votos: integrantes.map((x) => ({ integrante_id: x.id, presente: x.presente, voto: x.presente ? x.voto : null })) }, "PUT"));
       setMensaje("Decisiones, sesión y votos guardados.");
@@ -49,9 +50,17 @@ function Contenido() {
 
   if (!d) return <div className="sprint2-page"><p>{mensaje || "Cargando…"}</p></div>;
   const emitida = d.acta.estado === "emitida";
+  const hoy = new Date().toLocaleDateString("en-CA"); // la sesión es hoy o después, no en el pasado
   const cambiar = (i: number, parte: Partial<Acuerdo>) => { setElegida(i); setAcuerdos(acuerdos.map((a, n) => (n === i ? { ...a, ...parte } : a))); };
   const cambiarVoto = (i: number, parte: Partial<Integrante>) => setIntegrantes(integrantes.map((x, n) => (n === i ? { ...x, ...parte } : x)));
-  const actual = acuerdos[elegida];
+  // Contexto de presupuesto: lo que traía la propuesta y lo que suman las aprobadas que se van marcando.
+  const sumar = (lista: Acuerdo[]) => lista.reduce((total, a) => total + Number(a.monto), 0);
+  const propuestas = acuerdos.filter((a) => a.propuesta.resultado === "asignada");
+  const marcadas = acuerdos.filter((a) => a.decision === "aprobada");
+  const diferencia = Number(d.priorizacion.monto_autorizado) - sumar(marcadas);
+  // Un cuadro de motivo por cada solicitud que lo exige (o que ya lo tiene), más el del renglón elegido.
+  const exigeMotivo = (a: Acuerdo) => a.juridico_procedente && a.decision !== "aprobada" && a.decision !== (a.propuesta.resultado === "asignada" ? "aprobada" : "lista_espera");
+  const conMotivo = acuerdos.map((a, i) => ({ a, i })).filter(({ a, i }) => a.decision !== "aprobada" && (exigeMotivo(a) || a.motivo || (!emitida && i === elegida)));
   const r = d.resumen;
   const boton = (i: number, a: Acuerdo, valor: string, texto: string, clase: string) =>
     <button type="button" className={`s2-boton ${clase}${a.decision === valor ? " activo" : ""}`} aria-pressed={a.decision === valor}
@@ -71,6 +80,10 @@ function Contenido() {
           onChange={(e) => setMonto(e.target.value)} /></label>
       {!emitida && d.priorizacion.editable && <button type="button" className="s2-boton secundario" onClick={recalcular}>Recalcular corte</button>}
       <p className="s2-nota">El corte se define solo por presupuesto; el monto puede superar el publicado y queda registrado en el acta.</p>
+      <div className="s2-superficie"><span>La propuesta que llegó al comité asigna</span><strong>{dinero(String(sumar(propuestas)))} ({propuestas.length} solicitudes)</strong></div>
+      <div className="s2-superficie"><span>Marcadas como aprobadas</span><strong>{dinero(String(sumar(marcadas)))} ({marcadas.length} solicitudes)</strong></div>
+      <div className="s2-superficie"><span>{diferencia < 0 ? "Excede el monto autorizado por" : "Restante del monto autorizado"}</span><strong>{dinero(String(Math.abs(diferencia)))}</strong></div>
+      {!emitida && diferencia < 0 && <p className="s2-mensaje error" role="alert">Las aprobadas superan el monto autorizado: el acta no se podrá emitir. Pasa alguna a lista de espera o cambia el monto.</p>}
       <div className="s2-tabla-contenedor"><table className="s2-tabla">
         <thead><tr><th>Folio / solicitante</th><th>Técnico</th><th>Jurídico</th><th>Puntaje</th><th>Decisión</th><th>Consultar</th></tr></thead>
         <tbody>{acuerdos.map((a, i) => <tr key={a.solicitud_id} className={i === elegida ? "s2-fila-elegida" : ""} onClick={() => setElegida(i)}>
@@ -85,7 +98,7 @@ function Contenido() {
                 {boton(i, a, "lista_espera", "Lista de espera", "secundario")}
                 {boton(i, a, "no_aprobada", "Rechazar", "rechazar")}
               </div>}
-            <span className="nota">Propuesta: {PROPUESTA[a.propuesta.resultado]}{a.propuesta.orden_lista_espera ? ` #${a.propuesta.orden_lista_espera}` : ""}</span></td>
+            <span className="nota">Propuesta: {PROPUESTA[a.propuesta.resultado]}{a.propuesta.orden_lista_espera ? ` #${a.propuesta.orden_lista_espera}` : ""} · {dinero(a.monto)}</span></td>
           <td><div className="acciones s2-decision">
             <Link className="s2-boton secundario" href={`/recepcion/${a.solicitud_id}?lectura=1&volver=/comite/${id}`}>Ver solicitud</Link>
             {a.expediente_id && <Link className="s2-boton secundario" href={`/expedientes/${a.expediente_id}?volver=/comite/${id}`}>Ver expediente</Link>}
@@ -93,15 +106,16 @@ function Contenido() {
         </tr>)}</tbody></table></div>
     </section>
 
-    {actual && <section className="tarjeta s2-motivo-comite">
-      <label className="s2-campo">Motivo de {actual.folio} (obligatorio al rechazar o al cambiar lo propuesto)
-        <textarea rows={3} disabled={emitida} value={actual.motivo} onChange={(e) => cambiar(elegida, { motivo: e.target.value })} /></label>
-      <p className="s2-nota">Pulsa un renglón de la tabla para escribir su motivo.</p>
+    {conMotivo.length > 0 && <section className="tarjeta s2-motivo-comite">
+      {conMotivo.map(({ a, i }) => <label key={a.solicitud_id} className="s2-campo">
+        Motivo de {a.folio} ({exigeMotivo(a) ? `obligatorio: ${DECISION[a.decision].toLowerCase()}` : "opcional"})
+        <textarea rows={3} disabled={emitida} value={a.motivo} onFocus={() => setElegida(i)} onChange={(e) => cambiar(i, { motivo: e.target.value })} /></label>)}
+      {!emitida && <p className="s2-nota">Las aprobadas no llevan motivo. Es obligatorio al rechazar o al pasar a lista de espera algo propuesto como asignado.</p>}
     </section>}
 
     <details className="s2-desplegable s2-dictamen-seccion" open={!emitida}>
       <summary>Sesión del comité: fecha, asistencia y votos (necesarios para emitir el acta)</summary>
-      <label className="s2-campo s2-fecha-sesion">Fecha de la sesión<input type="date" disabled={emitida} value={fecha} onChange={(e) => setFecha(e.target.value)} /></label>
+      <label className="s2-campo s2-fecha-sesion">Fecha de la sesión<input type="date" min={hoy} disabled={emitida} value={fecha} onChange={(e) => setFecha(e.target.value)} /></label>
       <p className="nota">{d.nota}</p>
       <div className="s2-tabla-contenedor"><table className="s2-tabla">
         <thead><tr><th>Integrante</th><th>Cargo</th><th>Presente</th><th>Voto</th></tr></thead>

@@ -1,20 +1,32 @@
-"""Integrantes del comité (HU-15). Son registros de demostración FICTICIOS.
+"""Integrantes del comité (HU-15): cinco vocales y la Dirección General. Idempotente.
 
-En la operación real votan personas reales del Comité de Admisión y Seguimiento (R10); aquí la
-Secretaría Técnica (`direccion.general`) captura sus votos. Idempotente.
+Los nombres de las vocalías los asignó el equipo para la demostración (2026-12-14); cuando PROBOSQUE dé los de su
+Comité de Admisión y Seguimiento, se cambian aquí. La Secretaría Técnica (`direccion.general`) captura los votos.
 """
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.servicios.comite.modelos import IntegranteComite
 
-NUMERO_INTEGRANTES = 5
+INTEGRANTES = (
+    ("María Fernanda López Hernández", "Vocal"),
+    ("José Luis Ramírez Cruz", "Vocal"),
+    ("Ana Patricia Gómez Sánchez", "Vocal"),
+    ("Carlos Alberto Mendoza Rivera", "Vocal"),
+    ("Laura Elena Torres García", "Vocal"),
+    ("Gabriela", "Dirección General"),
+)
 
 
 def cargar(sesion: Session) -> None:
-    existentes = {i.nombre for i in sesion.scalars(select(IntegranteComite))}
-    for numero in range(1, NUMERO_INTEGRANTES + 1):
-        nombre = f"Integrante de prueba {numero} (ficticio)"
-        if nombre not in existentes:
-            sesion.add(IntegranteComite(nombre=nombre, cargo="Vocal", activo=True, ficticio=True))
+    existentes = {i.nombre: i for i in sesion.scalars(select(IntegranteComite))}
+    for numero, (nombre, cargo) in enumerate(INTEGRANTES, start=1):
+        if nombre in existentes:
+            continue
+        # Las bases anteriores tienen «Integrante de prueba N (ficticio)»: se renombra para conservar sus votos.
+        anterior = existentes.get(f"Integrante de prueba {numero} (ficticio)")
+        if anterior is None:
+            sesion.add(IntegranteComite(nombre=nombre, cargo=cargo, activo=True, ficticio=False))
+        else:
+            anterior.nombre, anterior.cargo, anterior.ficticio = nombre, cargo, False
     sesion.flush()

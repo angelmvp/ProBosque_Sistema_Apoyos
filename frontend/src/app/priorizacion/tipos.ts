@@ -7,7 +7,7 @@ export type Puntajes = {
   nota: string;
 };
 export type Propuesta = {
-  estado: string; presupuesto_total: string; presupuesto_publicado: string; monto_autorizado: string | null; total_asignado: string; asignadas: number; nota: string;
+  estado: string; presupuesto_total: string; presupuesto_publicado: string; monto_autorizado: string | null; monto_editable: boolean; total_asignado: string; asignadas: number; nota: string;
   items: { solicitud_id: number; posicion: number; folio: string; nombre: string; puntaje: number; monto: string;
     resultado_propuesto: string; motivo: string; orden_lista_espera: number | null; presupuesto_restante: string }[];
 };

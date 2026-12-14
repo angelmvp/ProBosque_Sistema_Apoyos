@@ -53,6 +53,9 @@ class Configuracion(BaseSettings):
     # HU-28 (profesor, 2026-12-10): interruptor para que el solicitante no vea todo el proceso. Encendido por
     # omisión (equipo); con false se ocultan el siguiente paso, el resultado, el puntaje y el avance.
     mi_resultado_detalle_visible: bool = True
+    # HU-14 (corrección al equipo, 2026-12-14): en la propuesta de priorización se puede cambiar el monto del corte.
+    # Encendido por omisión; con false se usa solo el presupuesto de la convocatoria, en solo lectura.
+    monto_corte_editable: bool = True
     # Notificaciones en la interfaz (pendientes de cada persona). Con false no se calculan ni se muestran.
     notificaciones_activas: bool = True
     # HU-08: plazo para completar documentos (días hábiles; por confirmar con el área) y correo.
