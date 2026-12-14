@@ -13,7 +13,6 @@ export function FormularioPublicacion({ existente }: { existente?: PublicacionAd
   const [inicio, setInicio] = useState(existente?.vigencia_inicio ?? "");
   const [fin, setFin] = useState(existente?.vigencia_fin ?? "");
   const [presupuesto, setPresupuesto] = useState(existente?.presupuesto_total ?? "");
-  const [cupos, setCupos] = useState(existente?.cupos_maximos?.toString() ?? "");
   const [tarifa, setTarifa] = useState(existente?.tarifa_por_ha ?? "");
   const [archivos, setArchivos] = useState<Array<{ archivo: File; tipo: string; etiqueta: string }>>([]);
   const [error, setError] = useState("");
@@ -37,7 +36,6 @@ export function FormularioPublicacion({ existente }: { existente?: PublicacionAd
     datos.set("vigencia_inicio", inicio); datos.set("vigencia_fin", fin); datos.set("accion", accion);
     // Datos para priorizar (HU-14): si van vacíos no se envían.
     if (presupuesto.trim()) datos.set("presupuesto_total", presupuesto.trim());
-    if (cupos.trim()) datos.set("cupos_maximos", cupos.trim());
     if (tarifa.trim()) datos.set("tarifa_por_ha", tarifa.trim());
     archivos.forEach((item, indice) => {
       datos.append("archivos", item.archivo);
@@ -67,11 +65,9 @@ export function FormularioPublicacion({ existente }: { existente?: PublicacionAd
         <legend>Datos para priorizar los apoyos</legend>
         <label className="campo">Presupuesto total (MXN)
           <input type="number" min="0" step="0.01" value={presupuesto} onChange={(e) => setPresupuesto(e.target.value)} /></label>
-        <label className="campo">Cupos máximos
-          <input type="number" min="0" step="1" value={cupos} onChange={(e) => setCupos(e.target.value)} /></label>
         <label className="campo">Tarifa por hectárea (MXN)
           <input type="number" min="0" step="0.01" value={tarifa} onChange={(e) => setTarifa(e.target.value)} /></label>
-        <p className="nota">Sin estos tres datos la convocatoria no se puede priorizar.</p>
+        <p className="nota">Sin estos dos datos la convocatoria no se puede priorizar.</p>
       </fieldset>
       {existente?.archivos.length ? (
         <fieldset>
