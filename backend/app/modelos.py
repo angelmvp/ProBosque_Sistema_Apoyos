@@ -16,6 +16,7 @@ from app.servicios.pagos.modelos import Pago, SolicitudPago  # noqa: F401
 from app.servicios.comite.modelos import (  # noqa: F401
     ActaComite, AcuerdoComite, IntegranteComite, VotoComite,
 )
+from app.servicios.estudios.modelos import EstudioTecnico  # noqa: F401
 from app.servicios.juridico.modelos import DictamenJuridico, PersonaIncumplida  # noqa: F401
 from app.servicios.priorizacion.modelos import Priorizacion, PriorizacionItem, Puntaje  # noqa: F401
 from app.servicios.publicacion.modelos import Publicacion, PublicacionArchivo  # noqa: F401

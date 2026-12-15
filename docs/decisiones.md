@@ -721,3 +721,12 @@ Pedido del equipo en la prueba de PS: la visita de verificación no debe ser sol
 - En `/verificaciones/{id}` la tarjeta «Registrar visita» muestra las **actividades comprometidas en el contrato** (solo lectura) y pide **de 1 a 3 fotos** JPG o PNG con las ranuras de `compartido/RanurasFotos.tsx` (las del mockup HU20). La Delegación ve esas fotos en «Visita del técnico de campo».
 - Backend: `POST /api/cumplimiento/solicitudes/{id}/visita` ahora es multipart (`porcentaje_cumplimiento`, `observaciones`, `evidencias`); máximo 3 fotos, solo JPG o PNG. Las fotos van al expediente («Evidencia de la visita de verificación»). Nueva ruta `GET .../visita/archivos/{archivo_id}`.
 - **Diferencia por confirmar:** el mockup HU21 no trae la visita del técnico ni las fotos; esto se agregó por pedido del equipo, reutilizando componentes existentes. El backend no exige foto (la pantalla sí).
+
+## Estudio técnico RHF (borrador sin mockup) — 2026-12-14
+Por petición del equipo se agregó `/estudio-tecnico-rhf` (`frontend/src/app/estudio-tecnico-rhf/page.tsx`): solo front, datos ficticios, sin backend, para subir y ver el PDF del estudio técnico por tercero de RHF. **No hay mockup aprobado** (diferencia por confirmar): campos, rótulos y ubicación son provisionales y deben rehacerse contra el mockup cuando exista.
+
+## Aviso de reintegro en 10 días al dar de baja (pedido del equipo, HU-25/HU-34, 2026-12-14)
+- Cuando Jurídico registra una **baja** y la persona ya recibió pagos (p. ej. RHF con cumplimiento ~50 %, abajo del mínimo), se le avisa que debe **reintegrar lo recibido en 10 días naturales** desde la baja (`DIAS_REINTEGRO` en `servicios/incidencias/servicio.py`).
+- El aviso sale en el correo de la baja, en «Mis solicitudes» (aviso arriba de la tabla y «Devolución del apoyo pendiente» bajo el estado), «Mis pagos» y «Mi resultado» de la persona beneficiaria, y en el registro de incumplimiento de Jurídico (monto y fecha límite; marca «plazo vencido» si pasó).
+- Se calcula al vuelo (pagos hechos + fecha de la baja); no hay migración. La gestión del reintegro (registrar el pago recibido, mockup HU-34) sigue pendiente.
+- **Diferencia por confirmar:** el plazo de 10 días lo dio el equipo; el mockup HU-34 dice «plazos y forma de reintegro por confirmar con jurídico». El aviso es texto dentro de pantallas existentes, sin diseño nuevo.
