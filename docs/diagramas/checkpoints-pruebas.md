@@ -108,6 +108,26 @@ El equipo pidió borrar las convocatorias y solicitudes de las pruebas anteriore
 | 18 | HU-26 | `direccion.restauracion` | cierre, `concluida` y padrón | |
 | — | HU-25 y 35 | `unidad.juridica`, `direccion.general` | camino alterno: incumplimiento y sustitución | si se pide |
 
+## Presentación al profesor de PS y RHF (2026-12-14): terminada
+
+La base se recargó antes de presentar (ids nuevas; las ids de la tabla de PS de arriba ya no existen). Estado que dejó la presentación, revisado en la base:
+
+| id | Prefolio | Programa | Usuario | Estado final | Notas |
+|----|----------|----------|---------|--------------|-------|
+| 2 | `PRE-PS2026-02` | PS | `solicitante` | `aprobada` | contrato id 1 en `borrador` |
+| 3 | `PRE-PS2026-03` | PS | `solicitante2` | `aprobada` | contrato id 2 en `borrador` |
+| 4 | `PRE-PS2026-04` | PS | `solicitante3` | `lista_espera` | |
+| 5 | `PRE-PS2026-05` | PS | `solicitante4` | `no_aprobada` | |
+| 6 | `PRE-RHF2026-01` | RHF | `solicitante2` | `baja` | contrato 4 `firmado`; baja por `cumplimiento_menor_al_minimo`, sin pagos; estudio técnico 4 `aprobado` (el 2 sigue `pendiente`) |
+| 7 | `PRE-RHF2026-02` | RHF | `solicitante3` | `baja` | contrato 5 `firmado`; baja con $35,000 pagados → **aviso de reintegro en 10 días**; estudios 3 y 5 `pendiente` |
+| 8 | `PRE-RHF2026-03` | RHF | `solicitante4` | `concluida` | contrato 3 `firmado`; 2 pagos, $50,000; estudio 6 `pendiente` |
+| 9 | `PRE-RHF2026-04` | RHF | `solicitante` | `recibida` | estudio técnico 1 `aprobado` |
+
+- PS se presentó hasta la aprobación del comité (HU-15/16); no llegó a contrato firmado.
+- RHF se presentó completo en una solicitud (`concluida`) y por el camino alterno de baja (HU-25) con el aviso de reintegro.
+- Agregado en estas últimas sesiones: estudio técnico de RHF (migración `0021`, sin mockup, ver `docs/decisiones.md`), PTRFI visible en el contrato de RHF, aviso de reintegro en 10 días al dar de baja y semillas para la demostración.
+- Pendiente: código solo para reparar el flujo de RHF; las pruebas automáticas de lo nuevo no se corrieron.
+
 ## Capturando Carbono (CC): en curso
 
 Convocatoria id 1: $1,000,000, 3 cupos, $8,000/ha, vigente hasta 2027-03-07. **Cerrada en la demostración del profesor (2026-12-10).**
