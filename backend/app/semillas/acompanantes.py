@@ -477,7 +477,7 @@ def ejecutar(opciones: list[str]) -> int:
             elif opcion == "t":
                 for fila in _tablero(PROGRAMAS[actual]):
                     _avanzar(app, fila)
-            elif opcion in ("1", "2", "3"):
+            elif opcion.isdigit() and 1 <= int(opcion) <= len(filas):
                 _avanzar(app, _tablero(PROGRAMAS[actual])[int(opcion) - 1])
 
 
