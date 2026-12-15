@@ -16,6 +16,7 @@ from app.servicios.cierre.modelos import CierreConvocatoria
 from app.servicios.comite.modelos import ActaComite, AcuerdoComite
 from app.servicios.contratos import clabe, servicio as contratos
 from app.servicios.cumplimiento import servicio as cumplimiento
+from app.servicios.incidencias import servicio as incidencias
 from app.servicios.juridico.modelos import DictamenJuridico
 from app.servicios.pagos.modelos import Pago, SolicitudPago
 from app.servicios.priorizacion.modelos import Puntaje
@@ -196,5 +197,6 @@ def _consultar(sesion: Session, usuario: Usuario, folio: str) -> dict:
                      if sustituta is not None else
                      "Tu lugar en la convocatoria se asignó a otra persona de la lista de espera."
                      if baja is not None else None),
-        cierre=None if cierre is None else {"cerrada_en": cierre.cerrado_en})
+        cierre=None if cierre is None else {"cerrada_en": cierre.cerrado_en},
+        reintegro=incidencias.reintegro(sesion, solicitud.id))
     return salida

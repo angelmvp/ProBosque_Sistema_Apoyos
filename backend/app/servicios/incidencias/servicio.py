@@ -6,9 +6,10 @@ motivo: es la única vuelta atrás que permite el ciclo de vida y queda en la bi
 ministraciones no pagadas (su monto se libera para la sustitución de HU-35) y agrega a la persona al catálogo
 de incumplidos (HU-12 y HU-36).
 """
-from datetime import datetime
+from datetime import date, datetime, timedelta
+from decimal import Decimal
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.nucleo.excepciones import Conflicto, DatosInvalidos, NoEncontrado
@@ -22,7 +23,7 @@ from app.servicios.cumplimiento.modelos import VerificacionCumplimiento
 from app.servicios.incidencias.modelos import Incidencia
 from app.servicios.juridico import servicio as juridico
 from app.servicios.juridico.modelos import PersonaIncumplida
-from app.servicios.pagos.modelos import SolicitudPago
+from app.servicios.pagos.modelos import Pago, SolicitudPago
 from app.servicios.seguimiento import correo, expediente as exp
 from app.servicios.catalogo.modelos import Programa
 from app.servicios.solicitudes.modelos import Solicitud
@@ -34,6 +35,8 @@ CAUSAS = {"no_firmo_en_plazo": "No firmó en plazo", "cumplimiento_menor_al_mini
           "documentacion_falsa": "Documentación falsa", "otra": "Otra"}
 ACCIONES = {"suspension": "Suspensión del pago", "baja": "Baja"}
 ESTADOS_REGISTRABLES = ("posible_incumplimiento", "suspendida", "contratada", "verificada")
+# Una baja con pagos hechos obliga a reintegrar lo recibido en este plazo (días naturales desde la baja).
+DIAS_REINTEGRO = 10
 ORDEN_BANDEJA = {"posible_incumplimiento": 0, "suspendida": 1, "contratada": 2, "verificada": 3}
 
 
@@ -47,6 +50,31 @@ def obtener(sesion: Session, incidencia_id: int) -> Incidencia:
 def de_solicitud(sesion: Session, solicitud_id: int) -> list[Incidencia]:
     return list(sesion.scalars(select(Incidencia).where(Incidencia.solicitud_id == solicitud_id)
                                .order_by(Incidencia.id.desc())))
+
+
+def monto_pagado(sesion: Session, solicitud_id: int) -> Decimal:
+    return Decimal(sesion.scalar(select(func.coalesce(func.sum(Pago.monto), 0)).join(
+        SolicitudPago, SolicitudPago.id == Pago.solicitud_pago_id).where(SolicitudPago.solicitud_id == solicitud_id)))
+
+
+def reintegro(sesion: Session, solicitud_id: int) -> dict | None:
+    """Aviso de reintegro: si la solicitud causó baja y ya recibió pagos, debe devolverlos en DIAS_REINTEGRO días."""
+    baja = sesion.scalar(select(Incidencia).where(Incidencia.solicitud_id == solicitud_id, Incidencia.accion == "baja")
+                         .order_by(Incidencia.id.desc()))
+    if baja is None:
+        return None
+    monto = monto_pagado(sesion, solicitud_id)
+    if monto <= 0:
+        return None
+    desde = baja.registrada_en.astimezone(ZONA).date() if baja.registrada_en else fecha_hoy()
+    limite = desde + timedelta(days=DIAS_REINTEGRO)
+    return {"monto": dinero(monto), "fecha_limite": limite, "dias": DIAS_REINTEGRO, "vencido": fecha_hoy() > limite,
+            "aviso": f"Tu apoyo causó baja por incumplimiento. Debes reintegrar {_pesos(monto)} que ya recibiste "
+                     f"en un plazo de {DIAS_REINTEGRO} días naturales, a más tardar el {limite.strftime('%d/%m/%Y')}."}
+
+
+def _pesos(monto: Decimal) -> str:
+    return f"${monto:,.2f}"
 
 
 def _cancelar_pagos_pendientes(sesion: Session, solicitud_id: int) -> int:
@@ -124,6 +152,11 @@ def registrar_incidencia(sesion: Session, solicitud_id: int, usuario: Usuario, d
         _cancelar_pagos_pendientes(sesion, solicitud_id)
         _agregar_a_incumplidos(sesion, solicitud, causa, folio)
         cuerpo = f"Folio {folio}: su apoyo causó baja por «{CAUSAS[causa]}». {descripcion}"
+        pagado = monto_pagado(sesion, solicitud_id)
+        if pagado > 0:
+            limite = fecha_hoy() + timedelta(days=DIAS_REINTEGRO)
+            cuerpo += (f" Debe reintegrar {_pesos(pagado)} ya recibidos en un plazo de {DIAS_REINTEGRO} días naturales, "
+                       f"a más tardar el {limite.strftime('%d/%m/%Y')}.")
         for rol in ("direccion_general", "direccion_restauracion"):
             notificar_rol(sesion, rol, tipo="baja_registrada", solicitud_id=solicitud_id,
                           asunto=f"Baja registrada: {folio}",
@@ -208,4 +241,5 @@ def detalle(sesion: Session, solicitud_id: int) -> dict:
     return {**_fila(sesion, solicitud), "causas": [{"clave": k, "texto": v} for k, v in CAUSAS.items()],
             "acciones": [{"clave": k, "texto": v} for k, v in ACCIONES.items()],
             "puede_registrar": solicitud.estado in ESTADOS_REGISTRABLES,
-            "incidencias": [_incidencia_dict(i) for i in de_solicitud(sesion, solicitud_id)]}
+            "incidencias": [_incidencia_dict(i) for i in de_solicitud(sesion, solicitud_id)],
+            "reintegro": reintegro(sesion, solicitud_id)}

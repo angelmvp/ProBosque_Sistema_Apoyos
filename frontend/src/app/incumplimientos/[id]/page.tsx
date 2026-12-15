@@ -13,7 +13,8 @@ type Incidencia = { id: number; causa_texto: string; fecha_deteccion: string; de
   estado: string; evidencias: number; motivo_levantamiento: string };
 type Caso = { solicitud_id: number; folio: string; programa: string; nombre: string; estado: string; puede_registrar: boolean;
   verificacion: { cumple: boolean; porcentaje: string; minimo: string } | null;
-  causas: { clave: string; texto: string }[]; acciones: { clave: string; texto: string }[]; incidencias: Incidencia[] };
+  causas: { clave: string; texto: string }[];
+  reintegro?: { monto: string; fecha_limite: string; dias: number; vencido: boolean; aviso: string } | null; acciones: { clave: string; texto: string }[]; incidencias: Incidencia[] };
 
 const MAX_EVIDENCIAS = 3; // ranuras de HU-20 (pedido del equipo): de 1 a 3 archivos, fotos o PDF
 
@@ -52,6 +53,7 @@ function Contenido() {
     <div className="encabezado-pagina"><h1>Registro de incumplimiento</h1>
       {c.verificacion && <span className={`s2-etiqueta ${c.verificacion.cumple ? "s2-exito" : "s2-error"}`}>Verificación: {c.verificacion.cumple ? "Cumple" : "No cumple"}</span>}</div>
     <p className="nota">{c.nombre} · {c.programa} · Estado: {c.estado.replace("_", " ")}</p>
+    {c.reintegro && <p className="alerta" role="alert"><strong>Reintegro pendiente:</strong> {c.reintegro.monto && `$${c.reintegro.monto}`} a más tardar el {fechaCorta(c.reintegro.fecha_limite)} ({c.reintegro.dias} días naturales desde la baja){c.reintegro.vencido && " · plazo vencido"}.</p>}
     {mensaje && <p className={`s2-mensaje${Object.keys(errores).length ? " error" : ""}`} role="status">{mensaje}</p>}
     {editable ? <form onSubmit={registrar} noValidate><div className="s2-rejilla dos">
       <section className="tarjeta">
@@ -76,7 +78,7 @@ function Contenido() {
           {c.acciones.filter((a) => c.estado !== "suspendida" || a.clave === "baja").map((a) => <option key={a.clave} value={a.clave}>{a.texto}</option>)}</select>
           {errores.accion && <span className="s2-error-campo">{errores.accion}</span>}</label>
         <p className="nota">Las acciones posibles y sus plazos están por confirmar con jurídico. El pago queda detenido mientras exista un incumplimiento abierto.
-          La baja cancela lo no pagado y libera el recurso para la sustitución.</p>
+          La baja cancela lo no pagado y libera el recurso para la sustitución. Si ya hubo pagos, la persona debe reintegrarlos en 10 días naturales.</p>
         <div className="acciones"><Link className="s2-boton secundario" href="/incumplimientos">Cancelar</Link>
           <button className="s2-boton primario" type="submit">Registrar incumplimiento</button></div>
       </section></div></form> :

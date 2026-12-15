@@ -32,6 +32,8 @@ function Contenido() {
       </div>
       {hayBorrador && <p className="nota">Solo puedes tener un borrador a la vez: continúalo o descártalo para iniciar otra solicitud.</p>}
       {error && <p className="alerta">{error}</p>}
+      {solicitudes.some((item) => item.estado === "baja") &&
+        <p className="alerta">Una de tus solicitudes fue dada de baja por incumplimiento. Debes reintegrar a PROBOSQUE el monto del apoyo que hayas recibido; tienes 10 días naturales desde la baja; consulta el monto y la fecha límite en «Mis pagos».</p>}
       {!solicitudes.length && !error && <p className="s2-vacio">Aún no tienes solicitudes. Inicia una nueva para comenzar.</p>}
       {!!solicitudes.length && <div className="s2-tabla-contenedor">
         <table className="s2-tabla">
@@ -41,9 +43,10 @@ function Contenido() {
               <td>{solicitud.prefolio ?? "—"}</td>
               <td>{solicitud.programa}</td>
               <td>{solicitud.municipio}</td>
-              <td><span className={`s2-etiqueta ${solicitud.estado === "recibida" ? "s2-exito" : solicitud.estado === "borrador" ? "s2-aviso" : solicitud.estado === "con_faltantes" ? "s2-error" : "s2-neutro"}`}>
+              <td><span className={`s2-etiqueta ${solicitud.estado === "recibida" ? "s2-exito" : solicitud.estado === "borrador" ? "s2-aviso" : ["con_faltantes", "baja"].includes(solicitud.estado) ? "s2-error" : "s2-neutro"}`}>
                 {solicitud.estado.replace("_", " ")}
-              </span></td>
+              </span>
+              {solicitud.estado === "baja" && <small style={{ display: "block", marginTop: 4 }}>Devolución del apoyo pendiente</small>}</td>
               <td>{solicitud.enviada_en ? new Date(solicitud.enviada_en).toLocaleDateString("es-MX") : "—"}</td>
               <td>{solicitud.folio ?? "—"}</td>
               <td><div className="acciones-solicitud">

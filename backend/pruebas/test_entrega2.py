@@ -274,6 +274,21 @@ def test_hu25_ca3_la_baja_cancela_lo_no_pagado_y_agrega_a_la_persona_a_incumplid
     assert _incidencia(como, solicitud_id, "baja").status_code == 409
 
 
+def test_hu25_la_baja_con_pagos_hechos_avisa_que_reintegre_en_10_dias(como, pdf_valido):
+    """Una baja con ministraciones pagadas avisa a la persona que reintegre lo recibido en 10 días naturales."""
+    from datetime import timedelta
+    from app.nucleo.tiempo import fecha_hoy
+    solicitud_id, _ = _posible_incumplimiento(como, pdf_valido, PS)
+    assert como("unidad.juridica").get(f"/api/incidencias/solicitudes/{solicitud_id}").json()["reintegro"] is None
+    assert _incidencia(como, solicitud_id, "baja", causa="cumplimiento_menor_al_minimo").status_code == 201
+    reintegro = como("unidad.juridica").get(f"/api/incidencias/solicitudes/{solicitud_id}").json()["reintegro"]
+    limite = fecha_hoy() + timedelta(days=10)
+    assert reintegro["dias"] == 10 and reintegro["fecha_limite"] == limite.isoformat() and not reintegro["vencido"]
+    assert float(reintegro["monto"]) > 0 and limite.strftime("%d/%m/%Y") in reintegro["aviso"]
+    resultado = como("solicitante").get(f"/api/solicitudes/resultado?folio={_folio(como, solicitud_id)}").json()
+    assert resultado["reintegro"]["aviso"] == reintegro["aviso"]
+
+
 def test_hu25_roles_y_estados(como, pdf_valido):
     """HU-25-CA-4. Solo la Unidad Jurídica registra; ve la bandeja la Dirección; una solicitud no contratada, no."""
     _, solicitud_id, _ = hasta_contratada(como, pdf_valido, PS, 5)

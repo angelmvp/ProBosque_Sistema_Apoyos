@@ -11,6 +11,7 @@ import { VisorPdf } from "@/compartido/VisorPdf";
 type Pagos = {
   pagos?: { numero: number; monto: string; condicion: string; estado: string; pago: { solicitud_pago_id: number; recepcion_confirmada_en: string | null; fecha: string; medio: string; referencia: string } | null }[];
   cuenta?: { clabe: string; banco: string } | null;
+  reintegro?: { monto: string; fecha_limite: string; dias: number; vencido: boolean; aviso: string } | null;
 };
 
 /** Pagos de la persona beneficiaria: antes iban dentro de «Mi resultado» y el equipo no los encontraba. */
@@ -30,6 +31,8 @@ function PagosDe({ solicitudId, folio }: { solicitudId: number; folio: string })
   if (!datos) return <p>Cargando…</p>;
   return <section className="s2-tarjeta-consulta">
     <strong>Folio {folio}</strong>
+    {datos.reintegro && <p className="alerta" role="alert"><strong>Aviso de reintegro.</strong> {datos.reintegro.aviso}
+      {datos.reintegro.vencido && " El plazo ya venció."}</p>}
     <dl className="s2-datos-acuse"><div><dt>CLABE</dt>
       <dd>{datos.cuenta ? `${datos.cuenta.clabe} (${datos.cuenta.banco})` : "Sin registrar"}
         <br /><Link href={`/solicitudes/${solicitudId}/datos-bancarios`}>Datos bancarios (CLABE)</Link></dd></div></dl>

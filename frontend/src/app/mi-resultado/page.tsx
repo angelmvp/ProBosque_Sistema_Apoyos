@@ -13,7 +13,7 @@ type Resultado = {
   resultado?: { texto: string; motivo: string; lugar_lista_espera: number | null } | null;
   puntaje?: { total: number; desglose: { criterio?: string; puntos?: number; maximo?: number }[] } | null;
   contrato?: { estado: string; monto_total: string; fecha_limite_firma: string | null; fecha_fin: string | null } | null;
-  sustitucion?: string | null; cierre?: { cerrada_en: string } | null;
+  sustitucion?: string | null; reintegro?: { monto: string; fecha_limite: string; dias: number; vencido: boolean; aviso: string } | null; cierre?: { cerrada_en: string } | null;
 };
 
 const EXITO = ["aprobada", "contratada", "verificada", "pagada", "concluida"];
@@ -80,6 +80,7 @@ function Contenido() {
               <li key={h.clave} className={h.alcanzado ? "" : "nota"}>{h.alcanzado ? "✔" : "○"} {h.texto}</li>)}</ul></Renglon>}
           </dl>
           {r.resultados_publicados && r.sustitucion && <p className="nota">{r.sustitucion}</p>}
+          {r.reintegro && <p className="alerta" role="alert"><strong>Aviso de reintegro.</strong> {r.reintegro.aviso}{r.reintegro.vencido && " El plazo ya venció."}</p>}
         </>}
       </section>}
     </div>
