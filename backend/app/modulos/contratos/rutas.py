@@ -1,6 +1,7 @@
 """HU-17 y HU-18: contrato (Dirección), revisión (Unidad Jurídica) y firma (persona beneficiaria y Delegación)."""
 from fastapi import APIRouter, Depends, File, Form, UploadFile
 from fastapi.responses import FileResponse
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.modulos.contratos.esquemas import ContratoEntrada, ObservacionEntrada, ValidacionFirmaEntrada
@@ -11,6 +12,7 @@ from app.servicios.archivos.modelos import Archivo
 from app.servicios.autenticacion.dependencias import requiere_permiso
 from app.servicios.autenticacion.modelos import Usuario
 from app.servicios.contratos import clabe, servicio
+from app.servicios.requisitos.modelos import DocumentoSolicitud, Requisito
 from app.servicios.solicitudes import servicio as solicitudes
 from app.servicios.solicitudes.resumen import exigir_region
 
@@ -162,6 +164,16 @@ def validar_firma(contrato_id: int, entrada: ValidacionFirmaEntrada,
 def archivo(contrato_id: int, descargar: bool = False, usuario: Usuario = Depends(requiere_permiso(VER)),
             sesion: Session = Depends(obtener_sesion)):
     return _pdf(sesion, _con_alcance(sesion, usuario, contrato_id).archivo_id, descargar, "El contrato no tiene PDF.")
+
+
+@router.get("/{contrato_id}/ptrfi", summary="Proyecto PTRFI que la persona entregó con su solicitud (solo RHF)")
+def ptrfi(contrato_id: int, descargar: bool = False, usuario: Usuario = Depends(requiere_permiso(VER)),
+          sesion: Session = Depends(obtener_sesion)):
+    contrato = _con_alcance(sesion, usuario, contrato_id)
+    registro = sesion.scalar(select(DocumentoSolicitud).join(Requisito).where(
+        DocumentoSolicitud.solicitud_id == contrato.solicitud_id, Requisito.clave == "proyecto_rhf"))
+    return _pdf(sesion, registro.archivo_id if registro else None, descargar,
+                "La solicitud no tiene proyecto PTRFI.")
 
 
 @router.get("/{contrato_id}/archivo-firmado", summary="PDF del contrato firmado")

@@ -241,7 +241,7 @@ async def documento(solicitud_id: int, requisito: str = Form(...),
 
 
 @router.get("/{solicitud_id}/documentos/{requisito}/archivo")
-def descargar_documento(solicitud_id: int, requisito: str,
+def descargar_documento(solicitud_id: int, requisito: str, ver: bool = False, descargar: bool = False,
                         usuario: Usuario = Depends(requiere_permiso(PERMISO)),
                         sesion: Session = Depends(obtener_sesion)):
     solicitud = servicio.exigir_propietario(sesion, solicitud_id, usuario)
@@ -251,6 +251,9 @@ def descargar_documento(solicitud_id: int, requisito: str,
     if registro is None or not registro.archivo_id:
         raise NoEncontrado("El documento no está disponible.")
     archivo = sesion.get(Archivo, registro.archivo_id)
+    if ver and not descargar:  # `ver=true`: en línea, para el visor PDF (p. ej. el PTRFI en «Mi contrato»)
+        return FileResponse(ruta_de_archivo(archivo), media_type=archivo.tipo_mime,
+                            headers={"Content-Disposition": f'inline; filename="{archivo.nombre_original}"'})
     return FileResponse(ruta_de_archivo(archivo), media_type=archivo.tipo_mime,
                         filename=archivo.nombre_original)
 

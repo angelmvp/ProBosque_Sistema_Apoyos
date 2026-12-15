@@ -68,6 +68,12 @@ function Contenido() {
       <section className="tarjeta"><h2>{visor.titulo}</h2>
         <VisorPdf ruta={visor.ruta} titulo={visor.titulo} nombreDescarga={visor.descarga} alto="70vh" />
       </section>
+      {c.programa_clave === "restauracion_hidrologico_forestal" && <section className="tarjeta">
+        <h2>Mi proyecto PTRFI</h2>
+        <p className="nota">Proyecto Técnico de Restauración Forestal Integral que entregaste con tu solicitud. El contrato te obliga a cumplir con su anexo.</p>
+        <VisorPdf ruta={`/api/solicitudes/${id}/documentos/proyecto_rhf/archivo?ver=true`} titulo="Proyecto PTRFI"
+          nombreDescarga="proyecto-ptrfi.pdf" alto="70vh" />
+      </section>}
     </div>
   </div>;
 }

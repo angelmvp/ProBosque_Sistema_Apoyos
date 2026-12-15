@@ -11,7 +11,7 @@ import { useSesion } from "@/modulos/acceso/ContextoSesion";
 
 type Actividad = { clave: string; texto: string; obligatoria: boolean; marcada: boolean };
 type Grupo = { titulo: string; minimo: number; actividades: Actividad[] };
-type Contrato = { actividades_opciones: Grupo[]; actividades_otras: string; id: number; folio: string; programa: string; nombre: string; estado: string; estado_solicitud: string;
+type Contrato = { actividades_opciones: Grupo[]; actividades_otras: string; id: number; folio: string; programa: string; programa_clave: string; nombre: string; estado: string; estado_solicitud: string;
   superficie_ha: string; monto_total: string; actividades: string; observaciones_juridico: string; fecha_limite_firma: string | null;
   dias_habiles_restantes: number | null; fecha_fin: string | null; firmado_en: string | null; motivo_rechazo_firma: string;
   tiene_archivo: boolean; tiene_firmado: boolean; archivo_id: number | null; archivo_firmado_id: number | null };
@@ -125,6 +125,11 @@ function Contenido() {
           {c.dias_habiles_restantes !== null && ` (${c.dias_habiles_restantes} días hábiles restantes)`}</p>}
       </section>
     </div>}
+    {c && c.programa_clave === "restauracion_hidrologico_forestal" && <section className="tarjeta">
+      <h2>Proyecto PTRFI de la persona beneficiaria</h2>
+      <p className="nota">Proyecto Técnico de Restauración Forestal Integral entregado con la solicitud. El contrato obliga a cumplir con su anexo.</p>
+      <VisorPdf ruta={`/api/contratos/${c.id}/ptrfi`} titulo="Proyecto PTRFI" nombreDescarga={`ptrfi-${c.folio}.pdf`} alto="60vh" />
+    </section>}
     <p className="nota">Verifica: {cas} · Servicios: SRV-06, SRV-07</p>
   </div>;
 }

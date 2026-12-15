@@ -41,6 +41,7 @@ TEXTOS = {
     "vigilancia_cobertura": "Vigilancia para asegurar la conservación de la densidad y cobertura arbórea",
     "incendios": "Prevención y atención de incendios forestales",
     "estudio_tecnico": "Elaboración del estudio técnico de la modalidad aprobada",
+    "anexo_ptrfi": "Cumplir con el anexo del proyecto PTRFI",
     "entregable_mfs": "Entrega de la bitácora de autorización o del resolutivo",
 }
 
@@ -62,11 +63,11 @@ PS_MANTENIMIENTO = _grupo("Mantenimiento de plantaciones", ("reposicion",),
                            "vigilancia"), 2)
 PS_PROTECCION = _grupo("Trabajos de protección (opcionales)", opciones=("brechas", "cercado"))
 PS_NAVIDENA = _grupo("Mantenimiento de plantaciones navideñas", ("reposicion",))
-RHF_UNO = _grupo("Restauración Forestal Integral, modalidad uno (según el PTRFI)", ("preparacion_sitio",),
+RHF_UNO = _grupo("Restauración Forestal Integral, modalidad uno (según el PTRFI)", ("preparacion_sitio", "anexo_ptrfi"),
                  ("obras_suelo_agua", "zanjas_bordo", "zanjas_trinchera", "terrazas", "acomodo_material"), 1)
-RHF_DOS = _grupo("Restauración Forestal Integral, modalidad dos", ("reforestacion",),
+RHF_DOS = _grupo("Restauración Forestal Integral, modalidad dos", ("reforestacion", "anexo_ptrfi"),
                  ("rehabilitar_obras", "proteccion_forestal", "brechas", "cercado", "vigilancia"), 2)
-RHF_AGUA = _grupo("Bosques de Agua", ("reforestacion",),
+RHF_AGUA = _grupo("Bosques de Agua", ("reforestacion", "anexo_ptrfi"),
                   ("acomodo_material", "cajeteo", "deshierbe", "terrazas", "zanjas_bordo", "zanjas_trinchera"), 1)
 RHF_PRESERVACION = _grupo("Preservación de reforestaciones establecidas", ("replante",),
                           ("cajeteo", "deshierbe", "brechas", "cercado", "podas", "riegos", "vigilancia", "terrazas",
