@@ -16,12 +16,11 @@ const ETIQUETA: Record<string, string> = { borrador: "Borrador", en_revision: "E
 function Contenido() {
   const { tiene } = useSesion();
   const [datos, setDatos] = useState<{ contratos: Contrato[]; sin_contrato: SinContrato[] } | null>(null);
-  const [actividades, setActividades] = useState<Record<number, string>>({});
   const [mensaje, setMensaje] = useState("");
   const cargar = () => api.obtener<{ contratos: Contrato[]; sin_contrato: SinContrato[] }>("/api/contratos").then(setDatos).catch((e) => setMensaje(e.message));
   useEffect(() => { void cargar(); }, []);
   async function elaborar(solicitudId: number) {
-    try { await api.enviarJson(`/api/contratos/solicitudes/${solicitudId}`, { actividades: actividades[solicitudId] ?? "" }); setMensaje("Contrato elaborado."); await cargar(); }
+    try { await api.enviarJson(`/api/contratos/solicitudes/${solicitudId}`, {}); setMensaje("Contrato elaborado: ábrelo para marcar las actividades."); await cargar(); }
     catch (e) { setMensaje((e as Error).message); }
   }
   async function vencidos() {
@@ -36,10 +35,8 @@ function Contenido() {
     {tiene("contratos.elaborar") && <section className="tarjeta"><h2>Aprobadas sin contrato</h2>
       {!datos.sin_contrato.length ? <p className="s2-vacio">No hay solicitudes aprobadas por contratar.</p> :
         <div className="s2-tabla-contenedor"><table className="s2-tabla">
-          <thead><tr><th>Folio</th><th>Programa</th><th>Persona</th><th>Actividades del contrato</th><th></th></tr></thead>
+          <thead><tr><th>Folio</th><th>Programa</th><th>Persona</th><th></th></tr></thead>
           <tbody>{datos.sin_contrato.map((s) => <tr key={s.solicitud_id}><td>{s.folio}</td><td>{s.programa}</td><td>{s.nombre}</td>
-            <td><input value={actividades[s.solicitud_id] ?? ""} placeholder="Actividades que se comprometen"
-              onChange={(e) => setActividades({ ...actividades, [s.solicitud_id]: e.target.value })} /></td>
             <td><button className="s2-boton secundario" onClick={() => void elaborar(s.solicitud_id)}>Elaborar contrato</button></td></tr>)}</tbody></table></div>}
     </section>}
     <section className="tarjeta"><h2>Contratos</h2>

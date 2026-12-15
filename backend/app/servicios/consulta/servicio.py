@@ -11,10 +11,12 @@ from app.nucleo.configuracion import obtener_configuracion
 from app.nucleo.excepciones import NoEncontrado
 from app.servicios.apoyos import ministraciones as apoyos
 from app.servicios.autenticacion.modelos import Usuario
+from app.servicios.cierre import padron
 from app.servicios.cierre.modelos import CierreConvocatoria
 from app.servicios.comite.modelos import ActaComite, AcuerdoComite
 from app.servicios.contratos import clabe, servicio as contratos
 from app.servicios.cumplimiento import servicio as cumplimiento
+from app.servicios.incidencias import servicio as incidencias
 from app.servicios.juridico.modelos import DictamenJuridico
 from app.servicios.pagos.modelos import Pago, SolicitudPago
 from app.servicios.priorizacion.modelos import Puntaje
@@ -107,7 +109,8 @@ def _pagos(sesion: Session, solicitud_id: int) -> list[dict]:
         filas.append({"numero": ministracion.numero, "monto": dinero(ministracion.monto),
                       "condicion": apoyos.ETIQUETA_CONDICION[ministracion.condicion],
                       "estado": ministracion.estado,
-                      "pago": None if pago is None else {"fecha": pago.fecha, "medio": pago.medio,
+                      "pago": None if pago is None else {"solicitud_pago_id": sp.id, "recepcion_confirmada_en": pago.recepcion_confirmada_en,
+                                                         "fecha": pago.fecha, "medio": pago.medio,
                                                          "referencia": pago.referencia}})
     return filas
 
@@ -168,6 +171,7 @@ def _consultar(sesion: Session, usuario: Usuario, folio: str) -> dict:
     publicado = _publicado(sesion, solicitud)
     estado = solicitud.estado
     salida = {"folio": folio_de(sesion, solicitud.id), "solicitud_id": solicitud.id,
+              "beneficiaria": padron.es_beneficiaria(sesion, solicitud.id),
               "programa": solicitud.programa.nombre, "resultados_publicados": publicado,
               "hitos": _hitos(sesion, solicitud)}
     if not publicado and estado in RESULTADOS_DEL_COMITE:
@@ -193,5 +197,6 @@ def _consultar(sesion: Session, usuario: Usuario, folio: str) -> dict:
                      if sustituta is not None else
                      "Tu lugar en la convocatoria se asignó a otra persona de la lista de espera."
                      if baja is not None else None),
-        cierre=None if cierre is None else {"cerrada_en": cierre.cerrado_en})
+        cierre=None if cierre is None else {"cerrada_en": cierre.cerrado_en},
+        reintegro=incidencias.reintegro(sesion, solicitud.id))
     return salida

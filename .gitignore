@@ -10,3 +10,5 @@ node_modules/
 .DS_Store
 backend/almacenamiento/
 
+
+respaldos_bd/

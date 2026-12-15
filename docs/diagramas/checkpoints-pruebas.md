@@ -3,7 +3,7 @@
 Dónde va la prueba manual del ciclo de vida de cada programa, para que cualquier sesión (persona o Claude) la retome sin repetir pasos. **Actualiza este archivo al terminar cada paso.**
 
 - **Después de bajar cambios del frontend usa `docker compose up --build -d -V`** (se agregó `leaflet`; sin `-V` el contenedor conserva las dependencias viejas).
-- Orden y usuarios: `ciclo-de-vida-cc_conUsuarios.html`, `ciclo-de-vida-ps_conUsuarios.html` y `ciclo-de-vida-rhf_conUsuarios.html` (esta carpeta).
+- Orden y usuarios: `ciclo-de-vida-cc_conUsuarios.html`, `ciclo-de-vida-ps_conUsuarios.html` y `ciclo-de-vida-rhf_conUsuarios.html` (esta carpeta). Opcionales, en el segundo entorno: `ciclo-de-vida-sah_conUsuarios.html` y `ciclo-de-vida-mfs_conUsuarios.html`, con los pasos numerados.
 - Pasos detallados: `docs/pruebas-manuales.md`, sección 4 (HU-04 a HU-26) y sección 5 (recorridos A y F).
 - Manda el backlog `Backlog_PROBOSQUE_v5.xlsx` (Google Drive). Lo ya resuelto: `docs/decisiones.md`.
 - Contraseña de todos los usuarios de prueba: `admin123`. La base se recorre desde cero (no se carga `flujo_demo`).
@@ -44,6 +44,89 @@ Cómo trabajamos (sigue el «Orden de trabajo por paso» del checkpoint):
 - Commit y push solo cuando te lo pida (sin Co-Authored-By). Al cerrar el paso, escribe el mini prompt
   para la siguiente sesión.
 ```
+
+## Scripts del proyecto
+
+Misma lista del README (si cambia una, cambia la otra).
+
+Todo se corre con Docker, sin instalar Python. «Solo» = no hay que hacer nada; «A mano» = se lanza cuando se necesita.
+
+| Script | Para qué | Cómo se corre | ¿Solo o a mano? |
+|---|---|---|---|
+| `entrada.sh` | Arranque del backend: espera la base, migra, carga semillas y levanta la API | `docker compose up` | Solo |
+| `semillas` | Catálogos, roles, usuarios de prueba y comité | `docker compose up` | Solo, en cada arranque |
+| `server/http_server.py` | Servidor de masa forestal (servicio `masa-forestal`) | `docker compose up` | Solo |
+| `acompanantes` | Menú de demostración: siguiente paso de `solicitante2` a `4` | `docker compose exec backend python -m app.semillas.acompanantes ps` (o `cc`, `rhf`) | A mano |
+| `flujo_demo` | Deja solicitudes ya armadas en cada etapa. Pide datos demo y una base sin solicitudes | `docker compose exec backend python -m app.semillas.flujo_demo` | A mano |
+| `generar_matriz_roles.py` | Regenera `docs/matriz-de-roles.xlsx` (PowerShell, desde la raíz) | `docker compose run --rm --no-deps -v "${PWD}:/repo" backend sh -c "pip install -q openpyxl && python /repo/scripts/generar_matriz_roles.py"` | A mano, al cambiar roles |
+| `preparar_especies.py` | Masa forestal: regenera la composición forestal por municipio | `docker compose exec masa-forestal python scripts/preparar_especies.py` | A mano; el servidor usa el resultado ya generado |
+| `importar_incendios_conafor.py` | Masa forestal: regenera los incendios de CONAFOR (requiere internet) | `docker compose exec masa-forestal python scripts/importar_incendios_conafor.py` | A mano; el servidor también reutiliza su código |
+| `cdse_piloto.py` | Masa forestal: cliente de Copernicus (CDSE) y pruebas de conexión | `docker compose exec masa-forestal python scripts/cdse_piloto.py inventario-publico` (o `comprobar-acceso`, `comprobar-calidad`, con credenciales) | El servidor usa su código; los comandos, a mano |
+| `calidad_temporal.py` | Masa forestal: auditoría temporal de calidad de imagen (requiere credenciales CDSE) | `docker compose exec masa-forestal python scripts/calidad_temporal.py` | El servidor usa su código; la auditoría, a mano |
+
+`masa-forestal/iniciar-web.ps1` solo sirve para correr masa forestal **sin** Docker; con Docker no se usa (mismo puerto).
+
+## Prueba manual de PS (desde el 2026-12-13): en curso
+
+Orden del diagrama `ciclo-de-vida-ps_conUsuarios.html`. Misma metodología por paso: la persona prueba en el navegador **la solicitud original** (`solicitante`, 5 ha); Claude hace por la API las acompañantes (`solicitante2` a `4`) y revisa la base.
+
+El equipo pidió borrar las convocatorias y solicitudes de las pruebas anteriores. **Los ids, folios y convocatorias que cuentan las secciones de abajo ya no están en la base**; quedan como historial. Se conservaron usuarios, catálogos, refrendos, incumplidos y comité. Respaldo: `backend/almacenamiento/respaldo-antes-borrar-pruebas-2026-12-13.dump`.
+
+- Para reconstruir: `CARGAR_DATOS_DEMO=false docker compose up --build -d`. Sin la variable, la semilla vuelve a crear las convocatorias de ejemplo.
+- Convocatoria de PS **id 5**: 13 al **20 de diciembre de 2026**, $160,000, $10,000/ha, tope 150 ha. Tres solicitudes de 5 ha caben; la cuarta va a lista de espera.
+- Datos y archivos de prueba: `Downloads/Documentos Para el sistema PROBOSQUE` (`datos-de-prueba.txt`).
+- **Acompañantes para la demostración (2026-12-14):** `docker compose exec backend python -m app.semillas.acompanantes ps` (o `cc`, `rhf`) abre un menú con el siguiente paso de `solicitante2` a `4`; nada avanza solo (ver README). PS: ids 91 a 93, `PS2026-02` a `04`, con visita, polígono validado y dictamen técnico «Procede» (2026-12-14). El menú ya se probó en vivo hasta HU-11.
+
+| # | HU | Usuario | Resultado esperado | Estado |
+|---|----|---------|--------------------|--------|
+| 1 | HU-03 | `direccion.general` | convocatoria publicada con sus PDF | ✅ hecho (2026-12-13) |
+| — | correcciones a HU-03 | `direccion.general` | botones de la lista en una fila; archivos que se suman, «Guardar borrador» sin salir y visor PDF a la derecha | 🔧 aplicadas el 2026-12-13; la convocatoria se publicó con ellas. El equipo falta confirmarlas |
+| — | corrección a HU-04 | `solicitante` | en «Iniciar solicitud de apoyo», «Municipio» se encimaba con la lista de «Programa»; rótulos arriba de cada lista | 🔧 aplicada el 2026-12-13, verificada con captura |
+| 2 | HU-02 | sin sesión | `/programas/plantaciones_sustentables` con la convocatoria y los formatos | ❓ sin confirmar por el equipo |
+| 3 | HU-04 a 06 | `solicitante` | solicitud `enviada` con acuse | ✅ hecho (2026-12-14): **`PRE-PS2026-03`, id 90**, `enviada`, 5 ha, Almoloya de Juárez |
+| — | correcciones al paso 3 | `solicitante` | autollenado con los datos de la cuenta; INE por defecto; registro de plantación también en PS con mantenimiento navideño; acuse en dos columnas; 501-A y 502 en PDF de 2 hojas; firmas de muestra en los documentos generados | 🔧 aplicadas el 2026-12-14. Revisados en PDF solo 501-A, 502, acuse de envío y contrato de ejemplo: **mirar cada documento al llegar a su paso** |
+| — | formatos llenos en PDF (pedido del equipo) | `delegacion.toluca`, expediente | 501-A y 502 en PDF desde `/recepcion/{id}` y en «Documentos generados» del expediente | ✅ aplicado y confirmado por el equipo el 2026-12-14 |
+| 4 | HU-07 y 08 | `delegacion.toluca` | folio `PS2026-01`, `recibida` (con faltantes: `con_faltantes`) | ✅ hecho (2026-12-14): id 90 → `PS2026-01`, recibida a mano. Las ids 91 a 93 → `PS2026-02` a `04`, recibidas por la API. HU-08 (faltantes) no se probó |
+| 5 | HU-09 | `coordinador.tecnico`, técnico asignado | visita y diagnóstico, `diagnosticado` | ✅ hecho: visita de `PS2026-01` cerrada con evidencias. `PS2026-02` a `04` siguen en la cola de visitas |
+| 6 | HU-10 y 10.5 | técnico, `delegacion.toluca` | polígono levantado y validado | ✅ hecho (2026-12-14): los 4 polígonos `validado` (`PS2026-02` a `04` con el menú de acompañantes). 🔧 2026-12-14 (profesor): la pantalla trae los datos registrados, visor de identificación y documentos del predio y «Ver expediente»; **falta confirmar la revisión a mano** (se puede ver en `/poligonos/90`). Sirve para los 3 programas |
+| — | corrección del profesor a HU-11 y HU-12 | `tecnico.dictaminador`, `unidad.juridica` | «Fundamento legal» automático según el programa en pantalla y en el PDF; cuadro de fundamento escrito a mano apagado (`FUNDAMENTO_MANUAL_ACTIVO=false`, pedido del equipo). Ver `docs/decisiones.md` («Fundamento legal en los dictámenes…») | 🔧 aplicada el 2026-12-14. Técnico ✅ revisado en el paso 7; jurídico ✅ revisado en el paso 8. Los artículos, por validar con la Unidad Jurídica |
+| 7 | HU-11 | `tecnico.dictaminador` | `dictaminada` | ✅ hecho (2026-12-14): `PS2026-01` «Procede» con las 3 casillas de viabilidad, PDF (archivo 336) con fundamento legal y minuta. `PS2026-02` a `04` «Procede» sin viabilidad, con el menú de acompañantes |
+| 8 | HU-12 | `unidad.juridica` | `factible` | ✅ hecho (2026-12-14): los 4 dictámenes «Procede» con las 4 acreditaciones; `PS2026-01` en el navegador (PDF archivo 344 y minuta 345), `PS2026-02` a `04` con el menú de acompañantes. Las 4 `factible` con puntaje: `PS2026-01` 60 (se emitió **con sanción PROFEPA marcada**, -15) y las otras 30 |
+| — | corrección recibida a HU-14 | `direccion.restauracion` | «Presupuesto disponible» capturable en la propuesta, con «Recalcular corte» (`MONTO_CORTE_EDITABLE=true`) | 🔧 aplicada el 2026-12-14, **falta revisarla a mano** en el paso 9 |
+| 9 | HU-13 y 14 | `direccion.restauracion` | propuesta con corte por presupuesto y lista de espera | ✅ hecho (2026-12-14): propuesta id 4 `enviada_comite`, corte de $160,000: `PS2026-01` a `03` dentro y `04` en lista de espera. El campo capturable de HU-14 falta confirmarlo |
+| — | correcciones recibidas a HU-15 | `direccion.general` | la sesión admite hoy o una fecha futura, no una pasada; cinco vocales con nombre y Gabriela como «Dirección General» (quórum 4 de 6). Un cuadro de motivo por cada solicitud rechazada o pasada a espera; las aprobadas no llevan. Montos de la propuesta y de lo aprobado a la vista. Pruebas ajustadas, sin correr | 🔧 aplicadas el 2026-12-14, **revisar en el paso 10** |
+| 10 | HU-15 | `direccion.general` | acta, `aprobada` | ✅ hecho (2026-12-14): acta `ACUERDO-PS-2026-004` (archivo 352), sesión del 14, 6 presentes (4 a favor, 1 en contra, 1 abstención). `aprobada`: `PS2026-01`, `03` y `04` (ids 90, 92 y 93), $50,000 cada una. `lista_espera` #1: `PS2026-02` (id 91), decidida en la sesión con un motivo de prueba que quedó en el acta |
+| 11 | HU-16 y 28 | `direccion.restauracion`, `solicitante` | resultados publicados y `/mi-resultado` | ✅ hecho (2026-12-14): resultados de la convocatoria 5 publicados (archivo 360), por `direccion.general`, no por `direccion.restauracion`; se publica una sola vez. Aprobadas `PS2026-01`, `03` y `04`; `PS2026-02` en lista de espera |
+| — | corrección del equipo a HU-17 | `direccion.restauracion` | actividades compactas, «Otras actividades», fecha en el contrato y «Regenerar borrador» bajo el visor | ✅ aplicada y vista por el equipo el 2026-12-14 |
+| 12 | HU-17 | `direccion.restauracion`, `unidad.juridica` | contrato liberado | ✅ hecho (2026-12-14): `PS2026-01` (contrato id 22) `liberado`, plazo de firma al 2026-12-28. Los de `PS2026-03` y `04` (ids 23 y 24) también quedaron `liberado` (2026-12-14), con el mismo plazo |
+| 13 | HU-18 y 19 | `solicitante`, `delegacion.toluca` | firmado y validado, `contratada`; CLABE | ✅ hecho (2026-12-14): `PS2026-01`, `03` y `04` (ids 90, 92 y 93) con contrato `firmado` y solicitud `contratada`. `PS2026-01` con cuenta bancaria y carátula. Las de `03` y `04` no tienen CLABE: sin ella no se les paga por depósito |
+| — | pedido del equipo a HU-19 | `solicitante`, `delegacion.toluca` | cambiar la cuenta bancaria deja la minuta «Cambio de cuenta bancaria» en el expediente, con la CLABE enmascarada | ✅ aplicada y probada por el equipo el 2026-12-14 (`PS2026-01`, archivo 386) |
+| 14 | HU-22 | `finanzas` | 70 % al firmar y 30 % al verificar | ✅ hecho (2026-12-14, base recargada con datos nuevos: ids 36, 38 y 39): las 3 con $30,000 (70 % $21,000 y 30 % $9,000). La 36 en el navegador; `PS2026-03` y `04` por la API |
+| 15 | HU-23 y 24 | `direccion.restauracion`, `finanzas` | 1.ª ministración (70 %) pagada | ✅ hecho (2026-12-14): las 3 primeras ministraciones (ids 20, 16 y 18, de las solicitudes 36, 38 y 39) están `pagada`, $21,000 cada una por `deposito`, sin retraso. Solicitudes de pago ids 10, 9 y 11, con oficio (archivos 462, 461 y 463). Pagadas en un solo lote de nómina (`NOM-20261214-152310`, por `finanzas`), con referencia automática. 🔧 la columna «Ministración» de `/pagos` mostraba `70.00 %`; el backend ahora manda `70` y `30` (`servicios/pagos/servicio.py`). Recepción confirmada con el botón nuevo «Confirmar que recibí el pago» de `/mis-pagos`, con visor del acuse en PDF y aviso «Confirma que recibiste tu pago» en las notificaciones (B1): la 36 en el navegador y la 38 por la API; **la 39 (`solicitante4`) queda sin confirmar para ver el aviso**. La 2.ª ministración (30 %) sigue `programada` en las 3. La 37 sigue en `lista_espera` |
+| 16 | HU-21 | técnico y `delegacion.toluca` | 100 % plantado, `verificada` (dos etapas) | ▶ en curso (2026-12-14). Solicitudes 36, 38 y 39 `contratada` con el 70 % pagado. 🔧 pedido del equipo: la visita del técnico muestra las actividades del contrato y pide 1 a 3 fotos (ver `docs/decisiones.md`); **falta probarla**: etapa 1 de la 36 con `tecnico.campo` y etapa 2 con `delegacion.toluca`. Las visitas de la 38 y 39 ya están registradas (100 %, **sin fotos**, de antes del cambio); falta la resolución de la Delegación de ambas |
+| 17 | HU-23 y 24 | `direccion.restauracion`, `finanzas` | 30 % pagado, `pagada` | |
+| 18 | HU-26 | `direccion.restauracion` | cierre, `concluida` y padrón | |
+| — | HU-25 y 35 | `unidad.juridica`, `direccion.general` | camino alterno: incumplimiento y sustitución | si se pide |
+
+## Presentación al profesor de PS y RHF (2026-12-14): terminada
+
+La base se recargó antes de presentar (ids nuevas; las ids de la tabla de PS de arriba ya no existen). Estado que dejó la presentación, revisado en la base:
+
+| id | Prefolio | Programa | Usuario | Estado final | Notas |
+|----|----------|----------|---------|--------------|-------|
+| 2 | `PRE-PS2026-02` | PS | `solicitante` | `aprobada` | contrato id 1 en `borrador` |
+| 3 | `PRE-PS2026-03` | PS | `solicitante2` | `aprobada` | contrato id 2 en `borrador` |
+| 4 | `PRE-PS2026-04` | PS | `solicitante3` | `lista_espera` | |
+| 5 | `PRE-PS2026-05` | PS | `solicitante4` | `no_aprobada` | |
+| 6 | `PRE-RHF2026-01` | RHF | `solicitante2` | `baja` | contrato 4 `firmado`; baja por `cumplimiento_menor_al_minimo`, sin pagos; estudio técnico 4 `aprobado` (el 2 sigue `pendiente`) |
+| 7 | `PRE-RHF2026-02` | RHF | `solicitante3` | `baja` | contrato 5 `firmado`; baja con $35,000 pagados → **aviso de reintegro en 10 días**; estudios 3 y 5 `pendiente` |
+| 8 | `PRE-RHF2026-03` | RHF | `solicitante4` | `concluida` | contrato 3 `firmado`; 2 pagos, $50,000; estudio 6 `pendiente` |
+| 9 | `PRE-RHF2026-04` | RHF | `solicitante` | `recibida` | estudio técnico 1 `aprobado` |
+
+- PS se presentó hasta la aprobación del comité (HU-15/16); no llegó a contrato firmado.
+- RHF se presentó completo en una solicitud (`concluida`) y por el camino alterno de baja (HU-25) con el aviso de reintegro.
+- Agregado en estas últimas sesiones: estudio técnico de RHF (migración `0021`, sin mockup, ver `docs/decisiones.md`), PTRFI visible en el contrato de RHF, aviso de reintegro en 10 días al dar de baja y semillas para la demostración.
+- Pendiente: código solo para reparar el flujo de RHF; las pruebas automáticas de lo nuevo no se corrieron.
 
 ## Capturando Carbono (CC): en curso
 
@@ -101,62 +184,100 @@ El profesor revisó el flujo de CC con datos de prueba. La solicitante 1 (Juan P
 
 ## Checklist de correcciones del profesor (por hacer)
 
-Marcar con `[x]` al terminar y revisar a mano. Cada ítem nuevo con criterio de aceptación lleva su prueba (ver `CLAUDE.md`) y su nota en `docs/decisiones.md`.
+Marcar con `[x]` **solo después de comprobarlo en pantalla**. Cada ítem nuevo con criterio de aceptación lleva su prueba (ver `CLAUDE.md`) y su nota en `docs/decisiones.md`.
 
-**Demostración y entorno**
-- [ ] Arreglar la importación de Leaflet en la captura del polígono (cargarlo local, sin depender de internet).
-- [ ] Revisar el visor de PDF: falla intermitente al abrir documentos.
-- [ ] Masa forestal: que cargue sus datos con internet inestable (caché o datos locales).
-- [ ] Documentar el arranque de masa forestal (v6) junto con Docker: README, `docs/estado-del-repo.md` y `CLAUDE.md`; confirmar que la rama de masa forestal viaje con la entrega.
-- [ ] Ampliar `LISTA-DE-PRUEBAS.md` con CURP válidas, listas para copiar.
+Los grupos salen de una revisión del 2026-12-14 que comparó la lista contra el historial de git y el código local. **No se ejecutó ni se probó nada:** «en el código» significa programado, no que funcione. Parte de ese código está sin commit (`/mis-pagos`, `/informe-final`, datos bancarios): reconstruye antes de comprobar.
 
-**Expediente y documentos generados**
-- [ ] Agregar al expediente el PDF de constancia de aprobación en el programa.
-- [ ] Revisar qué falta en el expediente y qué documentos se generan en cada paso.
-- [ ] Acuse de visita.
-- [ ] Generar una minuta como documento producido por cada paso.
-- [ ] Documento de la visita más su minuta.
-- [ ] Constancia de aprobación en PDF.
-- [ ] Mostrar en el expediente lo que ya se envió (en algún punto ya hay un «enviado»).
+El mensaje entre paréntesis indica de qué sección venía el ítem.
 
-**Solicitudes y convocatoria**
-- [ ] Validación de solicitudes después del cierre de la convocatoria.
-- [ ] Mejorar «Mi inicio» para que no sea solo texto.
+### A. En el código y completas: comprobar en pantalla
 
-**Contrato**
-- [ ] Jurídico no modifica el contrato: los responsables son el ejecutante y el firmante.
-- [ ] «Liberar para firma» sin observaciones.
-- [ ] Poner firma y fecha en el contrato al aprobarlo.
-- [ ] Firma digital: que firme el usuario.
+- [x] **A1.** (Demostración) Documentar el arranque de masa forestal (v6) junto con Docker: README, `docs/estado-del-repo.md` y `CLAUDE.md`; confirmar que la rama de masa forestal viaje con la entrega.
+  - *Contra qué:* leer los tres archivos. Comprobado el 2026-12-14: la v6 viene en `cambios-2026-12-13`, aún no en `main`; la entrega debe salir de esa rama o fusionarse.
+- [x] **A2.** (Demostración) Ampliar `LISTA-DE-PRUEBAS.md` con CURP válidas, listas para copiar.
+  - *Contra qué:* `docs/lista-de-pruebas.md`.
+- [ ] **A3.** (Expediente) Constancia de aprobación en PDF, agregada al expediente (antes eran dos ítems).
+  - *Contra qué:* expediente de una solicitud aprobada por el comité.
+- [x] **A4.** (Expediente) Documento de la visita más su minuta.
+  - *Contra qué:* expediente después de cerrar una visita técnica.
+- [x] **A5.** (Solicitudes) Mejorar «Mi inicio» para que no sea solo texto.
+  - *Contra qué:* `/inicio` con varios roles.
+- [ ] **A6.** (Contrato) «Liberar para firma» sin observaciones.
+  - *Contra qué:* `unidad.juridica`: el botón libera sin enviar el texto (el cuadro de observaciones sigue visible para «Devolver»).
+- [ ] **A7.** (Contrato) Firma digital: que firme el usuario.
+  - *Contra qué:* `solicitante`, «Mi contrato», botón «Firmar».
+- [ ] **A8.** (Verificación) Visita del técnico de campo para verificar los informes finales, con su documento y minuta.
+  - *Contra qué:* `/verificaciones`: primero la visita del técnico, después la resolución de la Delegación.
+- [ ] **A9.** (Pago) Generación de la nómina.
+  - *Contra qué:* `finanzas`, `/pagos`, «Nómina de pagos».
+- [ ] **A10.** (Pago) Botón para pagar.
+  - *Contra qué:* misma pantalla.
+- [ ] **A11.** (Pago) Solicitudes de pago generales (en lote), no una por una.
+  - *Contra qué:* «Procesar nómina».
+- [ ] **A12.** (Cierre) Cerrar con todas las solicitudes: definir las condiciones para poder cerrar el programa.
+  - *Contra qué:* intentar cerrar con una `verificada` sin pagar. Las `enviada` y `recibida` no bloquean.
+- [ ] **A13.** (Cierre) Padrón de beneficiarios en PDF: no solo aprobados, sino quienes ya recibieron el apoyo. Es parte de la conclusión.
+  - *Contra qué:* `/cierre/{id}`.
+- [ ] **A14.** (Cierre) Marcar como beneficiaria a la persona que ya recibió el apoyo.
+  - *Contra qué:* `/mi-resultado` con un folio ya pagado.
+- [x] **A15.** (Equipo) Identificación oficial: aceptar también el **pasaporte**; la CURP no cuenta como identificación oficial.
+  - *Contra qué:* paso del formato FO-PB-502.
+- [x] **A16.** (Equipo) Si no existe el registro que se busca (el equipo escribió «referendo», por confirmar a qué pantalla se refiere), mostrar «no existe» en vez de una pantalla vacía.
+  - *Contra qué:* buscar un folio de refrendo inventado.
 
-**Verificación y pago**
-- [ ] Visita del técnico de campo para verificar los informes finales, con su documento y minuta.
-- [ ] Generación de la nómina.
-- [ ] FIFO para el pago y para las solicitudes.
-- [ ] Quitar la condición que hay en la parte de pagos de administración.
-- [ ] Botón para pagar.
-- [ ] Solicitudes de pago generales (en lote), no una por una.
-- [ ] Validar por tipo de pago (efectivo, clave, cheque) para ahorrar captura.
-- [ ] La fecha no se captura: se toma del sistema.
-- [ ] Acuse de recepción del dinero por parte del usuario.
+### B. A medias: falta algo
 
-**Cierre del programa y padrón**
-- [ ] Cerrar con todas las solicitudes: definir las condiciones para poder cerrar el programa.
-- [ ] Padrón de beneficiarios en PDF: no solo aprobados, sino quienes ya recibieron el apoyo. Es parte de la conclusión.
-- [ ] Marcar como beneficiaria a la persona que ya recibió el apoyo (hoy solo aparece como solicitante).
-- [ ] Recuperar a quienes no cumplieron (no hicieron sus actividades o fallecieron) y pasar su cupo; aplica también a la lista de espera.
-- [ ] Estadísticas para el dashboard.
+- [x] **B1.** (Pago) Acuse de recepción del dinero por parte del usuario.
+  - *Hecho (2026-12-14):* botón y visor PDF en `/mis-pagos`, acuse en el expediente y aviso en notificaciones. Probado en navegador con la 36.
+- [ ] **B2.** (Pago) La fecha no se captura: se toma del sistema.
+  - *Falta:* la nómina sí la toma, pero `/pagos/registrar/{id}` todavía la pide.
+- [ ] **B3.** (Pago) Validar por tipo de pago (efectivo, clave, cheque) para ahorrar captura.
+  - *Falta:* solo hay cheque o depósito; no hay efectivo.
+- [ ] **B4.** (Pago) FIFO para el pago y para las solicitudes.
+  - *Falta:* pagos y visitas sí van en FIFO; la priorización va por puntaje.
+- [ ] **B5.** (Contrato) Poner firma y fecha en el contrato al aprobarlo.
+  - *Hoy:* aplicado el 2026-12-14 (la firma de Jurídico lleva la fecha de liberación), **falta confirmarlo en pantalla** al firmar `PS2026-01` (paso 13).
+- [ ] **B6.** (Expediente) Acuse de visita.
+  - *Falta:* solo lo genera la visita de verificación (HU-21), no la visita técnica (HU-09).
+- [ ] **B7.** (Expediente) Generar una minuta como documento producido por cada paso.
+  - *Hay:* visita, dictamen técnico, dictamen jurídico, comité, contrato y verificación. *No se vio:* recepción, priorización, resultados, pago ni cierre.
+- [ ] **B8.** (Demostración) Arreglar la importación de Leaflet en la captura del polígono (cargarlo local, sin depender de internet).
+  - *Falta:* va empacado y tiene respaldo; probarlo sin internet.
+- [ ] **B9.** (Demostración) Revisar el visor de PDF: falla intermitente al abrir documentos.
+  - *Falta:* solo se agregó «Recargar visor»; la causa no se reprodujo.
+- [ ] **B10.** (Demostración) Masa forestal: que cargue sus datos con internet inestable (caché o datos locales).
+  - *Falta:* el mapa de uso de suelo usa la última copia; probar las demás fuentes sin red.
+- [ ] **B11.** (Revisión) Cargar más registros de prueba en los distintos programas, para mostrar los diferentes flujos y excepciones.
+  - *Falta:* está el script de acompañantes, pero no hay excepciones cargadas.
 
-**Correcciones que mandó el equipo (2026-12-11)**
-- [ ] Si no existe el registro que se busca (el equipo escribió «referendo», por confirmar a qué pantalla se refiere), mostrar un error o mensaje de «no existe» en vez de una pantalla vacía.
-- [ ] Identificación oficial: aceptar también el **pasaporte**; la CURP no cuenta como identificación oficial.
-- [ ] Filtros por programa en cada unidad, para que no tenga que ver todos los expedientes juntos.
+### C. Sin hacer
+
+- [ ] **C1.** (Equipo) Filtros por programa en cada unidad, para que no tenga que ver todos los expedientes juntos.
+  - *Hoy:* solo se vieron en recepción, priorización e incumplimientos. 2026-12-14: también en `/expedientes`, por programa y estado (falta revisarlo a mano).
+- [ ] **C2.** (Cierre) Estadísticas para el dashboard.
+  - *Hoy:* se descartaron.
+- [ ] **C3.** (Revisión) Armar una convocatoria donde se lleve todo el dinero, para mostrar cómo es el corte.
+  - *Hoy:* hay guía en `docs/lista-de-pruebas.md`, sin datos armados.
+- [ ] **C4.** (Revisión) Recorrer PS y RHF completas en el navegador con los datos de prueba y la lista de CURP a la mano.
+  - *Hoy:* PS va en el paso 4; RHF no ha empezado.
+- [ ] **C5.** (Expediente) Revisar qué falta en el expediente y qué documentos se generan en cada paso.
+  - *Hoy:* no se encontró esa revisión por escrito.
+
+### D. Falta decidir qué se pidió
+
+- [ ] **D1.** (Contrato) Jurídico no modifica el contrato: los responsables son el ejecutante y el firmante.
+  - *Hoy:* Jurídico no tiene permiso de editar, pero sí de devolver con observaciones.
+- [ ] **D2.** (Expediente) Mostrar en el expediente lo que ya se envió (en algún punto ya hay un «enviado»).
+  - *Hoy:* lista documentos presentados y generados.
+- [ ] **D3.** (Solicitudes) Validación de solicitudes después del cierre de la convocatoria.
+  - *Hoy:* se bloquea crear y enviar solicitudes.
+- [ ] **D4.** (Pago) Quitar la condición que hay en la parte de pagos de administración.
+  - *Hoy:* se quitaron las etiquetas «A espera de revisión» y «Validación».
+- [ ] **D5.** (Cierre) Recuperar a quienes no cumplieron (no hicieron sus actividades o fallecieron) y pasar su cupo; aplica también a la lista de espera.
+  - *Hoy:* existe la baja y la sustitución (HU-25 y 35); falta probarlas.
 
 **Preparación para la siguiente revisión del profesor**
 - El profesor revisará **solo Plantaciones Sustentables (PS) y Reforestación (RHF)**. Hoy PS y RHF solo se recorrieron por API y sus pantallas **no se han revisado a mano**: hay que recorrerlas en el navegador, como se hizo con CC. Si todo está bien la calificación es 6; si se presenta algo más, sube.
-- [ ] Cargar más registros de prueba en los distintos programas, para mostrar los diferentes flujos y excepciones.
-- [ ] Armar una convocatoria donde se lleve todo el dinero, para mostrar cómo es el corte de la convocatoria.
-- [ ] Recorrer PS y RHF completas en el navegador con los datos de prueba y la lista de CURP a la mano.
 
 **Estado de la base tras la demostración del profesor (2026-12-10, convocatoria 1, `probosque`):** este es el flujo vigente. Sustituye a los registros anteriores del recorrido por solicitud (ids 1 a 9, `CC2026-01` a `08`, y la copia `probosque_copia_cc`), que ya no corresponden a la base.
 
@@ -246,3 +367,52 @@ Igual que PS: por la API el 2026-12-10, sin navegador. Convocatoria id 4: $1,200
 | 16 | HU-26 | convocatoria 4 cerrada: 16, 17 y 18 en **`concluida`** | ✅ API |
 
 **Nota:** las solicitudes de PS y RHF de `solicitante` (ids 10 y 16) aparecen en su «Mis solicitudes» junto a `CC2026-01`. Con esto quedan también las solicitudes de ejemplo de HU-22 «arriba del tope de 50 ha» en PS y RHF (ids 12 y 18).
+
+
+## Servicios Ambientales Hidrológicos (SAH): recorrido completo por la API (apagado)
+
+**Apagado en el sistema principal** (`PROGRAMAS_SAH_MFS_ACTIVOS=false`). Recorrido el 2026-12-14 por la API, sin navegador, en el segundo entorno (`docker-compose.sah-mfs.yml`, base propia y vacía), con `Escenario` de `app/semillas/flujo_demo.py`. Convocatoria: $1,700,000, sin tarifa. **Las pantallas de SAH no se revisaron a mano.**
+
+| # | HU | Resultado | Estado |
+|---|----|-----------|--------|
+| 1 | HU-03 | convocatoria publicada solo con presupuesto | ✅ API |
+| 2 a 6 | HU-04 a 12 | `solicitante` 25 ha cuenca alta, `solicitante2` 500 ha alta, `solicitante3` 30 ha media/baja, `solicitante4` 25 ha alta con certificado FSC y `solicitante5` 400 ha alta: las 5 `factible`. Rechazados: 10 ha (mínimo 20) y dictamen sin cuenca ni criterios. Montos al dictaminar: $87,500, $1,400,000 (**tope de 400 ha**), $45,000, $90,000 (tarifa FSC) y $1,400,000 | ✅ API |
+| 7 a 9 | HU-13 a 16 | propuesta, acta y resultados: 4 aprobadas; la de menor puntaje queda fuera por presupuesto | ✅ API |
+| 10 a 12 | HU-17 a 22 | contratos con actividades de SAH, firmados y validados; apoyo en 70/30 (firma y verificación) y primer pago con cheque | ✅ API |
+| 13 y 14 | HU-20 y 21 | sin informe final no se admite la visita; con informe, tres al 100 % `verificada` y una al 50 % `posible_incumplimiento` (mínimo 70 %, provisional) | ✅ API |
+| 15 y 16 | HU-23, 24 y 26 | 3 `pagada`. El cierre se rechaza (409) porque queda un `posible_incumplimiento` sin resolver, como en los otros programas | ✅ API |
+
+## Manejo Forestal Sustentable (MFS): recorrido completo por la API (apagado)
+
+**Apagado en el sistema principal**, mismas condiciones que SAH. Convocatoria: $500,000, sin tarifa. **Las pantallas de MFS, incluida HU-58, no se revisaron a mano.**
+
+| # | HU | Resultado | Estado |
+|---|----|-----------|--------|
+| 1 | HU-03 | convocatoria publicada solo con presupuesto | ✅ API |
+| 2 a 6 | HU-04 a 12 | `solicitante` 25 ha modalidad 5, `solicitante2` 300 ha modalidad 1 y `solicitante3` 25 ha modalidad 7: `factible`. Rechazados: sin modalidad, superficie fuera del rango y envío sin el polígono del estudio | ✅ API |
+| 7 a 9 | HU-13 a 16 | propuesta, acta y resultados: las 3 aprobadas | ✅ API |
+| 10 a 12 | HU-17 a 22 | contratos con actividades de MFS; montos $30,000, $165,000 y $25,000 en 70/30 | ✅ API |
+| 13 y 14 | HU-58 | no admite informe final ni visita de verificación; modalidad distinta indica el entregable correcto (CA-2); bitácora registrada (CA-1); devolver exige motivo, se devuelve, se reenvía y la Delegación acepta: `verificada` | ✅ API |
+| 15 y 16 | HU-23, 24 y 26 | los dos pagos con cheque, `pagada`, y convocatoria cerrada: las 3 en **`concluida`** | ✅ API |
+
+**Sin revisar en SAH y MFS:** las pantallas, el contenido de los PDF (contrato, dictamen y 501-B; solo se comprobó que la solicitud llena se descarga) y el filtro de programas. No son pruebas de `pytest`.
+
+## Avance de la rama `cambios-2026-12-13` (2026-12-13)
+
+- [x] Quitar el máximo de cupos; el corte es solo por presupuesto (migración 0015).
+- [x] Campo editable «Monto autorizado para el corte» con el presupuesto publicado visible aparte (`/comite/{id}`).
+- [x] Convocatoria cerrada: no se crea ni se envía solicitud; lo enviado se consulta.
+- [x] ~~Nombre censurado en resultados por omisión.~~ Revertido el 2026-12-14: el PDF lleva el nombre completo.
+- [x] Refrendo buscado en registros previos con «no existe» (migración 0016).
+- [x] Firma del contrato con botón «Firmar» (migración 0017).
+- [x] Nómina por lote FIFO por transferencia y confirmación de recepción (migración 0018).
+- [x] HU-21 en dos etapas, técnico de campo y Delegación (migración 0019).
+- [x] HU-25/35: filtro por programa y sustitución decidida por el Comité.
+- [x] Pasaporte como identificación; la CURP ya no cuenta.
+- [x] Constancia de aprobación y minuta por paso en el expediente.
+- [x] Condiciones de cierre (HU-26): no se cierra con solicitudes sin concluir.
+- [x] Padrón PDF y marca de beneficiaria.
+- [x] Leaflet empacado con respaldo sin internet, caché de masa forestal, botón «Recargar visor» (mitigación, causa sin reproducir).
+- [x] Catálogo de 125 municipios (los 45 nuevos, Delegación por confirmar).
+- [x] Matriz de roles regenerada; `docs/lista-de-pruebas.md` con CURP, refrendos y el corte que gasta todo el dinero.
+- [ ] Sigue pendiente: registros nuevos en la semilla de demostración (hoy solo hay guía en `lista-de-pruebas.md`), recorrer PS y RHF a mano en el navegador, estadísticas para el dashboard (descartado), recuperar incumplidas y pasar su cupo (HU-35 cubre la sustitución).

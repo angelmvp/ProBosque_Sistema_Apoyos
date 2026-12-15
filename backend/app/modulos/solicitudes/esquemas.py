@@ -34,6 +34,7 @@ class SolicitudSalida(BaseModel):
     nombre_solicitante: str = ""
     correo_solicitante: str = ""
     acuse_disponible: bool = False
+    descarga_word_activa: bool = False
     acuse_envio_disponible: bool = False
     # Estado del contrato una vez liberado para firma (HU-18); None mientras no se le muestre a la persona.
     estado_contrato: str | None = None

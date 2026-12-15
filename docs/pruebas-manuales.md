@@ -37,7 +37,7 @@ Acceso denegado: entra como `solicitante` y abre `/dictamenes`, `/juridico` o `/
 
 ## 2. Datos de prueba reutilizables
 
-**Ya cargados al levantar** (si `CARGAR_DATOS_DEMO` no es `false`):
+**Ya cargados al levantar** (solo con `CARGAR_DATOS_DEMO=true`):
 - Convocatorias (todas ficticias): Capturando Carbono (presupuesto $1,000,000, 3 cupos, $8,000/ha), Plantaciones Sustentables ($800,000, 3 cupos, $6,000/ha), Restauración Hidrológico-Forestal ($1,200,000, 3 cupos, $10,000/ha) y Servicios Ambientales (concluida, histórica).
 - 3 expedientes `DEMO-0001` a `DEMO-0003` (regiones I y II) para ver el alcance por delegación.
 - Catálogo de personas incumplidas (para el dictamen jurídico): CURP `DEMO000101HMCINC01` (incumplimiento), `DEMO000202MMCADE02` (adeudo), `DEMO000303HMCINC03` (incumplimiento). `DEMO000404MMCADE04` ya no está vigente, así que **no** debe dar coincidencia.
@@ -128,7 +128,7 @@ La documentación interactiva (`/docs`) permite probar cada ruta. Para dejar dat
 - Con `solicitante` abre `/dictamenes` → acceso denegado. Datos: ninguno.
 
 **HU-02 · Portal de convocatorias** · sin sesión · `/` y `/programas/{clave}`
-- En `/` busca por nombre y filtra por estado (vigente, histórica, sin convocatoria). Abre `/programas/capturando_carbono`: visor de la convocatoria, documentos etiquetados y formatos `.docx` descargables.
+- En `/` busca por nombre y filtra por estado (vigente, histórica, sin convocatoria). Abre `/programas/capturando_carbono`: visor de la convocatoria, documentos etiquetados y formatos descargables en PDF (Word apagado, `DESCARGA_WORD_ACTIVA`).
 - Agrega `?municipio=<id>` (o elige municipio en la pantalla) para ver la Delegación que atiende.
 - Datos: las convocatorias demo; claves de programa: `capturando_carbono`, `plantaciones_sustentables`, `restauracion_hidrologico_forestal`, `servicios_ambientales_hidrologicos` (histórica), `manejo_forestal_sustentable` y `guardabosques` (sin convocatoria).
 
@@ -201,7 +201,7 @@ Necesitan solicitudes **dictaminadas** (sección 5, recorrido A). Para ver prior
 - Datos: la convocatoria debe tener presupuesto, cupos y tarifa (las demo ya los traen). Para ver la lista de espera **por presupuesto**, publica una convocatoria con presupuesto bajo.
 
 **HU-15 · Comité** · `direccion.general` · `/comite`, `/comite/{id}`
-- Pon la fecha de sesión y guarda los acuerdos (cambiar lo propuesto exige motivo). Marca presentes y votos de los 5 integrantes (ficticios) y guarda: quórum = más de la mitad presentes, y más votos a favor que en contra.
+- Pon la fecha de sesión y guarda los acuerdos (cambiar lo propuesto exige motivo). Marca presentes y votos de los 6 integrantes (cinco vocales y la Dirección General) y guarda: quórum = más de la mitad presentes, y más votos a favor que en contra.
 - Revisa los listados (aprobados, lista de espera, no procedentes con su motivo) y pulsa **Emitir acta y autorizar publicación de listados**: acta con número `ACUERDO-CC-2026-001` y PDF; las solicitudes pasan a `aprobada`, `lista_espera` o `no_aprobada`; el solicitante recibe correo. Con la acta emitida, nada se edita.
 - Prueba de falla: guarda solo 2 presentes → 422 «no hay quórum».
 
@@ -235,7 +235,7 @@ Datos: el escenario de demostración (`docker compose exec backend python -m app
 
 **HU-22 · Cálculo del apoyo** · `finanzas` · `/apoyos`, `/apoyos/{id}`
 - [ ] CC de 5 ha o menos: una ministración del 100 % tras la verificación. CC de más de 5 ha, PS y RHF: 70 % al firmar y 30 % tras la verificación; la suma da el monto exacto.
-- [ ] Con una superficie mayor al tope (CC 200 ha; PS y RHF 50 ha) se usa el tope y se marca. Después de la primera solicitud de pago ya no se recalcula.
+- [ ] Con una superficie mayor al tope (CC 200 ha; PS 150 ha; RHF 50 ha) se usa el tope y se marca. Después de la primera solicitud de pago ya no se recalcula.
 - [ ] Antes de confirmar, `/apoyos/{id}` muestra la vista previa del desglose y las ministraciones («sin confirmar»); «Confirmar cálculo» la guarda.
 - [ ] **Faltan solicitudes de ejemplo** para cada caso de la HU (ver `docs/diagramas/checkpoints-pruebas.md`, «Pendiente: solicitudes de ejemplo para el cálculo del apoyo»):
 
@@ -244,7 +244,7 @@ Datos: el escenario de demostración (`docker compose exec backend python -m app
 | CC | 100 % con 5 ha o menos; 70/30 con más de 5 ha | igual (el 100 % va tras la verificación; las Reglas dicen tras la firma, por confirmar) | una de 5 ha o menos (ya: CC2026-01, 04 y 05) y una de **más de 5 ha** (p. ej. 8 ha) |
 | MFS | 70/30 en estudios; 50/50 en certificación | 70/30 siempre; no distingue estudios de certificación | una de **estudios** y una de **certificación** |
 | RHF | montos por hectárea | superficie × tarifa de la convocatoria, en 70/30 (supuesto) | una con superficie normal y una **arriba del tope de 50 ha** |
-| PS | montos por hectárea | superficie × tarifa de la convocatoria, en 70/30 (supuesto) | una con superficie normal y una **arriba del tope de 50 ha** |
+| PS | montos por hectárea | superficie × tarifa de la convocatoria, en 70/30 (supuesto) | una con superficie normal y una **arriba del tope de 150 ha** |
 | PEG | hasta 4 ministraciones | 70/30 (2 ministraciones) | una con **4 ministraciones** (falta saber el reparto) |
 | SAH | no lo dice la HU | 70/30 | por confirmar con el área |
 
@@ -304,7 +304,7 @@ Datos: el escenario de demostración (`docker compose exec backend python -m app
 
 **E. Acceso denegado:** con cada rol abre una pantalla que no es suya (por ejemplo `/comite` con `unidad.juridica`).
 
-**F. Ciclo de vida completo de Capturando Carbono (diagrama `ciclo-de-vida-cc.html`)** — parte de una solicitud `aprobada` y publicada (recorrido A). Hazlo dos veces: con 5 ha o menos y con más de 5 ha.
+**F. Ciclo de vida completo de Capturando Carbono (diagrama `ciclo-de-vida-cc_conUsuarios.html`)** — parte de una solicitud `aprobada` y publicada (recorrido A). Hazlo dos veces: con 5 ha o menos y con más de 5 ha.
 1. `direccion.restauracion` elabora y envía el contrato; `unidad.juridica` lo libera (HU-17). [ ]
 2. `solicitante` sube el firmado; `delegacion.toluca` lo acepta → `contratada` (HU-18). Opcional: registra la CLABE (HU-19). [ ]
 3. `finanzas` calcula: 100 % al final (5 ha o menos) o 70/30 (más de 5 ha) (HU-22). [ ]
@@ -314,12 +314,12 @@ Datos: el escenario de demostración (`docker compose exec backend python -m app
 7. `direccion.restauracion` solicita la última ministración; `finanzas` la paga → `pagada` (HU-23, HU-24). [ ]
 8. `direccion.restauracion` cierra la convocatoria → `concluida`; `solicitante` lo ve en `/mi-resultado` (HU-26, HU-28). [ ]
 
-**G. Ciclo de vida completo de Plantaciones Sustentables (`ciclo-de-vida-ps.html`)** — igual que F, pero sin informe final y siempre en dos pagos.
+**G. Ciclo de vida completo de Plantaciones Sustentables (`ciclo-de-vida-ps_conUsuarios.html`)** — igual que F, pero sin informe final y siempre en dos pagos.
 1. Contrato, liberación y firma → `contratada` (HU-17, HU-18). [ ]
 2. `finanzas` calcula 70/30 (HU-22); se solicita y paga la 1.ª ministración (HU-23, HU-24). [ ]
 3. `delegacion.toluca` verifica: con 99 % → `posible_incumplimiento` (probar en otra solicitud); con 100 % → `verificada` (HU-21). [ ]
 4. Última ministración del 30 % → `pagada`; cierre → `concluida` (HU-23, HU-24, HU-26). [ ]
 
-**H. Ciclo de vida completo de Restauración Hidrológico-Forestal (`ciclo-de-vida-rhf.html`)** — igual que G con el mínimo del 70 %. En la demo la convocatoria de RHF ya está cerrada: revisa su resumen en `/cierre` y que no deja operar; para recorrerlo desde el contrato, usa una base limpia o una convocatoria nueva de RHF. [ ]
+**H. Ciclo de vida completo de Restauración Hidrológico-Forestal (`ciclo-de-vida-rhf_conUsuarios.html`)** — igual que G con el mínimo del 70 %. En la demo la convocatoria de RHF ya está cerrada: revisa su resumen en `/cierre` y que no deja operar; para recorrerlo desde el contrato, usa una base limpia o una convocatoria nueva de RHF. [ ]
 
 **I. Baja y sustitución** — una `contratada` de CC no cumple (HU-21) → `unidad.juridica` la da de baja con evidencia (HU-25) → `direccion.general` sustituye con la lista de espera (HU-35) → la sustituta está `aprobada` y recibe contrato (HU-17). Gasta datos de la demo: hazlo al final. [ ]

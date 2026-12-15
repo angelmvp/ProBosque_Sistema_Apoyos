@@ -30,8 +30,8 @@ DECISIONES = ("aprobada", "lista_espera", "no_aprobada")
 VOTOS = ("a_favor", "en_contra", "abstencion")
 ETIQUETA_DECISION = {"aprobada": "Aprobada", "lista_espera": "Lista de espera", "no_aprobada": "No aprobada"}
 ETIQUETA_VOTO = {"a_favor": "A favor", "en_contra": "En contra", "abstencion": "Abstención"}
-NOTA_INTEGRANTES = ("Los integrantes del comité son registros de demostración ficticios; en la operación "
-                    "real votan las personas del Comité de Admisión y Seguimiento.")
+NOTA_INTEGRANTES = ("La Secretaría Técnica captura la asistencia y los votos de las personas integrantes del "
+                    "Comité de Admisión y Seguimiento.")
 # Decisión equivalente a lo propuesto por la priorización.
 _EQUIVALENTE = {"asignada": "aprobada", "lista_espera": "lista_espera"}
 
@@ -80,7 +80,7 @@ def _cambia(item: PriorizacionItem, decision: str) -> bool:
 
 def guardar_acuerdos(sesion: Session, publicacion_id: int, usuario: Usuario, datos: dict) -> ActaComite:
     """Un acuerdo por solicitud de la propuesta. Lo no capturado se mantiene como se propuso.
-    Todo cambio frente a la propuesta exige motivo (HU-15-CA-3)."""
+    Cambiar lo propuesto exige motivo (HU-15-CA-3), salvo al aprobar (equipo, 2026-12-14)."""
     priorizacion = _priorizacion(sesion, publicacion_id)
     if priorizacion.estado == "cerrada":
         raise Conflicto("El acta ya fue emitida y no se puede modificar.")
@@ -98,14 +98,14 @@ def guardar_acuerdos(sesion: Session, publicacion_id: int, usuario: Usuario, dat
         elif decision not in DECISIONES:
             errores.append({"campo": f"{campo}.decision",
                             "mensaje": "La decisión debe ser «aprobada», «lista_espera» o «no_aprobada»."})
-        elif _cambia(items[solicitud_id], decision) and not (acuerdo.get("motivo") or "").strip():
+        elif decision != "aprobada" and _cambia(items[solicitud_id], decision) and not (acuerdo.get("motivo") or "").strip():
             errores.append({"campo": f"{campo}.motivo",
-                            "mensaje": "Todo cambio frente a la propuesta exige motivo."})
+                            "mensaje": "Rechazar o pasar a lista de espera frente a la propuesta exige motivo."})
         else:
             recibidos[solicitud_id] = (decision, (acuerdo.get("motivo") or "").strip())
     if "fecha_sesion" in datos and datos["fecha_sesion"] is not None:
-        if datos["fecha_sesion"] > fecha_hoy():
-            errores.append({"campo": "fecha_sesion", "mensaje": "La fecha de la sesión no puede ser futura."})
+        if datos["fecha_sesion"] < fecha_hoy():
+            errores.append({"campo": "fecha_sesion", "mensaje": "La fecha de la sesión no puede ser anterior a hoy."})
         else:
             acta.fecha_sesion = datos["fecha_sesion"]
     if errores:
@@ -120,10 +120,30 @@ def guardar_acuerdos(sesion: Session, publicacion_id: int, usuario: Usuario, dat
         if acuerdo is None:
             acuerdo = AcuerdoComite(acta_id=acta.id, solicitud_id=solicitud_id, decision=decision)
             sesion.add(acuerdo)
-        acuerdo.decision, acuerdo.motivo = decision, motivo
+        acuerdo.decision, acuerdo.motivo = decision, "" if decision == "aprobada" else motivo  # aprobada: sin motivo
         acuerdo.modifica_propuesta = _cambia(item, decision)
     sesion.flush()
     return acta
+
+
+def actualizar_corte(sesion: Session, publicacion_id: int, usuario: Usuario, monto) -> Priorizacion:
+    """Monto autorizado para el corte: se recalcula qué solicitudes caben y los acuerdos que siguen la propuesta
+    (los que el comité ya cambió con motivo se respetan). El presupuesto de la convocatoria no se modifica."""
+    priorizacion = _priorizacion(sesion, publicacion_id)
+    if priorizacion.estado == "cerrada":
+        raise Conflicto("El acta ya fue emitida y no se puede modificar el monto del corte.")
+    por_solicitud = {i.solicitud_id: i for i in priorizaciones.recalcular_corte(sesion, priorizacion, monto, usuario)}
+    acta = obtener_acta(sesion, priorizacion)
+    if acta is not None:
+        for acuerdo in sesion.scalars(select(AcuerdoComite).where(AcuerdoComite.acta_id == acta.id)):
+            item = por_solicitud.get(acuerdo.solicitud_id)
+            if item is None:
+                continue
+            if not acuerdo.modifica_propuesta:
+                acuerdo.decision = _EQUIVALENTE[item.resultado_propuesto]
+            acuerdo.modifica_propuesta = _cambia(item, acuerdo.decision)
+        sesion.flush()
+    return priorizacion
 
 
 def guardar_votos(sesion: Session, publicacion_id: int, usuario: Usuario, votos: list[dict]) -> ActaComite:
@@ -228,8 +248,12 @@ def contexto(sesion: Session, publicacion_id: int) -> dict:
     monto = sum((Decimal(a["monto"]) for a in aprobadas), Decimal("0"))
     return {
         "convocatoria": priorizaciones.resumen_convocatoria(sesion, priorizaciones.convocatoria(sesion, publicacion_id)),
-        "priorizacion": {"estado": priorizacion.estado, "presupuesto_total": priorizaciones.dinero(priorizacion.presupuesto_total),
-                         "cupos_maximos": priorizacion.cupos_maximos},
+        "priorizacion": {"estado": priorizacion.estado,
+                         "presupuesto_total": priorizaciones.dinero(priorizacion.presupuesto_total),
+                         "presupuesto_publicado": priorizaciones.dinero(priorizacion.presupuesto_total),
+                         "monto_autorizado": priorizaciones.dinero(priorizaciones.monto_del_corte(priorizacion)),
+                         "monto_autorizado_editado": priorizacion.monto_autorizado is not None,
+                         "editable": priorizacion.estado != "cerrada"},
         "acta": {"estado": acta.estado if acta else "sin_acta", "numero_acuerdo": acta.numero_acuerdo if acta else "",
                  "fecha_sesion": acta.fecha_sesion if acta else None, "emitida_en": acta.emitida_en if acta else None,
                  "quorum_requerido": quorum_requerido(len(activos))},
@@ -253,13 +277,11 @@ def validar(sesion: Session, priorizacion: Priorizacion, acta: ActaComite) -> li
     errores = []
     acuerdos = _acuerdos_efectivos(sesion, priorizacion, acta)
     aprobadas = [a for a in acuerdos if a["decision"] == "aprobada"]
-    if len(aprobadas) > priorizacion.cupos_maximos:
-        errores.append({"campo": "acuerdos", "mensaje":
-                        f"Las aprobadas ({len(aprobadas)}) superan los cupos ({priorizacion.cupos_maximos})."})
     monto = sum((Decimal(a["monto"]) for a in aprobadas), Decimal("0"))
-    if monto > priorizacion.presupuesto_total:
+    autorizado = priorizaciones.monto_del_corte(priorizacion)
+    if monto > autorizado:
         errores.append({"campo": "acuerdos", "mensaje":
-                        f"El monto aprobado ({monto}) supera el presupuesto ({priorizacion.presupuesto_total})."})
+                        f"El monto aprobado ({monto}) supera el monto autorizado para el corte ({autorizado})."})
     for a in aprobadas:
         if not a["juridico_procedente"]:
             errores.append({"campo": f"acuerdos.{a['solicitud_id']}", "mensaje":
@@ -275,6 +297,8 @@ def validar(sesion: Session, priorizacion: Priorizacion, acta: ActaComite) -> li
                         f"Los votos a favor ({cuenta['a_favor']}) no superan a los en contra ({cuenta['en_contra']})."})
     if acta.fecha_sesion is None:
         errores.append({"campo": "fecha_sesion", "mensaje": "Captura la fecha de la sesión."})
+    elif acta.fecha_sesion < fecha_hoy():  # se guardó otro día y no se emitió
+        errores.append({"campo": "fecha_sesion", "mensaje": "La fecha de la sesión no puede ser anterior a hoy."})
     return errores
 
 
@@ -282,6 +306,11 @@ def _numero_acuerdo(sesion: Session, priorizacion: Priorizacion) -> str:
     publicacion = priorizaciones.convocatoria(sesion, priorizacion.publicacion_id)
     corta = publicacion.programa.clave_corta or "PB"
     return f"ACUERDO-{corta}-{publicacion.vigencia_inicio.year}-{priorizacion.id:03d}"
+
+
+def _presidencia(sesion: Session) -> str:
+    """El catálogo de prueba no marca presidencia: firma la primera persona integrante activa."""
+    return next((i.nombre for i in integrantes_activos(sesion)), "")
 
 
 def _pdf(sesion: Session, acta: ActaComite, priorizacion: Priorizacion, acuerdos: list[dict],
@@ -292,8 +321,7 @@ def _pdf(sesion: Session, acta: ActaComite, priorizacion: Priorizacion, acuerdos
     programa = f"{publicacion.programa.nombre} {publicacion.vigencia_inicio.year}"
     votos = {v.integrante_id: v for v in sesion.scalars(select(VotoComite).where(VotoComite.acta_id == acta.id))}
     cuenta = _conteo_votos(sesion, acta)
-    doc = DocumentoPdf(pie=f"PROBOSQUE · Acta {acta.numero_acuerdo} · Integrantes del comité: registros ficticios "
-                           "de demostración")
+    doc = DocumentoPdf(pie=f"PROBOSQUE · Acta {acta.numero_acuerdo} · Documento de demostración")
 
     def renglon_solicitud(numero: str, a: dict, monto) -> tuple[list[str], Decimal]:
         solicitud = sesion.get(Solicitud, a["solicitud_id"])
@@ -362,11 +390,16 @@ def _pdf(sesion: Session, acta: ActaComite, priorizacion: Priorizacion, acuerdos
               [[str(n), x["folio"], x["nombre"], x["motivo"]] for n, x in enumerate(no_procedentes, start=1)],
               vacio="Sin solicitudes no aprobadas.")
 
-    doc.parrafo(f"Presupuesto de la convocatoria {pesos(priorizacion.presupuesto_total)} · monto aprobado "
-                f"{pesos(total)} · presupuesto restante {pesos(priorizacion.presupuesto_total - total)} · cupos "
-                f"{len(aprobadas)} de {priorizacion.cupos_maximos}. El comité resolvió las solicitudes en los "
+    autorizado = priorizaciones.monto_del_corte(priorizacion)
+    doc.parrafo(f"Presupuesto estimado publicado {pesos(priorizacion.presupuesto_total)} · monto autorizado por el "
+                f"comité para el corte {pesos(autorizado)} · monto aprobado {pesos(total)} · restante "
+                f"{pesos(autorizado - total)} · solicitudes aprobadas {len(aprobadas)}. El comité resolvió las solicitudes en los "
                 "términos de esta acta y autorizó la publicación de los listados. El acta es definitiva.")
-    doc.firmas([(nombre_usuario, "Secretaría Técnica del Comité"), ("", "Presidencia del Comité")])
+    presentes = [(i.nombre, i.cargo) for i in integrantes_activos(sesion)
+                 if (v := votos.get(i.id)) is not None and v.presente]
+    for inicio in range(0, len(presentes), 3):
+        doc.firmas(presentes[inicio:inicio + 3])
+    doc.firmas([(nombre_usuario, "Secretaría Técnica del Comité"), (_presidencia(sesion), "Presidencia del Comité")])
     return doc.construir()
 
 
@@ -409,6 +442,27 @@ def emitir_acta(sesion: Session, publicacion_id: int, usuario: Usuario) -> ActaC
         cuerpo = [f"Folio {expediente.folio}: el comité resolvió su solicitud como "
                   f"«{ETIQUETA_DECISION[acuerdo.decision]}» (acuerdo {acta.numero_acuerdo}, sesión del "
                   f"{acta.fecha_sesion.strftime('%d/%m/%Y')})."]
+        if acuerdo.decision == "aprobada":
+            exp.agregar_pdf(sesion, expediente, f"constancia-aprobacion-{expediente.folio}.pdf", [
+                "PROBOSQUE - CONSTANCIA DE APROBACIÓN EN EL PROGRAMA (documento de demostración)",
+                f"Folio: {expediente.folio}", f"Programa: {expediente.programa.nombre}",
+                f"Persona beneficiaria: {priorizaciones._nombre(solicitud)}",
+                f"Monto aprobado: ${acuerdo.monto_aprobado}",
+                f"Acuerdo del comité: {acta.numero_acuerdo}",
+                f"Fecha de la sesión: {acta.fecha_sesion.strftime('%d/%m/%Y')}"],
+                "constancia_aprobacion", "Constancia de aprobación en el programa",
+                [(nombre, "Secretaría Técnica del Comité"), (_presidencia(sesion), "Presidencia del Comité")])
+        item = items[acuerdo.solicitud_id]
+        exp.minuta_de_paso(sesion, expediente, "Resolución del comité", "comite", [
+            f"Acuerdo {acta.numero_acuerdo}, sesión del {acta.fecha_sesion.strftime('%d/%m/%Y')}.",
+            f"Decisión: {ETIQUETA_DECISION[acuerdo.decision]}.",
+            f"Puntaje: {item.puntaje}. Posición en la priorización: {item.posicion}.",
+            *([f"Monto aprobado: ${acuerdo.monto_aprobado}."] if acuerdo.decision == "aprobada" else []),
+            *([f"Lugar en la lista de espera: {acuerdo.orden_lista_espera}."]
+              if acuerdo.decision == "lista_espera" else []),
+            *([f"Motivo: {acuerdo.motivo}"] if acuerdo.motivo else [])], nombre,
+            documentos=[f"Acta del comité {acta.numero_acuerdo}",
+                        *(["Constancia de aprobación en el programa"] if acuerdo.decision == "aprobada" else [])])
         if acuerdo.decision == "lista_espera":
             cuerpo.append(f"Su lugar en la lista de espera es el {acuerdo.orden_lista_espera}.")
         if acuerdo.motivo:

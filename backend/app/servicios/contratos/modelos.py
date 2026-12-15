@@ -26,6 +26,8 @@ class Contrato(Base):
     archivo_id: Mapped[int | None] = mapped_column(ForeignKey("archivos.id"), nullable=True)
     archivo_firmado_id: Mapped[int | None] = mapped_column(ForeignKey("archivos.id"), nullable=True)
     motivo_rechazo_firma: Mapped[str] = mapped_column(Text, default="")
+    # Firma con el botón «Firmar» (2026-12-13): el sistema pone el nombre de la cuenta y la fecha y hora en el PDF.
+    firma_aplicada_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     firmado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     fecha_fin: Mapped[date | None] = mapped_column(Date, nullable=True)
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

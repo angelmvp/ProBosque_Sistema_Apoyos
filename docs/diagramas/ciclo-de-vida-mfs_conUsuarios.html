@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manejo Forestal Sustentable · ciclo de vida</title>
+<meta name="claude:search" content="Diagrama de flujo del ciclo de vida de una solicitud del programa Manejo Forestal Sustentable, de la convocatoria al cierre, con cajas, flechas, decisiones y las historias de usuario que cubren cada paso. Incluye las ramas alternas y una tabla de trazabilidad de historia a necesidad, rol y pantalla. Parecido a un diagrama de flujo de procesos o de estados.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sobrio, de expediente técnico; se proyecta en una demo.
+   IDEA: la hoja de proceso que se pega en la pared de la oficina forestal.
+   PICTURE: el diagrama completo, de arriba abajo, con las fases como franjas.
+   COLOUR and TYPE: verde bosque dominante, ámbar para caminos alternos, rojo para finales negativos; Inter.
+   LAYOUT: encabezado verde a todo lo ancho, leyenda, diagrama, tabla de trazabilidad. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1410);--ink:light-dark(#14201a,#e4ece7);--mut:light-dark(#5a6a61,#9fb2a7);
+--g:light-dark(#1d5a3c,#5fbf8a);--gfill:light-dark(#ffffff,#13221a);--band0:light-dark(#f3f7f4,#101b15);--band1:light-dark(#ffffff,#0c1410);
+--alt:light-dark(#a35b00,#f0a948);--altfill:light-dark(#fff8ee,#2a1e0d);--red:light-dark(#a8322a,#ff8a7f);--redfill:light-dark(#fdf0ef,#2c1412);
+--line:light-dark(#d5ded9,#26362d);--pill:light-dark(#e7f1eb,#173025)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,48px) max(5vw,16px)}
+header{background:light-dark(#1d5a3c,#123a27);color:#fff}
+header h1{font-size:clamp(30px,4vw,46px);line-height:1.05;margin:0 0 10px;text-wrap:balance;font-weight:700}
+header p{margin:0;max-width:70ch;color:#d6e8dd}
+.wrap{max-width:1240px;margin:0 auto}
+.legend{display:flex;flex-wrap:wrap;gap:10px 22px;font-size:14px;color:var(--mut);margin-bottom:18px}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.sw{width:26px;height:16px;border-radius:4px;border:2px solid var(--g);background:var(--gfill)}
+.sw.a{border-color:var(--alt);border-style:dashed;background:var(--altfill)}
+.sw.t{border-color:var(--mut);border-style:dashed;background:transparent}
+.sw.f{border-color:var(--red);background:var(--redfill);border-radius:9px}
+.sw.d{transform:rotate(45deg) scale(.7);border-radius:2px}
+.sw.p{border:0;background:var(--pill);border-radius:9px;font:11px ui-monospace,monospace;width:auto;padding:0 6px;color:var(--g);height:18px;line-height:18px}
+.scroll{overflow-x:auto}
+.dg{min-width:900px;max-width:1210px;margin:0 auto}
+.dg svg{width:100%;height:auto;display:block}
+svg .st{fill:var(--gfill);stroke:var(--g);stroke-width:2}
+svg .alt{fill:var(--altfill);stroke:var(--alt);stroke-width:2;stroke-dasharray:6 4}
+svg .tr{fill:none;stroke:var(--mut);stroke-width:1.5;stroke-dasharray:4 4}
+svg .fin{fill:var(--redfill);stroke:var(--red);stroke-width:2}
+svg .ok{fill:var(--g);stroke:var(--g)}
+svg .dc{fill:var(--gfill);stroke:var(--g);stroke-width:2}
+svg .bd0{fill:var(--band0)} svg .bd1{fill:var(--band1)}
+svg .bh{fill:var(--g);font:700 14px Inter,sans-serif}
+svg .bs{fill:var(--mut);font:500 12px Inter,sans-serif}
+svg .t{fill:var(--ink);font:600 13.5px Inter,sans-serif}
+svg .s{fill:var(--mut);font:400 11.5px Inter,sans-serif}
+svg .ft{fill:var(--red);font:700 13px ui-monospace,Consolas,monospace}
+svg .ok+text.ft{fill:#fff;font-size:15px} svg .ok+text.ft+text.s{fill:light-dark(#d6e8dd,#0c1410)}
+svg .el{fill:var(--mut);font:italic 500 12px Inter,sans-serif}
+svg .nt{fill:var(--mut);font:400 11.5px Inter,sans-serif}
+svg .nb{fill:var(--g)} svg .nn{fill:light-dark(#fff,#0c1410);font:700 12px Inter,sans-serif}
+svg .pl{fill:var(--pill)}
+svg .us{fill:var(--alt);font:600 10.5px Inter,sans-serif}
+svg .pt{fill:var(--g);font:600 11px ui-monospace,Consolas,monospace}
+svg .ar{fill:none;stroke:var(--ink);stroke-width:1.6}
+svg .ar.alt{stroke:var(--alt);stroke-dasharray:5 4}
+svg .mk{fill:var(--ink)} svg .mk2{fill:var(--alt)}
+h2{font-size:26px;line-height:1.15;margin:0 0 6px}
+.lead{color:var(--mut);margin:0 0 18px;max-width:75ch}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th{text-align:left;font-weight:600;color:var(--mut);border-bottom:2px solid var(--line);padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td.hu{font-weight:700;color:var(--g);white-space:nowrap}
+code{font:12.5px ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.c{font-size:12.5px;font-weight:600;padding:2px 8px;border-radius:9px;white-space:nowrap;background:var(--pill);color:var(--g)}
+.c.alterno{background:var(--altfill);color:var(--alt)} .c.transversal{background:transparent;color:var(--mut);border:1px dashed var(--mut)}
+.warn{color:var(--alt);font-weight:600}.okm{color:var(--g);font-weight:600;font-size:12.5px}.w0{color:var(--mut);font-size:12.5px}
+.foot{font-size:13.5px;color:var(--mut);max-width:80ch}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<header class="band"><div class="wrap">
+<h1>Manejo Forestal Sustentable: de la convocatoria a <em>concluida</em></h1>
+<p>Ciclo de vida completo de una solicitud del programa, en 6 fases. Solo cubre los estudios técnicos (modalidades 1 a 10); la certificación FSC está fuera de alcance. El backlog marca 28 historias para MFS; las 10 que no son parte del recorrido van en la franja 7. Lo propio de MFS: monto fijo por modalidad, formato FO-PB-501-B y, en lugar de informe y verificación en campo, la entrega de la bitácora o el resolutivo (HU-58). Se paga el 70 % al firmar y el 30 % al aceptar el entregable.</p>
+</div></header>
+<section class="band"><div class="wrap">
+<div class="legend">
+<span><i class="sw"></i>Paso del camino principal, con su número</span>
+<span><i class="sw d"></i>Decisión</span>
+<span><b>✱</b> El backlog no marca la historia para este programa</span><span><i class="sw a"></i>Camino alterno</span>
+<span><i class="sw t"></i>Transversal</span>
+<span><i class="sw f"></i>Estado final negativo</span>
+<span><b>👤 usuario</b>: <code>nombre</code>@probosque.test · contraseña <code>admin123</code> (solo desarrollo)</span>
+<span><i class="sw p">estado</i>Estado de la solicitud al pasar</span>
+</div>
+<figure style="margin:0"><div class="scroll"><div class="dg"><svg viewBox="0 -12 1210 3796" role="img" aria-label="Diagrama de flujo del ciclo de vida de una solicitud de Manejo Forestal Sustentable, de la publicación de la convocatoria (HU-03) al estado concluida (HU-26), con sus ramas alternas.">
+<defs>
+<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="mk"/></marker>
+<marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="mk2"/></marker>
+</defs>
+<rect class="bd0" x="0" y="-12" width="1210" height="566"/>
+<text class="bh" x="20" y="16">1 · Convocatoria y solicitud</text>
+<text class="bs" x="20" y="33">tramo común · HU-02 a HU-06</text>
+<rect class="bd1" x="0" y="554" width="1210" height="704"/>
+<text class="bh" x="20" y="582">2 · Recepción y revisión técnica</text>
+<text class="bs" x="20" y="599">tramo común · HU-07 a HU-11 (con HU-10.5)</text>
+<rect class="bd0" x="0" y="1258" width="1210" height="566"/>
+<text class="bh" x="20" y="1286">3 · Dictamen jurídico y selección</text>
+<text class="bs" x="20" y="1303">tramo común · HU-12 a HU-16</text>
+<rect class="bd1" x="0" y="1824" width="1210" height="578"/>
+<text class="bh" x="20" y="1852">4 · Contrato y primer pago</text>
+<text class="bs" x="20" y="1869">tramo nuevo · HU-17, 18, 19, 22, 23 y 24</text>
+<rect class="bd0" x="0" y="2402" width="1210" height="416"/>
+<text class="bh" x="20" y="2430">5 · Cumplimiento</text>
+<text class="bs" x="20" y="2447">tramo nuevo · HU-58 y 25</text>
+<rect class="bd1" x="0" y="2818" width="1210" height="448"/>
+<text class="bh" x="20" y="2846">6 · Pago final y cierre</text>
+<text class="bs" x="20" y="2863">tramo nuevo · HU-23, 24, 26 y 35</text>
+<path class="ar" d="M580 2530 L580 2576" marker-end="url(#ah)"/>
+<path class="ar alt" d="M352 2339 L400 2339" marker-end="url(#ah2)"/>
+<path class="ar alt" d="M170 2050 L170 2072 L352 2072 L352 3009 L400 3009" marker-end="url(#ah2)"/>
+<path class="ar alt" d="M400 2015 L320 2015" marker-end="url(#ah2)"/>
+<path class="ar alt" d="M1150 2868 L1185 2868 L1185 1911 L760 1911" marker-end="url(#ah2)"/>
+<path class="ar alt" d="M1005 2773 L1005 2833" marker-end="url(#ah2)"/>
+<path class="ar" d="M760 2015 L960 2015" marker-end="url(#ah)"/>
+<path class="ar alt" d="M400 1923 L366 1923 L366 1899 L400 1899" marker-end="url(#ah2)"/>
+<path class="ar" d="M760 1671 L810 1671 L810 1761 L960 1761" marker-end="url(#ah)"/>
+<path class="ar alt" d="M760 1647 L860 1647" marker-end="url(#ah2)"/>
+<path class="ar" d="M760 1345 L960 1345" marker-end="url(#ah)"/>
+<path class="ar" d="M760 1195 L960 1195" marker-end="url(#ah)"/>
+<path class="ar" d="M1080 797 L1080 859" marker-end="url(#ah)"/>
+<path class="ar alt" d="M900 797 L900 883 L760 883" marker-end="url(#ah2)"/>
+<path class="ar" d="M730 762 L860 762" marker-end="url(#ah)"/>
+<path class="ar" d="M580 3142 L580 3188" marker-end="url(#ah)"/>
+<path class="ar" d="M580 3038 L580 3084" marker-end="url(#ah)"/>
+<path class="ar" d="M580 2934 L580 2980" marker-end="url(#ah)"/>
+<path class="ar" d="M580 2784 L580 2876" marker-end="url(#ah)"/>
+<path class="ar" d="M580 2646 L580 2692" marker-end="url(#ah)"/>
+<path class="ar" d="M580 2368 L580 2460" marker-end="url(#ah)"/>
+<path class="ar" d="M580 2264 L580 2310" marker-end="url(#ah)"/>
+<path class="ar" d="M580 2160 L580 2206" marker-end="url(#ah)"/>
+<path class="ar" d="M580 2044 L580 2090" marker-end="url(#ah)"/>
+<path class="ar" d="M580 1940 L580 1986" marker-end="url(#ah)"/>
+<path class="ar" d="M580 1790 L580 1882" marker-end="url(#ah)"/>
+<path class="ar" d="M580 1686 L580 1732" marker-end="url(#ah)"/>
+<path class="ar" d="M580 1582 L580 1628" marker-end="url(#ah)"/>
+<path class="ar" d="M580 1478 L580 1524" marker-end="url(#ah)"/>
+<path class="ar" d="M580 1374 L580 1420" marker-end="url(#ah)"/>
+<path class="ar" d="M580 1224 L580 1316" marker-end="url(#ah)"/>
+<path class="ar" d="M580 1016 L580 1062" marker-end="url(#ah)"/>
+<path class="ar" d="M580 1120 L580 1166" marker-end="url(#ah)"/>
+<path class="ar alt" d="M400 1091 L366 1091 L366 987 L400 987" marker-end="url(#ah2)"/>
+<path class="ar" d="M580 912 L580 958" marker-end="url(#ah)"/>
+<path class="ar" d="M580 808 L580 854" marker-end="url(#ah)"/>
+<path class="ar" d="M580 670 L580 716" marker-end="url(#ah)"/>
+<path class="ar" d="M580 520 L580 612" marker-end="url(#ah)"/>
+<path class="ar" d="M580 416 L580 462" marker-end="url(#ah)"/>
+<path class="ar" d="M580 312 L580 358" marker-end="url(#ah)"/>
+<path class="ar" d="M580 208 L580 254" marker-end="url(#ah)"/>
+<path class="ar" d="M580 104 L580 150" marker-end="url(#ah)"/>
+<rect class="st" x="400" y="46" width="360" height="58" rx="8"/>
+<text class="t" x="580" y="60" text-anchor="middle" style="font-size:12px">HU-03 ✱ · Publicar reglas de operación y</text>
+<text class="t" x="580" y="73" text-anchor="middle" style="font-size:12px">convocatorias con su vigencia</text>
+<text class="s" x="580" y="87" text-anchor="middle">Dirección General (R11) · /admin/publicaciones</text>
+<text class="us" x="580" y="98" text-anchor="middle">👤 direccion.general</text>
+<rect class="st" x="400" y="150" width="360" height="58" rx="8"/>
+<text class="t" x="580" y="164" text-anchor="middle" style="font-size:12px">HU-02 · Consultar convocatoria, requisitos,</text>
+<text class="t" x="580" y="177" text-anchor="middle" style="font-size:12px">formatos y delegación</text>
+<text class="s" x="580" y="191" text-anchor="middle">Solicitante (R01/R02) · /programas/{clave}</text>
+<text class="us" x="580" y="202" text-anchor="middle">👤 sin ingresar (público)</text>
+<rect class="st" x="400" y="254" width="360" height="58" rx="8"/>
+<text class="t" x="580" y="268" text-anchor="middle" style="font-size:12px">HU-04 · Llenar Solicitud Única y Registro de</text>
+<text class="t" x="580" y="281" text-anchor="middle" style="font-size:12px">Información en línea (formatos 501B y 502)</text>
+<text class="s" x="580" y="295" text-anchor="middle">Solicitante (R01/R02) · /solicitudes/nueva</text>
+<text class="us" x="580" y="306" text-anchor="middle">👤 solicitante</text>
+<rect class="pl" x="590" y="325" width="69" height="20" rx="10"/>
+<text class="pt" x="625" y="339" text-anchor="middle">borrador</text>
+<rect class="st" x="400" y="358" width="360" height="58" rx="8"/>
+<text class="t" x="580" y="372" text-anchor="middle" style="font-size:12px">HU-05 · Cargar documentos de identidad y</text>
+<text class="t" x="580" y="385" text-anchor="middle" style="font-size:12px">representación</text>
+<text class="s" x="580" y="399" text-anchor="middle">Solicitante (R01/R02) · asistente de solicitud</text>
+<text class="us" x="580" y="410" text-anchor="middle">👤 solicitante</text>
+<rect class="st" x="400" y="462" width="360" height="58" rx="8"/>
+<text class="t" x="580" y="476" text-anchor="middle" style="font-size:12px">HU-06 · Cargar documentos de propiedad, posesión y</text>
+<text class="t" x="580" y="489" text-anchor="middle" style="font-size:12px">requisitos por modalidad</text>
+<text class="s" x="580" y="503" text-anchor="middle">Solicitante (R01/R02) · …/confirmacion (acuse)</text>
+<text class="us" x="580" y="514" text-anchor="middle">👤 solicitante</text>
+<rect class="pl" x="590" y="556" width="62" height="20" rx="10"/>
+<text class="pt" x="621" y="570" text-anchor="middle">enviada</text>
+<rect class="st" x="400" y="612" width="360" height="58" rx="8"/>
+<text class="t" x="580" y="632" text-anchor="middle" style="font-size:12px">HU-07 · Recibir solicitudes, generar folio y acuse</text>
+<text class="s" x="580" y="646" text-anchor="middle">Delegación Regional (R06) · /recepcion</text>
+<text class="us" x="580" y="657" text-anchor="middle">👤 delegacion.toluca</text>
+<rect class="pl" x="590" y="683" width="69" height="20" rx="10"/>
+<text class="pt" x="625" y="697" text-anchor="middle">recibida</text>
+<polygon class="dc" points="580.0,716 730.0,762 580.0,808 430.0,762"/>
+<text class="t" x="580" y="758" text-anchor="middle">¿Documentos completos?</text>
+<text class="s" x="580" y="774" text-anchor="middle">HU-08</text>
+<text class="el" x="570" y="835" text-anchor="end">sí</text>
+<rect class="st" x="400" y="854" width="360" height="58" rx="8"/>
+<text class="t" x="580" y="868" text-anchor="middle" style="font-size:12px">HU-09 ✱ · Agendar visita técnica y registrar el</text>
+<text class="t" x="580" y="881" text-anchor="middle" style="font-size:12px">diagnóstico del predio</text>
+<text class="s" x="580" y="895" text-anchor="middle">Delegación (R06) y Coord. de técnicos · /visitas</text>
+<text class="us" x="580" y="906" text-anchor="middle">👤 coordinador.tecnico · tecnico.campo</text>
+<rect class="st" x="400" y="1062" width="360" height="58" rx="8"/>
+<text class="t" x="580" y="1087" text-anchor="middle">HU-10.5 · Validación del polígono</text>
+<text class="us" x="580" y="1114" text-anchor="middle">👤 delegacion.toluca</text>
+<text class="s" x="580" y="1103" text-anchor="middle">Delegación regional · /poligonos</text>
+<text class="el" x="360" y="1043" text-anchor="end">devuelto</text>
+<text class="nt" x="772" y="1083">Corrección del profesor: zona y trazo.</text>
+<text class="nt" x="772" y="1099">Interruptor VALIDACION_POLIGONO_ACTIVA;</text>
+<text class="nt" x="772" y="1115">apagado, el polígono pasa directo a HU-11.</text>
+<rect class="st" x="400" y="958" width="360" height="58" rx="8"/>
+<text class="t" x="580" y="972" text-anchor="middle" style="font-size:12px">HU-10 ✱ · Levantar polígono georreferenciado y</text>
+<text class="t" x="580" y="985" text-anchor="middle" style="font-size:12px">validar condiciones del predio</text>
+<text class="s" x="580" y="999" text-anchor="middle">Delegación Regional (R06) · /poligonos</text>
+<text class="us" x="580" y="1010" text-anchor="middle">👤 tecnico.campo</text>
+<rect class="st" x="400" y="1166" width="360" height="58" rx="8"/>
+<text class="t" x="580" y="1186" text-anchor="middle" style="font-size:12px">HU-11 · Emitir dictamen técnico de elegibilidad</text>
+<text class="s" x="580" y="1200" text-anchor="middle">Dir. Restauración (R07) · /dictamenes</text>
+<text class="us" x="580" y="1211" text-anchor="middle">👤 tecnico.dictaminador</text>
+<rect class="pl" x="590" y="1260" width="90" height="20" rx="10"/>
+<text class="pt" x="635" y="1274" text-anchor="middle">dictaminada</text>
+<rect class="st" x="400" y="1316" width="360" height="58" rx="8"/>
+<text class="t" x="580" y="1337" text-anchor="middle">HU-12 · Emitir dictamen jurídico</text>
+<text class="s" x="580" y="1351" text-anchor="middle">Unidad Jurídica (R08) · /juridico</text>
+<text class="us" x="580" y="1362" text-anchor="middle">👤 unidad.juridica</text>
+<rect class="pl" x="590" y="1387" width="69" height="20" rx="10"/>
+<text class="pt" x="625" y="1401" text-anchor="middle">factible</text>
+<rect class="st" x="400" y="1420" width="360" height="58" rx="8"/>
+<text class="t" x="580" y="1434" text-anchor="middle" style="font-size:12px">HU-13 · Calcular puntaje de priorización con tabla</text>
+<text class="t" x="580" y="1447" text-anchor="middle" style="font-size:12px">por programa</text>
+<text class="s" x="580" y="1461" text-anchor="middle">Dir. Restauración (R07) · /priorizacion</text>
+<text class="us" x="580" y="1472" text-anchor="middle">👤 direccion.restauracion</text>
+<rect class="st" x="400" y="1524" width="360" height="58" rx="8"/>
+<text class="t" x="580" y="1538" text-anchor="middle" style="font-size:12px">HU-14 ✱ · Priorizar, asignar según presupuesto y</text>
+<text class="t" x="580" y="1551" text-anchor="middle" style="font-size:12px">mantener lista de espera</text>
+<text class="s" x="580" y="1565" text-anchor="middle">Dir. Restauración (R07) · /priorizacion</text>
+<text class="us" x="580" y="1576" text-anchor="middle">👤 direccion.restauracion</text>
+<rect class="st" x="400" y="1628" width="360" height="58" rx="8"/>
+<text class="t" x="580" y="1642" text-anchor="middle" style="font-size:12px">HU-15 · Aprobar solicitudes y registrar acuerdos</text>
+<text class="t" x="580" y="1655" text-anchor="middle" style="font-size:12px">del comité</text>
+<text class="s" x="580" y="1669" text-anchor="middle">Comité de Admisión (R10) · /comite</text>
+<text class="us" x="580" y="1680" text-anchor="middle">👤 direccion.general</text>
+<rect class="pl" x="590" y="1699" width="69" height="20" rx="10"/>
+<text class="pt" x="625" y="1713" text-anchor="middle">aprobada</text>
+<rect class="st" x="400" y="1732" width="360" height="58" rx="8"/>
+<text class="t" x="580" y="1746" text-anchor="middle" style="font-size:12px">HU-16 · Publicar listados de resultados y lista de</text>
+<text class="t" x="580" y="1759" text-anchor="middle" style="font-size:12px">espera</text>
+<text class="s" x="580" y="1773" text-anchor="middle">Dir. Restauración (R07) · /resultados</text>
+<text class="us" x="580" y="1784" text-anchor="middle">👤 direccion.restauracion</text>
+<rect class="st" x="400" y="1882" width="360" height="58" rx="8"/>
+<text class="t" x="580" y="1896" text-anchor="middle" style="font-size:12px">HU-17 · Elaborar contrato, convenio o adenda y</text>
+<text class="t" x="580" y="1909" text-anchor="middle" style="font-size:12px">revisarlo jurídicamente</text>
+<text class="s" x="580" y="1923" text-anchor="middle">Dir. Restauración (R07) · /contratos</text>
+<text class="us" x="580" y="1934" text-anchor="middle">👤 direccion.restauracion → unidad.juridica</text>
+<text class="el" x="570" y="1967" text-anchor="end">contrato liberado</text>
+<rect class="st" x="400" y="1986" width="360" height="58" rx="8"/>
+<text class="t" x="580" y="2007" text-anchor="middle">HU-18 · Firmar el contrato dentro del plazo</text>
+<text class="s" x="580" y="2021" text-anchor="middle">Beneficiaria (R01–R03) · …/contrato</text>
+<text class="us" x="580" y="2032" text-anchor="middle">👤 solicitante → delegacion.toluca</text>
+<rect class="pl" x="590" y="2057" width="83" height="20" rx="10"/>
+<text class="pt" x="632" y="2071" text-anchor="middle">contratada</text>
+<rect class="st" x="400" y="2090" width="360" height="70" rx="8"/>
+<text class="t" x="580" y="2103" text-anchor="middle" style="font-size:12px">HU-22 · Calcular apoyos y ministraciones por</text>
+<text class="t" x="580" y="2117" text-anchor="middle" style="font-size:12px">programa</text>
+<text class="s" x="580" y="2130" text-anchor="middle">Administración y Finanzas (R09) · /apoyos</text>
+<text class="s" x="580" y="2143" text-anchor="middle">70 % al firmar · 30 % al aceptar el entregable</text>
+<text class="us" x="580" y="2155" text-anchor="middle">👤 finanzas</text>
+<rect class="st" x="400" y="2206" width="360" height="58" rx="8"/>
+<text class="t" x="580" y="2220" text-anchor="middle" style="font-size:12px">HU-23 ✱ · Generar solicitud de pago con soporte, solo</text>
+<text class="t" x="580" y="2233" text-anchor="middle" style="font-size:12px">con contrato firmado (1.ª ministración, 70 %)</text>
+<text class="s" x="580" y="2247" text-anchor="middle">Dir. Restauración (R07) · /pagos · condición firma del contrato</text>
+<text class="us" x="580" y="2258" text-anchor="middle">👤 direccion.restauracion</text>
+<rect class="st" x="400" y="2310" width="360" height="58" rx="8"/>
+<text class="t" x="580" y="2324" text-anchor="middle" style="font-size:12px">HU-24 ✱ · Emitir pagos por cheque o depósito en</text>
+<text class="t" x="580" y="2337" text-anchor="middle" style="font-size:12px">máximo cinco días hábiles (1.ª ministración)</text>
+<text class="s" x="580" y="2351" text-anchor="middle">Finanzas · /pagos · cheque o depósito</text>
+<text class="us" x="580" y="2362" text-anchor="middle">👤 finanzas</text>
+<rect class="pl" x="590" y="2404" width="186" height="20" rx="10"/>
+<text class="pt" x="683" y="2418" text-anchor="middle">contratada + pago parcial</text>
+<polygon class="dc" points="580.0,2692 730.0,2738 580.0,2784 430.0,2738"/>
+<text class="t" x="580" y="2734" text-anchor="middle">¿Se acepta el entregable?</text>
+<text class="s" x="580" y="2750" text-anchor="middle">HU-58 · decide la Delegación</text>
+<rect class="pl" x="590" y="2820" width="83" height="20" rx="10"/>
+<text class="pt" x="632" y="2834" text-anchor="middle">verificada</text>
+<text class="el" x="570" y="2834" text-anchor="end">sí</text>
+<rect class="st" x="400" y="2876" width="360" height="58" rx="8"/>
+<text class="t" x="580" y="2890" text-anchor="middle" style="font-size:12px">HU-23 ✱ · Generar solicitud de pago con soporte, solo</text>
+<text class="t" x="580" y="2903" text-anchor="middle" style="font-size:12px">con contrato firmado (última ministración, 30 %)</text>
+<text class="s" x="580" y="2917" text-anchor="middle">Dir. Restauración (R07) · /pagos · condición: entregable</text>
+<text class="us" x="580" y="2928" text-anchor="middle">👤 direccion.restauracion</text>
+<rect class="st" x="400" y="2980" width="360" height="58" rx="8"/>
+<text class="t" x="580" y="2994" text-anchor="middle" style="font-size:12px">HU-24 ✱ · Emitir pagos por cheque o depósito en</text>
+<text class="t" x="580" y="3007" text-anchor="middle" style="font-size:12px">máximo cinco días hábiles</text>
+<text class="s" x="580" y="3021" text-anchor="middle">Finanzas · /pagos</text>
+<text class="us" x="580" y="3032" text-anchor="middle">👤 finanzas</text>
+<rect class="pl" x="590" y="3051" width="55" height="20" rx="10"/>
+<text class="pt" x="618" y="3065" text-anchor="middle">pagada</text>
+<rect class="st" x="400" y="3084" width="360" height="58" rx="8"/>
+<text class="t" x="580" y="3105" text-anchor="middle">HU-26 ✱ · Cerrar resultados del ejercicio</text>
+<text class="s" x="580" y="3119" text-anchor="middle">Dir. Restauración (R07) · /cierre</text>
+<text class="us" x="580" y="3130" text-anchor="middle">👤 direccion.restauracion</text>
+<rect class="ok" x="470" y="3188" width="220" height="48" rx="8"/>
+<text class="ft" x="580" y="3208" text-anchor="middle">concluida</text>
+<text class="s" x="580" y="3224" text-anchor="middle">estado final</text>
+<rect class="alt" x="860" y="727" width="290" height="70" rx="8"/>
+<text class="t" x="1005" y="747" text-anchor="middle" style="font-size:12px">HU-08 · Notificar documentación faltante</text>
+<text class="t" x="1005" y="760" text-anchor="middle" style="font-size:12px">y controlar el plazo para completarla</text>
+<text class="s" x="1005" y="774" text-anchor="middle">Delegación (R06); subsana la persona · /plazos</text>
+<text class="us" x="1005" y="785" text-anchor="middle">👤 delegacion.toluca · solicitante</text>
+<text class="el" x="795" y="754" text-anchor="middle">no</text>
+<rect class="pl" x="860" y="705" width="104" height="20" rx="10"/>
+<text class="pt" x="912" y="719" text-anchor="middle">con_faltantes</text>
+<text class="el" x="894" y="844" text-anchor="end">subsana</text>
+<rect class="fin" x="960" y="859" width="190" height="48" rx="8"/>
+<text class="ft" x="1055" y="879" text-anchor="middle">desechada</text>
+<text class="s" x="1055" y="895" text-anchor="middle">plazo vencido</text>
+<rect class="fin" x="960" y="1171" width="190" height="48" rx="8"/>
+<text class="ft" x="1055" y="1191" text-anchor="middle">no_procedente</text>
+<text class="s" x="1055" y="1207" text-anchor="middle">estado final</text>
+<text class="el" x="860" y="1187" text-anchor="middle">no viable</text>
+<rect class="fin" x="960" y="1321" width="190" height="48" rx="8"/>
+<text class="ft" x="1055" y="1341" text-anchor="middle">no_procedente</text>
+<text class="s" x="1055" y="1357" text-anchor="middle">estado final</text>
+<text class="el" x="860" y="1337" text-anchor="middle">no factible</text>
+<rect class="alt" x="860" y="1630" width="290" height="54" rx="8"/>
+<text class="t" x="1005" y="1653" text-anchor="middle">lista_espera</text>
+<text class="s" x="1005" y="1669" text-anchor="middle">espera un lugar · insumo de HU-35</text>
+<text class="el" x="810" y="1639" text-anchor="middle">sin presupuesto</text>
+<rect class="fin" x="960" y="1737" width="190" height="48" rx="8"/>
+<text class="ft" x="1055" y="1757" text-anchor="middle">no_aprobada</text>
+<text class="s" x="1055" y="1773" text-anchor="middle">estado final</text>
+<text class="el" x="820" y="1753" text-anchor="start">votación en contra</text>
+<text class="el" x="358" y="1915" text-anchor="end">observado: ajuste</text>
+<rect class="fin" x="960" y="1991" width="190" height="48" rx="8"/>
+<text class="ft" x="1055" y="2011" text-anchor="middle">baja</text>
+<text class="s" x="1055" y="2027" text-anchor="middle">libera el recurso → HU-35</text>
+<text class="el" x="860" y="2007" text-anchor="middle">plazo de firma vencido</text>
+<rect class="alt" x="860" y="2703" width="290" height="70" rx="8"/>
+<text class="t" x="1005" y="2716" text-anchor="middle" style="font-size:12px">HU-25 · Registrar incumplimientos,</text>
+<text class="t" x="1005" y="2730" text-anchor="middle" style="font-size:12px">suspensiones y bajas</text>
+<text class="s" x="1005" y="2743" text-anchor="middle">Unidad Jurídica (R08) · /incumplimientos</text>
+<text class="s" x="1005" y="2756" text-anchor="middle">suspendida (puede volver) o baja</text>
+<text class="us" x="1005" y="2768" text-anchor="middle">👤 unidad.juridica</text>
+<rect class="alt" x="860" y="2833" width="290" height="70" rx="8"/>
+<text class="t" x="1005" y="2846" text-anchor="middle" style="font-size:12px">HU-35 · Sustituir beneficiarios con</text>
+<text class="t" x="1005" y="2860" text-anchor="middle" style="font-size:12px">lista de espera y reasignar recursos</text>
+<text class="s" x="1005" y="2873" text-anchor="middle">Comité de Admisión (R10) · /sustituciones</text>
+<text class="s" x="1005" y="2886" text-anchor="middle">el Comité decide quién entra de lista_espera</text>
+<text class="us" x="1005" y="2898" text-anchor="middle">👤 direccion.general</text>
+<rect class="pl" x="1013" y="2793" width="42" height="20" rx="10"/>
+<text class="pt" x="1034" y="2807" text-anchor="middle">baja</text>
+<text class="el" x="1175" y="1903" text-anchor="end">la sustituta pasa a aprobada</text>
+<text class="nt" x="860" y="3109" text-anchor="start">Se bloquea con pagos pendientes o casos</text>
+<text class="nt" x="860" y="3125" text-anchor="start">sin resolver (HU-26-CA-2)</text>
+<rect class="tr" x="20" y="144" width="300" height="70" rx="8"/>
+<text class="t" x="170" y="157" text-anchor="middle" style="font-size:12px">HU-01 · Acceso al sistema según rol y</text>
+<text class="t" x="170" y="171" text-anchor="middle" style="font-size:12px">programa</text>
+<text class="s" x="170" y="184" text-anchor="middle">Persona interna (R06–R12) · /ingresar</text>
+<text class="s" x="170" y="197" text-anchor="middle">transversal</text>
+<text class="us" x="170" y="209" text-anchor="middle">👤 cualquier cuenta</text>
+<rect class="tr" x="20" y="352" width="300" height="70" rx="8"/>
+<text class="t" x="170" y="365" text-anchor="middle" style="font-size:12px">HU-28 ✱ · Consultar el resultado de mi</text>
+<text class="t" x="170" y="379" text-anchor="middle" style="font-size:12px">solicitud</text>
+<text class="s" x="170" y="392" text-anchor="middle">Solicitante (R01/R02) · /mi-resultado</text>
+<text class="s" x="170" y="405" text-anchor="middle">en cualquier momento</text>
+<text class="us" x="170" y="417" text-anchor="middle">👤 solicitante</text>
+<rect class="alt" x="20" y="1980" width="300" height="70" rx="8"/>
+<text class="t" x="170" y="2000" text-anchor="middle" style="font-size:12px">HU-19 · Registrar datos bancarios o CLABE</text>
+<text class="s" x="170" y="2013" text-anchor="middle">Beneficiaria (R01–R03) · …/datos-bancarios</text>
+<text class="s" x="170" y="2026" text-anchor="middle">opcional</text>
+<text class="us" x="170" y="2038" text-anchor="middle">👤 solicitante</text>
+<text class="el" x="344" y="3013" text-anchor="end">habilita el pago por depósito</text>
+<text class="el" x="344" y="2343" text-anchor="end">depósito</text>
+
+<rect class="st" x="400" y="2460" width="360" height="70" rx="8"/>
+<text class="t" x="580" y="2472" text-anchor="middle" style="font-size:12px">HU-58 · Entregar bitácora o plan de auditoría de</text>
+<text class="t" x="580" y="2486" text-anchor="middle" style="font-size:12px">certificación</text>
+<text class="s" x="580" y="2498" text-anchor="middle">Beneficiaria (R01–R03) · /entregables</text>
+<text class="s" x="580" y="2512" text-anchor="middle">un PDF: bitácora de autorización o resolutivo</text>
+<text class="us" x="580" y="2524" text-anchor="middle">👤 solicitante</text>
+<rect class="st" x="400" y="2576" width="360" height="70" rx="8"/>
+<text class="t" x="580" y="2595" text-anchor="middle" style="font-size:12px">HU-58 (revisión) · Aceptar o devolver</text>
+<text class="t" x="580" y="2608" text-anchor="middle" style="font-size:12px">el entregable</text>
+<text class="s" x="580" y="2621" text-anchor="middle">Delegación Regional (R06) · /verificaciones</text>
+<text class="us" x="580" y="2634" text-anchor="middle">👤 delegacion.toluca</text>
+<path class="ar alt" d="M430 2738 L366 2738 L366 2495 L400 2495" marker-end="url(#ah2)"/>
+<text class="el" x="374" y="2557">devuelto con motivo</text>
+<path class="ar alt" d="M760 2495 L1005 2495 L1005 2703" marker-end="url(#ah2)"/>
+<text class="el" x="880" y="2487" text-anchor="middle">no entrega o incumple</text>
+<text class="nt" x="772" y="280">Modalidad 1 a 10; la superficie debe caber</text>
+<text class="nt" x="772" y="296">en su rango (la 5: más de 7 y hasta 95 ha).</text>
+<text class="nt" x="772" y="488">Pide además el polígono del área</text>
+<text class="nt" x="772" y="504">a estudiar, en PDF.</text>
+<text class="nt" x="772" y="985">El backlog no marca HU-09 ni HU-10 para MFS;</text>
+<text class="nt" x="772" y="1001">se conservan por las Reglas de Operación (10.1.1).</text>
+<text class="nt" x="772" y="1452">Usa la tabla general; faltan los</text>
+<text class="nt" x="772" y="1468">criterios propios de MFS.</text>
+<text class="nt" x="772" y="2110">Monto fijo por modalidad, de $25,000</text>
+<text class="nt" x="772" y="2126">a $175,000; no es por hectárea.</text>
+<text class="nt" x="772" y="2600">La revisión no está en el backlog</text>
+<text class="nt" x="772" y="2616">ni en el mockup: decisión</text>
+<text class="nt" x="772" y="2632">del equipo, por confirmar.</text>
+<circle class="nb" cx="400" cy="46" r="12"/><text class="nn" x="400" y="50" text-anchor="middle">1</text>
+<circle class="nb" cx="400" cy="150" r="12"/><text class="nn" x="400" y="154" text-anchor="middle">2</text>
+<circle class="nb" cx="400" cy="254" r="12"/><text class="nn" x="400" y="258" text-anchor="middle">3</text>
+<circle class="nb" cx="400" cy="358" r="12"/><text class="nn" x="400" y="362" text-anchor="middle">4</text>
+<circle class="nb" cx="400" cy="462" r="12"/><text class="nn" x="400" y="466" text-anchor="middle">5</text>
+<circle class="nb" cx="400" cy="612" r="12"/><text class="nn" x="400" y="616" text-anchor="middle">6</text>
+<circle class="nb" cx="400" cy="854" r="12"/><text class="nn" x="400" y="858" text-anchor="middle">7</text>
+<circle class="nb" cx="400" cy="958" r="12"/><text class="nn" x="400" y="962" text-anchor="middle">8</text>
+<circle class="nb" cx="400" cy="1062" r="12"/><text class="nn" x="400" y="1066" text-anchor="middle">9</text>
+<circle class="nb" cx="400" cy="1166" r="12"/><text class="nn" x="400" y="1170" text-anchor="middle">10</text>
+<circle class="nb" cx="400" cy="1316" r="12"/><text class="nn" x="400" y="1320" text-anchor="middle">11</text>
+<circle class="nb" cx="400" cy="1420" r="12"/><text class="nn" x="400" y="1424" text-anchor="middle">12</text>
+<circle class="nb" cx="400" cy="1524" r="12"/><text class="nn" x="400" y="1528" text-anchor="middle">13</text>
+<circle class="nb" cx="400" cy="1628" r="12"/><text class="nn" x="400" y="1632" text-anchor="middle">14</text>
+<circle class="nb" cx="400" cy="1732" r="12"/><text class="nn" x="400" y="1736" text-anchor="middle">15</text>
+<circle class="nb" cx="400" cy="1882" r="12"/><text class="nn" x="400" y="1886" text-anchor="middle">16</text>
+<circle class="nb" cx="400" cy="1986" r="12"/><text class="nn" x="400" y="1990" text-anchor="middle">17</text>
+<circle class="nb" cx="400" cy="2090" r="12"/><text class="nn" x="400" y="2094" text-anchor="middle">18</text>
+<circle class="nb" cx="400" cy="2206" r="12"/><text class="nn" x="400" y="2210" text-anchor="middle">19</text>
+<circle class="nb" cx="400" cy="2310" r="12"/><text class="nn" x="400" y="2314" text-anchor="middle">20</text>
+<circle class="nb" cx="400" cy="2460" r="12"/><text class="nn" x="400" y="2464" text-anchor="middle">21</text>
+<circle class="nb" cx="400" cy="2576" r="12"/><text class="nn" x="400" y="2580" text-anchor="middle">22</text>
+<circle class="nb" cx="400" cy="2876" r="12"/><text class="nn" x="400" y="2880" text-anchor="middle">23</text>
+<circle class="nb" cx="400" cy="2980" r="12"/><text class="nn" x="400" y="2984" text-anchor="middle">24</text>
+<circle class="nb" cx="400" cy="3084" r="12"/><text class="nn" x="400" y="3088" text-anchor="middle">25</text>
+<rect class="bd0" x="0" y="3278" width="1210" height="506"/>
+<text class="bh" x="20" y="3304">7 · Otras historias que el backlog marca para MFS</text>
+<text class="bs" x="20" y="3321">fuera del flujo principal; no forman parte del recorrido</text>
+<rect class="tr" x="30" y="3336" width="360" height="98" rx="8"/>
+<text class="t" x="210" y="3362" text-anchor="middle" style="font-size:12px">HU-30 · Mantener el padrón de personas</text>
+<text class="t" x="210" y="3376" text-anchor="middle" style="font-size:12px">beneficiarias</text>
+<text class="s" x="210" y="3388" text-anchor="middle">Dir. Restauración (R07)</text>
+<text class="s" x="210" y="3402" text-anchor="middle">/cierre (parcial: padrón en PDF)</text>
+<text class="us" x="210" y="3414" text-anchor="middle">👤 direccion.restauracion</text>
+<rect class="tr" x="420" y="3336" width="360" height="98" rx="8"/>
+<text class="t" x="600" y="3369" text-anchor="middle" style="font-size:12px">HU-32 · Controlar lo pagado y lo pendiente por</text>
+<text class="t" x="600" y="3382" text-anchor="middle" style="font-size:12px">beneficiario</text>
+<text class="s" x="600" y="3395" text-anchor="middle">Administración y Finanzas (R09)</text>
+<text class="s" x="600" y="3408" text-anchor="middle">sin construir</text>
+<rect class="tr" x="810" y="3336" width="360" height="98" rx="8"/>
+<text class="t" x="990" y="3376" text-anchor="middle" style="font-size:12px">HU-34 · Gestionar reintegros</text>
+<text class="s" x="990" y="3388" text-anchor="middle">Administración y Finanzas (R09)</text>
+<text class="s" x="990" y="3402" text-anchor="middle">sin construir</text>
+<rect class="tr" x="30" y="3448" width="360" height="98" rx="8"/>
+<text class="t" x="210" y="3488" text-anchor="middle" style="font-size:12px">HU-38 · Auditoría, quejas y transparencia</text>
+<text class="s" x="210" y="3500" text-anchor="middle">Órgano de control o de planeación (R14)</text>
+<text class="s" x="210" y="3514" text-anchor="middle">sin construir</text>
+<rect class="tr" x="420" y="3448" width="360" height="98" rx="8"/>
+<text class="t" x="600" y="3481" text-anchor="middle" style="font-size:12px">HU-45 · Registrar prestadores de servicios</text>
+<text class="t" x="600" y="3494" text-anchor="middle" style="font-size:12px">técnicos y certificadoras</text>
+<text class="s" x="600" y="3507" text-anchor="middle">actor técnico externo (PSTF/PSF o certificadora, R04)</text>
+<text class="s" x="600" y="3520" text-anchor="middle">sin construir</text>
+<rect class="tr" x="810" y="3448" width="360" height="98" rx="8"/>
+<text class="t" x="990" y="3468" text-anchor="middle" style="font-size:12px">HU-46 · Cargar polígonos georreferenciados</text>
+<text class="t" x="990" y="3481" text-anchor="middle" style="font-size:12px">(shapefile)</text>
+<text class="s" x="990" y="3494" text-anchor="middle">persona solicitante con apoyo de un técnico externo</text>
+<text class="s" x="990" y="3507" text-anchor="middle">(R01/R02 y R04)</text>
+<text class="s" x="990" y="3520" text-anchor="middle">asistente de solicitud (parcial: en PDF)</text>
+<text class="us" x="990" y="3533" text-anchor="middle">👤 solicitante</text>
+<rect class="tr" x="30" y="3560" width="360" height="98" rx="8"/>
+<text class="t" x="210" y="3600" text-anchor="middle" style="font-size:12px">HU-47 · Integrar grupos de certificación FSC</text>
+<text class="s" x="210" y="3612" text-anchor="middle">representante de grupo de certificación (R01/R02)</text>
+<text class="s" x="210" y="3626" text-anchor="middle">sin construir</text>
+<rect class="tr" x="420" y="3560" width="360" height="98" rx="8"/>
+<text class="t" x="600" y="3593" text-anchor="middle" style="font-size:12px">HU-59 · Registrar seguimiento, capacitación y</text>
+<text class="t" x="600" y="3606" text-anchor="middle" style="font-size:12px">supervisión del proyecto</text>
+<text class="s" x="600" y="3619" text-anchor="middle">Delegación Regional (R06)</text>
+<text class="s" x="600" y="3632" text-anchor="middle">sin construir</text>
+<rect class="tr" x="810" y="3560" width="360" height="98" rx="8"/>
+<text class="t" x="990" y="3593" text-anchor="middle" style="font-size:12px">HU-60 · Registrar cambios, ampliaciones de plazo</text>
+<text class="t" x="990" y="3606" text-anchor="middle" style="font-size:12px">y cambios de modalidad</text>
+<text class="s" x="990" y="3619" text-anchor="middle">Comité de Admisión y Seguimiento (R10)</text>
+<text class="s" x="990" y="3632" text-anchor="middle">sin construir</text>
+<rect class="tr" x="30" y="3672" width="360" height="98" rx="8"/>
+<text class="t" x="210" y="3705" text-anchor="middle" style="font-size:12px">HU-61 · Consultar estadística e indicadores del</text>
+<text class="t" x="210" y="3718" text-anchor="middle" style="font-size:12px">programa</text>
+<text class="s" x="210" y="3731" text-anchor="middle">Dir. Restauración (R07)</text>
+<text class="s" x="210" y="3744" text-anchor="middle">sin construir</text>
+</svg></div></div>
+<figcaption class="foot" style="margin-top:12px">Cada caja dice la historia que lo cubre, el rol que lo hace y la pantalla donde se muestra. La sustitución (HU-35) regresa al contrato (HU-17) con la persona que sigue en la lista de espera.</figcaption></figure>
+</div></section>
+<section class="band"><div class="wrap">
+<h2>Paso a paso para la prueba</h2>
+<p class="lead">Los números son los del diagrama. MFS está apagado en el sistema principal: se prueba en el segundo entorno, con <code>docker compose -f docker-compose.sah-mfs.yml up --build -d</code>, en <b>http://localhost:3001</b>. Recorrido el 2026-12-14 solo por la API; las pantallas no se han revisado a mano.</p>
+<table class="stack"><thead><tr><th>Paso</th><th>HU</th><th>Usuario</th><th>Pantalla</th><th>Qué hacer</th><th>Debe quedar</th></tr></thead><tbody><tr><td class="hu">1</td><td style="white-space:nowrap"><b>HU-03</b></td><td><code>direccion.general</code></td><td><code>/admin/publicaciones</code></td><td>Publicar la convocatoria con su presupuesto y sus PDF. No lleva tarifa por hectárea.</td><td>Convocatoria publicada</td></tr><tr><td class="hu">2</td><td style="white-space:nowrap"><b>HU-02</b></td><td>sin ingresar</td><td><code>/programas/manejo_forestal_sustentable</code></td><td>Revisar convocatoria, requisitos y formatos.</td><td>Aparece la convocatoria vigente</td></tr><tr><td class="hu">3</td><td style="white-space:nowrap"><b>HU-04</b></td><td><code>solicitante</code></td><td><code>/solicitudes/nueva</code></td><td>Elegir MFS y usar «Llenar con datos de prueba» (25 ha, modalidad 5). Sin modalidad o fuera de su rango se rechaza. Municipio de la Delegación Toluca (p. ej. Almoloya de Juárez).</td><td><code>borrador</code></td></tr><tr><td class="hu">4</td><td style="white-space:nowrap"><b>HU-05</b></td><td><code>solicitante</code></td><td><code>asistente de solicitud</code></td><td>Cargar identificación, CURP y representación.</td><td>Documentos cargados</td></tr><tr><td class="hu">5</td><td style="white-space:nowrap"><b>HU-06</b></td><td><code>solicitante</code></td><td><code>/solicitudes/{id}/confirmacion</code></td><td>Cargar propiedad o posesión y el polígono del área a estudiar (PDF, obligatorio). Enviar.</td><td><code>enviada</code>, con acuse</td></tr><tr><td class="hu">6</td><td style="white-space:nowrap"><b>HU-07</b></td><td><code>delegacion.toluca</code></td><td><code>/recepcion</code></td><td>Revisar los documentos y recibir.</td><td><code>recibida</code>, con folio</td></tr><tr><td class="hu">7</td><td style="white-space:nowrap"><b>HU-09</b></td><td><code>tecnico.campo</code> o <code>tecnico.campo2</code> (el asignado)</td><td><code>/visitas</code></td><td>La visita se asigna sola; registrar el diagnóstico y cerrarla. <code>coordinador.tecnico</code> solo supervisa o reasigna.</td><td>Visita cerrada</td></tr><tr><td class="hu">8</td><td style="white-space:nowrap"><b>HU-10</b></td><td><code>tecnico.campo</code> o <code>tecnico.campo2</code> (el asignado)</td><td><code>/poligonos</code></td><td>Levantar el polígono del predio.</td><td>Polígono registrado</td></tr><tr><td class="hu">9</td><td style="white-space:nowrap"><b>HU-10.5</b></td><td><code>delegacion.toluca</code></td><td><code>/poligonos</code></td><td>Validar zona y trazo.</td><td>Polígono validado</td></tr><tr><td class="hu">10</td><td style="white-space:nowrap"><b>HU-11</b></td><td><code>tecnico.dictaminador</code></td><td><code>/dictamenes</code></td><td>Contestar el dictamen y emitir «Procede».</td><td><code>dictaminada</code></td></tr><tr><td class="hu">11</td><td style="white-space:nowrap"><b>HU-12</b></td><td><code>unidad.juridica</code></td><td><code>/juridico</code></td><td>Emitir el dictamen «Procede».</td><td><code>factible</code>, con puntaje</td></tr><tr><td class="hu">12</td><td style="white-space:nowrap"><b>HU-13</b></td><td><code style="white-space:nowrap">direccion.restauracion</code></td><td><code>/priorizacion</code></td><td>Revisar el puntaje (tabla general).</td><td>Puntaje visible</td></tr><tr><td class="hu">13</td><td style="white-space:nowrap"><b>HU-14</b></td><td><code style="white-space:nowrap">direccion.restauracion</code></td><td><code>/priorizacion</code></td><td>Generar la propuesta y enviarla al comité.</td><td>Propuesta enviada</td></tr><tr><td class="hu">14</td><td style="white-space:nowrap"><b>HU-15</b></td><td><code>direccion.general</code></td><td><code>/comite</code></td><td>Registrar asistencia, votos y acuerdos, y emitir el acta.</td><td><code>aprobada</code></td></tr><tr><td class="hu">15</td><td style="white-space:nowrap"><b>HU-16</b></td><td><code style="white-space:nowrap">direccion.restauracion</code></td><td><code>/resultados</code></td><td>Publicar los listados. <code>solicitante</code> lo ve en <code>/mi-resultado</code> (HU-28).</td><td>Resultados publicados</td></tr><tr><td class="hu">16</td><td style="white-space:nowrap"><b>HU-17</b></td><td><code style="white-space:nowrap">direccion.restauracion</code> → <code>unidad.juridica</code></td><td><code>/contratos</code></td><td>Elaborar el contrato con las actividades de MFS. Jurídico lo libera para firma.</td><td>Contrato liberado</td></tr><tr><td class="hu">17</td><td style="white-space:nowrap"><b>HU-18</b></td><td><code>solicitante</code> → <code>delegacion.toluca</code></td><td><code>/solicitudes/{id}/contrato</code></td><td>Firmar; la Delegación valida la firma en <code>/contratos</code>.</td><td><code>contratada</code></td></tr><tr><td class="hu">18</td><td style="white-space:nowrap"><b>HU-22</b></td><td><code>finanzas</code></td><td><code>/apoyos</code></td><td>Calcular. Con la modalidad 5: $30,000 (pagos de $21,000 y $9,000).</td><td>Dos ministraciones: 70 % y 30 %</td></tr><tr><td class="hu">19</td><td style="white-space:nowrap"><b>HU-23</b></td><td><code style="white-space:nowrap">direccion.restauracion</code></td><td><code>/pagos</code></td><td>Solicitar la 1.ª ministración (70 %).</td><td>Pago solicitado</td></tr><tr><td class="hu">20</td><td style="white-space:nowrap"><b>HU-24</b></td><td><code>finanzas</code></td><td><code>/pagos</code></td><td>Registrar el pago con cheque, o por depósito si ya hay CLABE (HU-19).</td><td>1.ª ministración pagada; la solicitud sigue <code>contratada</code></td></tr><tr><td class="hu">21</td><td style="white-space:nowrap"><b>HU-58</b></td><td><code>solicitante</code></td><td><code>/entregables</code></td><td>Adjuntar la bitácora en PDF y enviar. Si se elige otra modalidad, el sistema indica el entregable correcto (HU-58-CA-2).</td><td>Entregable «Recibido»</td></tr><tr><td class="hu">22</td><td style="white-space:nowrap"><b>HU-58</b></td><td><code>delegacion.toluca</code></td><td><code>/verificaciones</code></td><td>Revisar y «Aceptar entregable».</td><td><code>verificada</code>, con minuta</td></tr><tr><td class="hu">23</td><td style="white-space:nowrap"><b>HU-23</b></td><td><code style="white-space:nowrap">direccion.restauracion</code></td><td><code>/pagos</code></td><td>Solicitar la última ministración (30 %); pide el entregable aceptado.</td><td>Pago solicitado</td></tr><tr><td class="hu">24</td><td style="white-space:nowrap"><b>HU-24</b></td><td><code>finanzas</code></td><td><code>/pagos</code></td><td>Registrar el pago con cheque o depósito.</td><td><code>pagada</code></td></tr><tr><td class="hu">25</td><td style="white-space:nowrap"><b>HU-26</b></td><td><code style="white-space:nowrap">direccion.restauracion</code></td><td><code>/cierre</code></td><td>Cerrar la convocatoria. Se bloquea si queda algún pago o caso pendiente.</td><td><code>concluida</code></td></tr></tbody></table>
+<h2 style="margin-top:28px;font-size:20px">Caminos alternos</h2>
+<table class="stack"><thead><tr><th>HU</th><th>Usuario</th><th>Pantalla</th><th>Qué hacer</th><th>Debe quedar</th></tr></thead><tbody><tr><td style="white-space:nowrap"><b>HU-08</b></td><td><code>delegacion.toluca</code> → <code>solicitante</code></td><td><code>/plazos</code></td><td>Marcar un documento como faltante al recibir; la persona lo completa dentro del plazo.</td><td><code>con_faltantes</code> → <code>recibida</code>; si vence, <code>desechada</code></td></tr><tr><td style="white-space:nowrap"><b>HU-19</b></td><td><code>solicitante</code></td><td><code>/solicitudes/{id}/datos-bancarios</code></td><td>Opcional: registrar la CLABE después de firmar.</td><td>Habilita el pago por depósito</td></tr><tr><td style="white-space:nowrap"><b>HU-58</b></td><td><code>delegacion.toluca</code> → <code>solicitante</code></td><td><code>/verificaciones</code></td><td>Devolver el entregable (el motivo es obligatorio); la persona envía otro en <code>/entregables</code>.</td><td>Sigue <code>contratada</code>; vuelve al paso 21</td></tr><tr><td style="white-space:nowrap"><b>HU-25</b></td><td><code>unidad.juridica</code></td><td><code>/incumplimientos</code></td><td>Registrar suspensión o baja con evidencia sobre una solicitud <code>contratada</code> o <code>verificada</code>.</td><td><code>suspendida</code> o <code>baja</code></td></tr><tr><td style="white-space:nowrap"><b>HU-35</b></td><td><code>direccion.general</code></td><td><code>/sustituciones</code></td><td>Reasignar el recurso de la baja a una solicitud en <code>lista_espera</code>.</td><td>La sustituta pasa a <code>aprobada</code> y sigue en el paso 16</td></tr></tbody></table>
+</div></section>
+<section class="band" style="background:var(--band0)"><div class="wrap">
+<h2>Trazabilidad: historia, necesidad y pantalla</h2>
+<p class="lead">Una fila por historia del diagrama. Títulos, roles y necesidades salen de <code>Backlog_PROBOSQUE_v5.xlsx</code> (Drive, modificado el 2026-12-10); «Módulo» compara el del backlog con los que <code>PROBOSQUE_Modulos_Trazabilidad.xlsx</code> (hoja «Necesidades») asigna a esa necesidad. Los usuarios y permisos son los de <code>backend/app/semillas/roles.py</code>.</p>
+<p class="lead"><b>✱ El backlog no marca para MFS:</b> HU-03, HU-09, HU-10, HU-14, HU-23, HU-24, HU-26, HU-28. Siguen en el diagrama porque el sistema las aplica a todos los programas; la HU-01 es habilitador, sin marca para ninguno.</p>
+<table class="stack"><thead><tr><th>HU</th><th>Paso</th><th>Necesidad del programa</th><th>Módulo</th><th>Rol</th><th>Pantalla</th><th>Camino</th></tr></thead><tbody><tr><td class="hu">HU-01</td><td>Acceso al sistema según rol y programa</td><td><span class="w0">Habilitador: sin necesidad numerada</span></td><td>Transversal</td><td>persona usuaria interna de PROBOSQUE (R06–R12)</td><td><code>/ingresar</code></td><td><span class="c transversal">Transversal</span></td></tr><tr><td class="hu">HU-02</td><td>Consultar convocatoria, requisitos, formatos y delegación</td><td><b>MFS-N01</b> · Consulta de modalidades y requisitos</td><td>M01 <span class="okm">coincide</span><br><span class="w0">matriz: M01</span></td><td>persona solicitante (núcleo agrario o propietaria/poseedora, R01/R02)</td><td><code>/programas/manejo_forestal_sustentable</code></td><td><span class="c principal">Principal</span></td></tr><tr><td class="hu">HU-03 ✱</td><td>Publicar reglas de operación y convocatorias con su vigencia</td><td><span class="warn">El backlog no la marca para MFS</span></td><td>M01</td><td>Dirección General de PROBOSQUE (R11)</td><td><code>/admin/publicaciones</code></td><td><span class="c principal">Principal</span></td></tr><tr><td class="hu">HU-04</td><td>Llenar Solicitud Única y Registro de Información en línea</td><td><b>MFS-N02</b> · Llenado de la Solicitud Única (FO-PB-501, A o B por confirmar) y del Registro de Información (FO-PB-502)</td><td>M02 <span class="okm">coincide</span><br><span class="w0">matriz: M02</span></td><td>persona solicitante (núcleo agrario o propietaria/poseedora, R01/R02)</td><td><code>/solicitudes/nueva</code></td><td><span class="c principal">Principal</span></td></tr><tr><td class="hu">HU-05</td><td>Cargar documentos de identidad y representación</td><td><b>MFS-N03</b> · Carga de identidad y representación</td><td>M02 <span class="okm">coincide</span><br><span class="w0">matriz: M02</span></td><td>persona solicitante (núcleo agrario o propietaria/poseedora, R01/R02)</td><td><code>asistente de solicitud</code></td><td><span class="c principal">Principal</span></td></tr><tr><td class="hu">HU-06</td><td>Cargar documentos de propiedad, posesión y requisitos por modalidad</td><td><b>MFS-N04</b> · Carga de documentos por modalidad</td><td>M02 <span class="okm">coincide</span><br><span class="w0">matriz: M02</span></td><td>persona solicitante (núcleo agrario o propietaria/poseedora, R01/R02)</td><td><code>/solicitudes/{id}/confirmacion</code></td><td><span class="c principal">Principal</span></td></tr><tr><td class="hu">HU-07</td><td>Recibir solicitudes, generar folio y acuse</td><td><b>MFS-N07</b> · Recepción de solicitudes y generación de folio</td><td>M02 <span class="okm">coincide</span><br><span class="w0">matriz: M02, M03</span></td><td>Delegación Regional Forestal (R06)</td><td><code>/recepcion</code></td><td><span class="c principal">Principal</span></td></tr><tr><td class="hu">HU-08</td><td>Notificar documentación faltante y controlar el plazo para completarla</td><td><b>MFS-N07</b> · Recepción de solicitudes y generación de folio</td><td>M03 <span class="okm">coincide</span><br><span class="w0">matriz: M02, M03</span></td><td>Delegación Regional Forestal (R06)</td><td><code>/plazos</code></td><td><span class="c alterno">Alterno</span></td></tr><tr><td class="hu">HU-09 ✱</td><td>Agendar visita técnica y registrar el diagnóstico del predio</td><td><span class="warn">El backlog no la marca para MFS</span></td><td>M04</td><td>Delegación Regional Forestal (R06) y Coordinador de tecnicos (Nuevo RX)<br><span class="w0">en el sistema lo hace <code>tecnico.campo</code> (o <code>tecnico.campo2</code>); <code>coordinador.tecnico</code> supervisa</span></td><td><code>/visitas</code></td><td><span class="c principal">Principal</span></td></tr><tr><td class="hu">HU-10 ✱</td><td>Levantar polígono georreferenciado y validar condiciones del predio</td><td><span class="warn">El backlog no la marca para MFS</span></td><td>M04</td><td>Delegación Regional Forestal (R06)<br><span class="w0">en el sistema lo hace <code>tecnico.campo</code></span></td><td><code>/poligonos</code></td><td><span class="c principal">Principal</span></td></tr><tr><td class="hu">HU-10.5</td><td>Validación del polígono</td><td>No está en el backlog: corrección del profesor</td><td>M04</td><td>Delegación Regional Forestal (R06)</td><td><code>/poligonos</code></td><td><span class="c principal">Principal</span></td></tr><tr><td class="hu">HU-11</td><td>Emitir dictamen técnico de elegibilidad</td><td><b>MFS-N08</b> · Dictamen técnico y puntaje</td><td>M06 <span class="okm">coincide</span><br><span class="w0">matriz: M06</span></td><td>Dirección de Restauración y Fomento Forestal (R07)<br><span class="w0">en el sistema lo hace <code>tecnico.dictaminador</code></span></td><td><code>/dictamenes</code></td><td><span class="c principal">Principal</span></td></tr><tr><td class="hu">HU-12</td><td>Emitir dictamen jurídico</td><td><b>MFS-N09</b> · Dictamen jurídico</td><td>M06 <span class="okm">coincide</span><br><span class="w0">matriz: M06</span></td><td>Unidad Jurídica (R08)</td><td><code>/juridico</code></td><td><span class="c principal">Principal</span></td></tr><tr><td class="hu">HU-13</td><td>Calcular puntaje de priorización con tabla por programa</td><td><b>MFS-N08</b> · Dictamen técnico y puntaje</td><td>M06 <span class="okm">coincide</span><br><span class="w0">matriz: M06</span></td><td>Dirección de Restauración y Fomento Forestal (R07)</td><td><code>/priorizacion</code></td><td><span class="c principal">Principal</span></td></tr><tr><td class="hu">HU-14 ✱</td><td>Priorizar, asignar según presupuesto y mantener lista de espera</td><td><span class="warn">El backlog no la marca para MFS</span></td><td>M06</td><td>Dirección de Restauración y Fomento Forestal (R07)</td><td><code>/priorizacion</code></td><td><span class="c principal">Principal</span></td></tr><tr><td class="hu">HU-15</td><td>Aprobar solicitudes y registrar acuerdos del comité</td><td><b>MFS-N11</b> · Aprobación de solicitudes</td><td>M07 <span class="okm">coincide</span><br><span class="w0">matriz: M07</span></td><td>Comité de Admisión y Seguimiento (R10)<br><span class="w0">en el sistema lo hace <code>direccion.general</code></span></td><td><code>/comite</code></td><td><span class="c principal">Principal</span></td></tr><tr><td class="hu">HU-16</td><td>Publicar listados de resultados y lista de espera</td><td><b>MFS-N12</b> · Publicación de resultados y padrón</td><td>M01 <span class="okm">coincide</span><br><span class="w0">matriz: M01</span></td><td>Dirección de Restauración y Fomento Forestal (R07)</td><td><code>/resultados</code></td><td><span class="c principal">Principal</span></td></tr><tr><td class="hu">HU-17</td><td>Elaborar contrato, convenio o adenda y revisarlo jurídicamente</td><td><b>MFS-N13</b> · Formalización de contratos y convenios</td><td>M08 <span class="okm">coincide</span><br><span class="w0">matriz: M08</span></td><td>Dirección de Restauración y Fomento Forestal (R07)</td><td><code>/contratos</code></td><td><span class="c principal">Principal</span></td></tr><tr><td class="hu">HU-18</td><td>Firmar el contrato dentro del plazo</td><td><b>MFS-N14</b> · Firma de contrato y registro bancario</td><td>M08 <span class="okm">coincide</span><br><span class="w0">matriz: M08</span></td><td>persona beneficiaria (R01/R02/R03)</td><td><code>/solicitudes/{id}/contrato, /contratos/{id}</code></td><td><span class="c principal">Principal</span></td></tr><tr><td class="hu">HU-19</td><td>Registrar datos bancarios o CLABE</td><td><b>MFS-N14</b> · Firma de contrato y registro bancario</td><td>M08 <span class="okm">coincide</span><br><span class="w0">matriz: M08</span></td><td>persona beneficiaria (R01/R02/R03)</td><td><code>/solicitudes/{id}/datos-bancarios</code></td><td><span class="c alterno">Alterno</span></td></tr><tr><td class="hu">HU-22</td><td>Calcular apoyos y ministraciones por programa</td><td><b>MFS-N16</b> · Pago de ministraciones</td><td>M10 <span class="okm">coincide</span><br><span class="w0">matriz: M10</span></td><td>Dirección de Administración y Finanzas (R09)</td><td><code>/apoyos</code></td><td><span class="c principal">Principal</span></td></tr><tr><td class="hu">HU-23 ✱</td><td>Generar solicitud de pago con soporte, solo con contrato firmado</td><td><span class="warn">El backlog no la marca para MFS</span></td><td>M10</td><td>Dirección de Restauración y Fomento Forestal (R07)</td><td><code>/pagos</code></td><td><span class="c principal">Principal</span></td></tr><tr><td class="hu">HU-24 ✱</td><td>Emitir pagos por cheque o depósito en máximo cinco días hábiles</td><td><span class="warn">El backlog no la marca para MFS</span></td><td>M10</td><td>Fiduciaria del FIPASAHEM (R23)<br><span class="w0">en el sistema lo hace <code>finanzas</code></span></td><td><code>/pagos</code></td><td><span class="c principal">Principal</span></td></tr><tr><td class="hu">HU-25</td><td>Registrar incumplimientos, suspensiones y bajas</td><td><b>MFS-N18</b> · Incumplimientos, cambios y reintegros</td><td>M11 <span class="okm">coincide</span><br><span class="w0">matriz: M11</span></td><td>Unidad Jurídica (R08)</td><td><code>/incumplimientos</code></td><td><span class="c alterno">Alterno</span></td></tr><tr><td class="hu">HU-26 ✱</td><td>Cerrar resultados del ejercicio</td><td><span class="warn">El backlog no la marca para MFS</span></td><td>M07</td><td>Dirección de Restauración y Fomento Forestal (R07)</td><td><code>/cierre</code></td><td><span class="c principal">Principal</span></td></tr><tr><td class="hu">HU-28 ✱</td><td>Consultar el resultado de mi solicitud</td><td><span class="warn">El backlog no la marca para MFS</span></td><td>M01</td><td>persona solicitante (núcleo agrario o propietaria/poseedora, R01/R02)</td><td><code>/mi-resultado</code></td><td><span class="c transversal">Transversal</span></td></tr><tr><td class="hu">HU-30</td><td>Mantener el padrón de personas beneficiarias</td><td><b>MFS-N12</b> · Publicación de resultados y padrón</td><td>M01 <span class="okm">coincide</span><br><span class="w0">matriz: M01</span></td><td>Dirección de Restauración y Fomento Forestal (R07)</td><td>/cierre (parcial: padrón en PDF)</td><td><span class="c transversal">Fuera del flujo</span></td></tr><tr><td class="hu">HU-32</td><td>Controlar lo pagado y lo pendiente por beneficiario</td><td><b>MFS-N16</b> · Pago de ministraciones</td><td>M10 <span class="okm">coincide</span><br><span class="w0">matriz: M10</span></td><td>Dirección de Administración y Finanzas (R09)</td><td>sin construir</td><td><span class="c transversal">Fuera del flujo</span></td></tr><tr><td class="hu">HU-34</td><td>Gestionar reintegros</td><td><b>MFS-N18</b> · Incumplimientos, cambios y reintegros</td><td>M11 <span class="okm">coincide</span><br><span class="w0">matriz: M11</span></td><td>Dirección de Administración y Finanzas (R09)</td><td>sin construir</td><td><span class="c transversal">Fuera del flujo</span></td></tr><tr><td class="hu">HU-35</td><td>Sustituir beneficiarios con lista de espera y reasignar recursos</td><td><b>MFS-N18</b> · Incumplimientos, cambios y reintegros</td><td>M11 <span class="okm">coincide</span><br><span class="w0">matriz: M11</span></td><td>Comité de Admisión y Seguimiento (R10)<br><span class="w0">en el sistema lo hace <code>direccion.general</code></span></td><td><code>/sustituciones</code></td><td><span class="c alterno">Alterno</span></td></tr><tr><td class="hu">HU-38</td><td>Auditoría, quejas y transparencia</td><td><b>MFS-N19</b> · Auditoría, quejas y transparencia</td><td>M09<br><span class="w0">matriz: sin módulo</span></td><td>Órgano de control o de planeación (R14)</td><td>sin construir</td><td><span class="c transversal">Fuera del flujo</span></td></tr><tr><td class="hu">HU-45</td><td>Registrar prestadores de servicios técnicos y certificadoras</td><td><b>MFS-N06</b> · Registro de prestadores y certificadoras</td><td>M02 <span class="okm">coincide</span><br><span class="w0">matriz: M02</span></td><td>actor técnico externo (PSTF/PSF o certificadora, R04)</td><td>sin construir</td><td><span class="c transversal">Fuera del flujo</span></td></tr><tr><td class="hu">HU-46</td><td>Cargar polígonos georreferenciados (shapefile)</td><td><b>MFS-N05</b> · Carga de polígonos georreferenciados (shapefile)</td><td>M02 <span class="okm">coincide</span><br><span class="w0">matriz: M02, M04</span></td><td>persona solicitante con apoyo de un técnico externo (R01/R02 y R04)</td><td>asistente de solicitud (parcial: en PDF)</td><td><span class="c transversal">Fuera del flujo</span></td></tr><tr><td class="hu">HU-47</td><td>Integrar grupos de certificación FSC</td><td><b>MFS-N10</b> · Integración de grupos de certificación FSC</td><td>M02 <span class="okm">coincide</span><br><span class="w0">matriz: M02</span></td><td>representante de grupo de certificación (R01/R02)</td><td>sin construir</td><td><span class="c transversal">Fuera del flujo</span></td></tr><tr><td class="hu">HU-58</td><td>Entregar bitácora o plan de auditoría de certificación</td><td><b>MFS-N15</b> · Entrega de entregables</td><td>M09 <span class="okm">coincide</span><br><span class="w0">matriz: M09</span></td><td>persona beneficiaria (R01/R02/R03)</td><td><code>/entregables</code><br><code>/verificaciones</code> (revisión)</td><td><span class="c principal">Principal</span></td></tr><tr><td class="hu">HU-59</td><td>Registrar seguimiento, capacitación y supervisión del proyecto</td><td><b>MFS-N17</b> · Seguimiento, capacitación y supervisión</td><td>M04 <span class="okm">coincide</span><br><span class="w0">matriz: M04</span></td><td>Delegación Regional Forestal (R06)</td><td>sin construir</td><td><span class="c transversal">Fuera del flujo</span></td></tr><tr><td class="hu">HU-60</td><td>Registrar cambios, ampliaciones de plazo y cambios de modalidad</td><td><b>MFS-N18</b> · Incumplimientos, cambios y reintegros</td><td>M11 <span class="okm">coincide</span><br><span class="w0">matriz: M11</span></td><td>Comité de Admisión y Seguimiento (R10)</td><td>sin construir</td><td><span class="c transversal">Fuera del flujo</span></td></tr><tr><td class="hu">HU-61</td><td>Consultar estadística e indicadores del programa</td><td><b>MFS-N20</b> · Estadística del programa</td><td>M09 <span class="okm">coincide</span><br><span class="w0">matriz: M09</span></td><td>Dirección de Restauración y Fomento Forestal (R07)</td><td>sin construir</td><td><span class="c transversal">Fuera del flujo</span></td></tr></tbody></table>
+<p class="foot" style="margin-top:18px">Lo provisional o por confirmar está en <code>docs/sah-mfs/README.md</code> y en <code>docs/decisiones.md</code> (sección «SAH y MFS»). Corte: 2026-12-14.</p>
+</div></section>
+</body></html>

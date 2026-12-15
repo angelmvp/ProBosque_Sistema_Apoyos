@@ -73,3 +73,18 @@ class Acuse(Base):
     archivo_id: Mapped[int] = mapped_column(ForeignKey("archivos.id"))
     __table_args__ = (UniqueConstraint("solicitud_id", "tipo", name="uq_acuse_solicitud_tipo"),)
     generado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class RegistroRefrendo(Base):
+    """Registro previo de apoyo (años anteriores) contra el que se valida el folio de refrendo. Datos ficticios."""
+    __tablename__ = "registros_refrendo"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    anio: Mapped[int] = mapped_column(Integer)
+    folio: Mapped[str] = mapped_column(String(40))
+    curp: Mapped[str] = mapped_column(String(18))
+    nombre: Mapped[str] = mapped_column(String(200))
+    programa_clave: Mapped[str] = mapped_column(String(60))
+    predio: Mapped[str] = mapped_column(String(200), default="")
+    superficie_ha: Mapped[Decimal | None] = mapped_column(Numeric(10, 3), nullable=True)
+    municipio: Mapped[str] = mapped_column(String(120), default="")
+    __table_args__ = (UniqueConstraint("anio", "folio", name="uq_registro_refrendo_anio_folio"),)

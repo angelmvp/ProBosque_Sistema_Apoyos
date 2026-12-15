@@ -5,7 +5,7 @@ export type Acuerdo = { solicitud_id: number; expediente_id: number | null; posi
 export type Integrante = { id: number; nombre: string; cargo: string; presente: boolean; voto: string | null };
 export type Detalle = {
   convocatoria: { programa: string; titulo: string };
-  priorizacion: { estado: string; presupuesto_total: string; cupos_maximos: number };
+  priorizacion: { estado: string; presupuesto_total: string; presupuesto_publicado: string; monto_autorizado: string; monto_autorizado_editado: boolean; editable: boolean };
   acta: { estado: string; numero_acuerdo: string; fecha_sesion: string | null; quorum_requerido: number };
   integrantes: Integrante[]; acuerdos: Acuerdo[]; nota: string;
   listados: { aprobados: { folio: string; nombre: string }[]; lista_espera: { folio: string; nombre: string }[]; no_procedentes: { folio: string; nombre: string; motivo: string }[] };

@@ -15,6 +15,7 @@ type RecepcionDetalle = {
   datos_501: Record<string, unknown>; datos_502: Record<string, unknown>;
   documentos: RequisitoSolicitud[];
   acuse_disponible: boolean; acuse_envio_disponible: boolean; acuse_recepcion_activo: boolean;
+  descarga_word_activa: boolean;
   puede_generar_folio: boolean; pendientes_revision: string[];
   revision: { observacion: string };
 };
@@ -142,13 +143,16 @@ function Contenido() {
           <Seccion titulo="Solicitud Única (FO-PB-501)"><ListaDatos datos={solicitud.datos_501} /></Seccion>
           <Seccion titulo="Registro de Información (FO-PB-502)"><ListaDatos datos={solicitud.datos_502} /></Seccion>
           <Seccion titulo="Solicitud llena">
-            <p className="s2-nota">Los formatos oficiales con los datos que capturó la persona solicitante, en Word.</p>
-            <div className="acciones">
-              <a className="s2-boton secundario" href={`/api/recepcion/solicitudes/${id}/formatos/fo-pb-501a`}>
-                Descargar Solicitud Única (FO-PB-501-A)</a>
-              <a className="s2-boton secundario" href={`/api/recepcion/solicitudes/${id}/formatos/fo-pb-502`}>
-                Descargar Registro de Información (FO-PB-502)</a>
-            </div>
+            <p className="s2-nota">Los formatos oficiales con los datos que capturó la persona solicitante.</p>
+            {[["fo-pb-501a", "Solicitud Única (FO-PB-501-A)"], ["fo-pb-502", "Registro de Información (FO-PB-502)"]]
+              .map(([clave, nombre]) => (
+                <div className="s2-formato" key={clave}>
+                  <a className="s2-boton secundario" href={`/api/recepcion/solicitudes/${id}/formatos/${clave}?formato=pdf`}>
+                    Descargar {nombre} en PDF</a>
+                  {solicitud.descarga_word_activa &&
+                    <a href={`/api/recepcion/solicitudes/${id}/formatos/${clave}?formato=docx`}>en Word</a>}
+                </div>
+              ))}
           </Seccion>
         </div>
 

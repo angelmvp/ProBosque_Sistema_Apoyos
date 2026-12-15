@@ -1,13 +1,13 @@
 /** HU-13 y HU-14: forma de lo que devuelve la API de priorización. */
 export type Criterio = { clave: string; criterio: string; puntos: number; maximo: number; origen: string; dato: string };
 export type Puntajes = {
-  convocatoria: { programa: string; titulo: string; presupuesto_total: string | null; cupos_maximos: number | null;
+  convocatoria: { programa: string; titulo: string; presupuesto_total: string | null;
     tarifa_por_ha: string | null; datos_completos: boolean; propuesta: string | null };
   puntajes: { solicitud_id: number; folio: string; nombre: string; puntaje: { total: number; maximo: number; congelado: boolean; detalle: Criterio[] } | null }[];
   nota: string;
 };
 export type Propuesta = {
-  estado: string; presupuesto_total: string; cupos_maximos: number; total_asignado: string; cupos_usados: number; nota: string;
+  estado: string; presupuesto_total: string; presupuesto_publicado: string; monto_autorizado: string | null; monto_editable: boolean; total_asignado: string; asignadas: number; nota: string;
   items: { solicitud_id: number; posicion: number; folio: string; nombre: string; puntaje: number; monto: string;
     resultado_propuesto: string; motivo: string; orden_lista_espera: number | null; presupuesto_restante: string }[];
 };

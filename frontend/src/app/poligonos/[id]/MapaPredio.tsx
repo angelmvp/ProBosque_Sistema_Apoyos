@@ -47,6 +47,10 @@ export default function MapaPredio({ vertices, zonas, mostrarMunicipio, mostrarC
     const calles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
       { maxZoom: 19, attribution: "© OpenStreetMap" });
     L.control.layers({ "Satélite": satelite, "Calles": calles }).addTo(m);
+    // Internet inestable (2026-12-13): Leaflet va empacado con la app; si no llegan las imágenes del satélite se
+    // prueba con calles y, si tampoco, se avisa. Los vértices se siguen marcando sobre el fondo liso.
+    satelite.once("tileerror", () => { if (m.hasLayer(satelite) && !m.hasLayer(calles)) { m.removeLayer(satelite); calles.addTo(m); } });
+    calles.once("tileerror", () => m.attributionControl.setPrefix("Sin imágenes de mapa (sin internet): los vértices se siguen marcando"));
     if (!soloLectura) m.on("click", (e: L.LeafletMouseEvent) => llamadas.current.onAgregar?.({ lat: aTexto(e.latlng.lat), lon: aTexto(e.latlng.lng) }));
     capaZona.current = L.layerGroup().addTo(m);
     capa.current = L.layerGroup().addTo(m);

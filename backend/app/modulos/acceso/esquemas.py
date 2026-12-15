@@ -42,3 +42,16 @@ class SesionSalida(BaseModel):
     menu: list[OpcionMenuSalida]
     bloques: list[BloqueInicioSalida]
     minutos_inactividad: int
+
+
+class PendienteSalida(BaseModel):
+    clave: str
+    bloque: str
+    ruta: str
+    titulo: str
+    detalle: str
+
+
+class PendientesSalida(BaseModel):
+    activas: bool
+    pendientes: list[PendienteSalida]

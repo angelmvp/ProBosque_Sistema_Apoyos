@@ -24,7 +24,6 @@ class Publicacion(Base):
     creada_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.now)
     # Datos de la priorización (HU-14); nulos hasta que la Dirección los captura.
     presupuesto_total: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)
-    cupos_maximos: Mapped[int | None] = mapped_column(Integer, nullable=True)
     tarifa_por_ha: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)
     programa: Mapped[Programa] = relationship(lazy="joined")
     archivos: Mapped[list["PublicacionArchivo"]] = relationship(

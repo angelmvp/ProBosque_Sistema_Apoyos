@@ -3,17 +3,19 @@ from datetime import datetime
 import re
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.nucleo.configuracion import obtener_configuracion
 from app.nucleo.excepciones import AccesoDenegado, Conflicto, DatosInvalidos, NoEncontrado
+from app.servicios import programas
 from app.servicios.apoyos import calculo as apoyos
 from app.servicios.archivos.almacenamiento import guardar_documento_solicitud, guardar_archivo
 from app.servicios.archivos.modelos import Archivo
 from app.servicios.autenticacion.modelos import Usuario
 from app.servicios.bitacora.servicio import registrar
 from app.servicios.catalogo import servicio as catalogo
+from app.servicios.cierre.guardia import exigir_abierta_para_solicitar
 from app.servicios.catalogo.modelos import Municipio, Programa
 from app.servicios.expedientes.modelos import Expediente, ExpedienteDocumento
 from app.servicios.publicacion import servicio as publicaciones
@@ -24,7 +26,7 @@ from app.servicios.requisitos.servicio import (
     guardar_superficies,
 )
 from app.servicios.solicitudes import folios, identidad
-from app.servicios.solicitudes.modelos import Acuse, Folio, Recepcion, Solicitud
+from app.servicios.solicitudes.modelos import Acuse, Folio, Recepcion, RegistroRefrendo, Solicitud
 from app.servicios.solicitudes.pdf import construir_pdf
 
 ZONA = ZoneInfo("America/Mexico_City")
@@ -80,6 +82,10 @@ def crear(sesion: Session, usuario: Usuario, programa_id: int, municipio_id: int
     programa = sesion.get(Programa, programa_id)
     if programa is None or not programa.solicitud_en_linea:
         raise DatosInvalidos("El programa no admite solicitudes en línea.")
+    # Corte de la convocatoria (2026-12-13): cerrada, nadie empieza una solicitud; el aviso lo explica.
+    for publicada in publicaciones.publicadas_de_programa(sesion, programa_id):
+        if publicaciones.estado_de(publicada) == publicaciones.VIGENTE:
+            exigir_abierta_para_solicitar(sesion, publicada.id)
     # Un solo borrador activo por usuario (por confirmar si debe ser por programa).
     existente = borrador_de(sesion, usuario)
     if existente is not None:
@@ -161,8 +167,6 @@ def estampar_502(solicitud: Solicitud, datos: dict) -> dict:
     datos = dict(datos)
     for obsoleto in ("folio_refrendo_2023", "folio_refrendo_2024", "folio_refrendo_2025"):
         datos.pop(obsoleto, None)
-    if datos.get("tipo_identificacion") == "CURP":
-        datos["folio_identificacion"] = str(datos.get("curp", "")).strip().upper()
     deducidos = identidad.deducir(datos)
     if deducidos:
         # El sexo ya no se captura: se toma de la CURP o de la clave de elector.
@@ -291,8 +295,10 @@ def validar_501(solicitud: Solicitud, sesion: Session | None = None) -> None:
         datos.get("tipo_certificado", "")
     ).strip():
         errores.append({"campo": "datos_501.tipo_certificado", "mensaje": "Campo obligatorio"})
+    errores.extend(_validar_programa(solicitud.programa.clave, datos, superficie_total))
     errores.extend(_validar_refrendo(datos, anios_previos(
-        folios.anio_de(sesion, solicitud) if sesion is not None else datetime.now(ZONA).year)))
+        folios.anio_de(sesion, solicitud) if sesion is not None else datetime.now(ZONA).year),
+        sesion, str((solicitud.datos_502 or {}).get("curp", "")).strip().upper()))
     if datos.get("otro_programa_beneficiado") == "si" and not str(
         datos.get("otro_programa_detalle", "")
     ).strip():
@@ -300,11 +306,48 @@ def validar_501(solicitud: Solicitud, sesion: Session | None = None) -> None:
     _error_campos(errores, "Revisa los campos obligatorios de la Solicitud Única.")
 
 
+def _validar_programa(programa_clave: str, datos: dict, superficie_total: float) -> list[dict[str, str]]:
+    """Reglas de la solicitud propias de SAH (superficie mínima) y MFS (modalidad y su rango de superficie)."""
+    if programa_clave == programas.SAH and 0 < superficie_total < programas.MINIMO_HA_SAH:
+        return [{"campo": "datos_501.superficie_total",
+                 "mensaje": f"El programa pide al menos {programas.MINIMO_HA_SAH} ha."}]
+    if programa_clave != programas.MFS:
+        return []
+    modalidad = programas.modalidad_de(datos)
+    if modalidad is None:
+        return [{"campo": "datos_501.mfs_modalidad", "mensaje": "Elige la modalidad de apoyo."}]
+    if superficie_total and (
+            (modalidad.mas_de_ha is not None and superficie_total <= modalidad.mas_de_ha)
+            or (modalidad.hasta_ha is not None and superficie_total > modalidad.hasta_ha)):
+        return [{"campo": "datos_501.superficie_total",
+                 "mensaje": f"La superficie no corresponde a la modalidad «{modalidad.nombre}»."}]
+    return []
+
+
 def _ha(valor: float) -> str:
     return f"{valor:.3f}".rstrip("0").rstrip(".")
 
 
-def _validar_refrendo(datos: dict, anios_validos: list[int]) -> list[dict[str, str]]:
+def mensaje_refrendo_inexistente(anio, folio) -> str:
+    return (f"El folio de refrendo «{folio}» del año {anio} no existe en los registros previos para esta persona "
+            "o entidad. Verifica el número; sin un folio válido no puedes continuar.")
+
+
+def buscar_refrendo(sesion: Session, anio, folio: str, curp: str = "") -> RegistroRefrendo | None:
+    """Busca el folio en los registros previos. Con CURP capturada, debe ser de la misma persona o entidad."""
+    try:
+        anio = int(anio)
+    except (TypeError, ValueError):
+        return None
+    registro = sesion.scalar(select(RegistroRefrendo).where(
+        RegistroRefrendo.anio == anio, func.upper(RegistroRefrendo.folio) == str(folio).strip().upper()))
+    if registro is None or (curp and registro.curp.upper() != curp.upper()):
+        return None
+    return registro
+
+
+def _validar_refrendo(datos: dict, anios_validos: list[int], sesion: Session | None = None,
+                      curp: str = "") -> list[dict[str, str]]:
     refrendo = datos.get("refrendo") if isinstance(datos.get("refrendo"), dict) else {}
     errores: list[dict[str, str]] = []
     if refrendo.get("aplica") != "si":
@@ -325,9 +368,12 @@ def _validar_refrendo(datos: dict, anios_validos: list[int]) -> list[dict[str, s
                             f"a la convocatoria ({', '.join(map(str, anios_validos))})."})
         elif anio in vistos:
             errores.append({"campo": f"{campo}.anio", "mensaje": "El año ya está repetido."})
+            continue
         vistos.add(anio)
         if not str(fila.get("folio", "")).strip():
             errores.append({"campo": f"{campo}.folio", "mensaje": "Campo obligatorio"})
+        elif sesion is not None and anio in anios_validos and buscar_refrendo(sesion, anio, fila["folio"], curp) is None:
+            errores.append({"campo": f"{campo}.folio", "mensaje": mensaje_refrendo_inexistente(anio, fila["folio"])})
     return errores
 
 
@@ -362,6 +408,13 @@ def _validar_cp_e_identificacion(sesion: Session, datos: dict) -> list[dict[str,
         errores.append({"campo": "datos_502.codigo_postal",
                         "mensaje": "El código postal no está en el catálogo de SEPOMEX."})
     folio = str(datos.get("folio_identificacion", "")).strip()
+    tipo_id = datos.get("tipo_identificacion")
+    if tipo_id == "CURP":  # la CURP no es una identificación oficial (2026-12-13): se acepta INE o pasaporte
+        errores.append({"campo": "datos_502.tipo_identificacion",
+                        "mensaje": "La CURP no es una identificación oficial: elige INE o pasaporte."})
+    elif tipo_id == "Pasaporte" and folio and not re.fullmatch(r"[A-Za-z]\d{8}", folio):
+        errores.append({"campo": "datos_502.folio_identificacion",
+                        "mensaje": "Ingresa el número de pasaporte: una letra y 8 dígitos."})
     if datos.get("tipo_identificacion") == "INE" and folio and identidad.desde_clave_elector(folio) is None:
         errores.append({"campo": "datos_502.folio_identificacion",
                         "mensaje": "Ingresa la clave de elector de 18 caracteres como aparece en la credencial."})
@@ -540,6 +593,7 @@ def quitar_documento(sesion: Session, solicitud: Solicitud, requisito_clave: str
 def enviar(sesion: Session, solicitud: Solicitud, usuario: Usuario) -> Solicitud:
     if solicitud.estado != "borrador":
         raise Conflicto("La solicitud ya fue enviada.")
+    exigir_abierta_para_solicitar(sesion, solicitud.publicacion_id)
     validar_501(solicitud, sesion)
     validar_502(sesion, solicitud)
     pendientes = faltantes(
@@ -660,6 +714,8 @@ def recibir(sesion: Session, solicitud: Solicitud, usuario: Usuario, *,
     if acuse_recepcion_activo():
         generar_acuse(sesion, solicitud, usuario, tipo="recepcion")
     _vincular_documentos_expediente(sesion, solicitud, expediente)
+    from app.servicios.seguimiento import requerimientos  # import local: seguimiento importa a solicitudes
+    requerimientos.minuta_de_faltantes(sesion, solicitud, expediente, usuario)
     registrar(sesion, accion="solicitud_recibida", recurso=f"solicitud:{solicitud.id}",
               resultado="exitoso", detalle=folio.valor, usuario_id=usuario.id)
     # HU-09 (corrección del profesor): con el folio, la solicitud entra sola a la cola de visitas.
@@ -767,7 +823,7 @@ def _pdf_acuse(sesion: Session, solicitud: Solicitud, tipo: str, folio: str | No
             "Este acuse NO es el folio definitivo: el folio se asigna cuando la Delegación recibe la solicitud.",
             "El trámite es gratuito.",
         ]
-        return construir_pdf(lineas)
+        return construir_pdf(lineas, [(_nombre_solicitante(solicitud), "Persona solicitante")])
     documentos = [f"Documento {item['numero']}: {item['nombre']}"
                   for item in documentos_a_revisar(sesion, solicitud) if item["entregado"] or item["archivo_id"]]
     fecha = (solicitud.recibida_en or datetime.now(ZONA)).astimezone(ZONA).strftime("%d/%m/%Y %H:%M")
@@ -784,4 +840,9 @@ def _pdf_acuse(sesion: Session, solicitud: Solicitud, tipo: str, folio: str | No
         "El trámite es gratuito.",
         "La recepción no implica compromiso de otorgar el apoyo.",
     ]
-    return construir_pdf(lineas)
+    recepcion = sesion.scalar(select(Recepcion).where(Recepcion.solicitud_id == solicitud.id))
+    receptor = sesion.get(Usuario, recepcion.receptor_id) if recepcion else None
+    return construir_pdf(lineas, [
+        (" ".join(filter(None, [receptor.nombre, receptor.apellido_paterno, receptor.apellido_materno]))
+         if receptor else "", "Recibió · Delegación Regional Forestal"),
+        (_nombre_solicitante(solicitud), "Persona solicitante")])

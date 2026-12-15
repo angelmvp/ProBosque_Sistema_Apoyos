@@ -24,6 +24,23 @@ class LandUseTilesTest(unittest.TestCase):
         self.assertEqual(query['year'], ['2025'])
         self.assertEqual({int(v) for v in query['pixelValue']}, LEAVES)
 
+    def test_sin_internet_entrega_el_ultimo_mapa_guardado(self):
+        now, fallo = [1000.0], [False]
+        def fetch(url):
+            if fallo[0]: raise URLError('sin red')
+            return {'url': GOOD}
+        tiles = LandUseTiles(MANIFEST, fetch=fetch, clock=lambda: now[0], sleep=lambda s: None) \
+            if 'sleep' in LandUseTiles.__init__.__code__.co_varnames else LandUseTiles(MANIFEST, fetch=fetch, clock=lambda: now[0])
+        tiles.sleep = lambda s: None
+        self.assertEqual(tiles.template('15110', '2025')['tiles'], GOOD)
+        now[0] += 4 * 3600
+        fallo[0] = True
+        viejo = tiles.template('15110', '2025')
+        self.assertTrue(viejo['stale'])
+        self.assertEqual(viejo['tiles'], GOOD)
+        with self.assertRaises(TileError):
+            tiles.template('15', '2025')
+
     def test_plantilla_valida_y_cache(self):
         calls, now = [], [1000.0]
         tiles = LandUseTiles(MANIFEST, fetch=lambda url: calls.append(url) or {'url': GOOD}, clock=lambda: now[0])

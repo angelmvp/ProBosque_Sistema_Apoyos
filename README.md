@@ -2,7 +2,7 @@
 
 Sistema web para gestionar los programas de apoyo forestal de PROBOSQUE (Estado de México): consulta de convocatorias, publicación de reglas y acceso por rol. **Proyecto universitario. Sprint en curso: Sprint 3.** El historial de sprints, las historias de usuario por sprint y los pendientes están en [docs/estado-del-repo.md](docs/estado-del-repo.md).
 
-**Tecnologías:** FastAPI (Python) · Next.js + React (TypeScript) · PostgreSQL 16 · pgAdmin · Docker. Módulo independiente de masa forestal: Python + SQLite, sin Docker.
+**Tecnologías:** FastAPI (Python) · Next.js + React (TypeScript) · PostgreSQL 16 · pgAdmin · Docker. Módulo independiente de masa forestal: Python + SQLite (lo arranca el mismo Docker Compose).
 
 ## Lo más reciente (Sprint 3)
 
@@ -21,7 +21,7 @@ Sistema web para gestionar los programas de apoyo forestal de PROBOSQUE (Estado 
 
 Los correos se guardan siempre en la bandeja de salida; solo se envían si configuras `SMTP_SERVIDOR`. Con `HABILITAR_AUTOLLENADO=true` (solo desarrollo) hay un botón de autollenado en la solicitud para pruebas.
 
-Masa forestal se ejecuta aparte de Docker (Python en su propio `.venv`); ver su README. Las historias anteriores (HU-01 a HU-07) están documentadas en `docs/sprint-1/` y `docs/sprint-2/` y listadas en el estado del repositorio.
+Masa forestal arranca con `docker compose up` en http://127.0.0.1:4173/ y también puede correr sin Docker; ver su README. Las historias anteriores (HU-01 a HU-07) están documentadas en `docs/sprint-1/` y `docs/sprint-2/` y listadas en el estado del repositorio.
 
 ## Cómo correrlo en tu computadora (Windows o Mac)
 
@@ -70,9 +70,40 @@ Contraseña de todos (solo desarrollo): `admin123`
 
 Para ver y probar cada pantalla paso a paso (usuario, datos de prueba y qué debe verse por sprint e historia) usa la guía **[docs/pruebas-manuales.md](docs/pruebas-manuales.md)**. Para cargar solicitudes ya armadas en cada etapa: `docker compose exec backend python -m app.semillas.flujo_demo` (atajo para demos).
 
+#### Demostración en vivo con otras tres solicitudes (CC, PS y RHF)
+
+Herramienta de consola para la demostración (no es parte del sistema). Se abre en PowerShell mientras llevas la solicitud de `solicitante` en el navegador:
+
+```bash
+docker compose exec backend python -m app.semillas.acompanantes ps   # o cc, rhf
+```
+
+Muestra las solicitudes de `solicitante2` a `4` y el siguiente paso de cada una. Nada avanza solo: `1`, `2` o `3` hacen el paso de esa acompañante, `t` el de las tres, `p` cambia de programa y `q` sale. La propuesta de priorización, el acta del comité, los resultados, la nómina y el cierre se hacen en las pantallas. Lo que se rechaza en las pantallas (documento «no cumple», polígono devuelto, «no procede», contrato observado, fuera en el comité) detiene a esa acompañante.
+
+Las 3 solicitudes son de 5 ha; si el presupuesto no alcanza para las 4, habrá lista de espera (en PS, con $160,000 y $10,000 por hectárea, queda una).
+
 Prueba de acceso denegado (HU-01): entra como solicitante y abre <http://localhost:3000/dictamenes>.
 
-Los datos de demostración (3 convocatorias y 3 expedientes ficticios) se cargan solos. Para desactivarlos: copia `.env.ejemplo` a `.env` y pon `CARGAR_DATOS_DEMO=false`.
+Los datos de demostración (convocatorias y 3 expedientes ficticios) no se cargan por omisión. Para cargarlos: copia `.env.ejemplo` a `.env` y pon `CARGAR_DATOS_DEMO=true`.
+
+### Scripts del proyecto
+
+Todo se corre con Docker, sin instalar Python. «Solo» = no hay que hacer nada; «A mano» = se lanza cuando se necesita.
+
+| Script | Para qué | Cómo se corre | ¿Solo o a mano? |
+|---|---|---|---|
+| `entrada.sh` | Arranque del backend: espera la base, migra, carga semillas y levanta la API | `docker compose up` | Solo |
+| `semillas` | Catálogos, roles, usuarios de prueba y comité | `docker compose up` | Solo, en cada arranque |
+| `server/http_server.py` | Servidor de masa forestal (servicio `masa-forestal`) | `docker compose up` | Solo |
+| `acompanantes` | Menú de demostración: siguiente paso de `solicitante2` a `4` | `docker compose exec backend python -m app.semillas.acompanantes ps` (o `cc`, `rhf`) | A mano |
+| `flujo_demo` | Deja solicitudes ya armadas en cada etapa. Pide datos demo y una base sin solicitudes | `docker compose exec backend python -m app.semillas.flujo_demo` | A mano |
+| `generar_matriz_roles.py` | Regenera `docs/matriz-de-roles.xlsx` (PowerShell, desde la raíz) | `docker compose run --rm --no-deps -v "${PWD}:/repo" backend sh -c "pip install -q openpyxl && python /repo/scripts/generar_matriz_roles.py"` | A mano, al cambiar roles |
+| `preparar_especies.py` | Masa forestal: regenera la composición forestal por municipio | `docker compose exec masa-forestal python scripts/preparar_especies.py` | A mano; el servidor usa el resultado ya generado |
+| `importar_incendios_conafor.py` | Masa forestal: regenera los incendios de CONAFOR (requiere internet) | `docker compose exec masa-forestal python scripts/importar_incendios_conafor.py` | A mano; el servidor también reutiliza su código |
+| `cdse_piloto.py` | Masa forestal: cliente de Copernicus (CDSE) y pruebas de conexión | `docker compose exec masa-forestal python scripts/cdse_piloto.py inventario-publico` (o `comprobar-acceso`, `comprobar-calidad`, con credenciales) | El servidor usa su código; los comandos, a mano |
+| `calidad_temporal.py` | Masa forestal: auditoría temporal de calidad de imagen (requiere credenciales CDSE) | `docker compose exec masa-forestal python scripts/calidad_temporal.py` | El servidor usa su código; la auditoría, a mano |
+
+`masa-forestal/iniciar-web.ps1` solo sirve para correr masa forestal **sin** Docker; con Docker no se usa (mismo puerto).
 
 ### 4. Interruptores (funciones apagadas o encendidas)
 
@@ -82,12 +113,18 @@ Se cambian en `.env` (copia de `.env.ejemplo`) o en `docker-compose.yml`. Despu�
 |---|---|---|---|
 | `ACUSE_RECEPCION_ACTIVO` | **`false` (apagado)** | HU-07: no se genera ni se muestra el acuse de recepción. Con `true` vuelve | Lo pidió el profesor (2026-12-09) |
 | `VALIDAR_ZONA_PREDIO` | **`false` (apagado)** | HU-10: no revisa que los vértices del polígono queden dentro del municipio de la solicitud. Con `true` se rechazan los que quedan fuera | Lo pidió el equipo (2026-12-09) |
-| `VALIDAR_CLABE` | **`false` (apagado)** | HU-19: no revisa el dígito verificador de la CLABE ni que sus 3 primeros dígitos sean del banco elegido; solo exige 18 dígitos (HU-19-CA-2). Con `true` se revisan las dos cosas | Lo pidió el equipo para poder probar con CLABE de ejemplo (2026-12-10) |
+| `VALIDAR_CLABE` | **`false` (apagado)** | HU-19: no revisa nada de los datos bancarios (titular, banco ni CLABE); se guarda lo capturado. Con `true` se exigen titular, banco del catálogo y CLABE de 18 dígitos con verificador y banco correctos | Lo pidió el equipo para poder probar con CLABE de ejemplo (2026-12-10) |
 | `MI_RESULTADO_DETALLE_VISIBLE` | `true` (encendido) | HU-28: en «Mi resultado» el solicitante ve siguiente paso, resultado de la convocatoria, puntaje y avance. Con `false` solo ve folio, programa y estado | El profesor pidió poder ocultarlo; el equipo lo deja encendido (2026-12-10) |
-| `RESULTADOS_NOMBRE_COMPLETO` | `true` (encendido) | HU-16: el PDF de resultados lleva el nombre completo, como el listado oficial. Con `false` lleva el nombre censurado de la tabla pública (HU-16-CA-4) | Lo pidió el equipo (2026-12-10) |
+| `RESULTADOS_NOMBRE_COMPLETO` | `true` (encendido) | HU-16: el PDF de resultados y el padrón llevan el nombre completo, como el listado oficial. Con `false` lo llevan censurado; la tabla pública siempre va censurada (HU-16-CA-4) |
+| `MONTO_CORTE_EDITABLE` | `true` (encendido) | HU-14: en la propuesta de priorización (`/priorizacion/{id}`) se puede cambiar «Presupuesto disponible» y recalcular el corte mientras no se envíe al comité. El presupuesto publicado de la convocatoria no cambia. Con `false` el campo es de solo lectura (no afecta al monto autorizado del comité, HU-15) | Corrección recibida por el equipo (2026-12-14); si indican que los montos presupuestales no se cambian, se apaga |
+| `FUNDAMENTO_MANUAL_ACTIVO` | **`false` (apagado)** | HU-11 y HU-12: el dictamen lleva solo el fundamento legal automático y observaciones. Con `true` vuelve el campo «Fundamento» escrito a mano y es obligatorio | Lo pidió el equipo (2026-12-14) |
 | `VALIDACION_POLIGONO_ACTIVA` | `true` (encendido) | HU-10.5: la Delegación valida el polígono antes del dictamen técnico. Con `false` el polígono pasa directo al dictaminador | Lo pidió el profesor (2026-12-09) |
+| `NOTIFICACIONES_ACTIVAS` | `true` (encendido) | Cada persona ve lo que le toca hacer: panel «Te toca» en «Mi inicio» y contadores en los botones y el menú. Con `false` no se calculan ni se muestran | Pedido del equipo (2026-12-13) |
+| `ESTADOS_EXPEDIENTES_VISIBLES` | **`false` (apagado)** | Lista de expedientes (`/expedientes`): no se muestran el filtro ni la columna «Estado»; queda el filtro por programa. Con `true` vuelven. Solo cambia la pantalla: la API sigue entregando el estado y el detalle del expediente no cambia | Lo pidió el equipo (2026-12-14) |
 | `HABILITAR_AUTOLLENADO` | `true` (encendido, solo desarrollo) | Botón «Llenar con datos de prueba» en la solicitud | Para pruebas |
-| `CARGAR_DATOS_DEMO` | `true` (encendido) | Carga las convocatorias y los expedientes ficticios | Para la demo |
+| `HABILITAR_AUTOCOMPLETAR_INGRESO` | `true` (encendido, solo desarrollo) | En «Ingresar», escribe solo el usuario (p. ej. `solicitante`) y pulsa ↑: completa `@probosque.test` y la contraseña | Para pruebas |
+| `PROGRAMAS_SAH_MFS_ACTIVOS` | **`false` (apagado)** | Entregable opcional: solicitud en línea y flujo de SAH y MFS. Apagado, el sistema trabaja solo con CC, PS y RHF. Para verlos sin tocar la demo: `docker compose -f docker-compose.sah-mfs.yml up --build -d` (http://localhost:3001, base propia). Ver `docs/sah-mfs/README.md` | En paralelo al sistema principal; recorrido solo por la API (equipo, 2026-12-14) |
+| `CARGAR_DATOS_DEMO` | `false` (apagado) | Carga las convocatorias y los expedientes ficticios | Evitar datos ficticios en la demostración (equipo, 2026-12-14) |
 
 Los detalles de cada uno están en `docs/decisiones.md`.
 

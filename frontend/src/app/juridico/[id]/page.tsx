@@ -18,7 +18,7 @@ type DocumentoLegal = { clave: string; numero: number | null; nombre: string; cr
   archivo_nombre: string | null; url_archivo: string | null };
 type Detalle = {
   folio: string | null; programa: string; municipio: string; estado_solicitud: string;
-  contexto: { dictamen_tecnico_previo: string; marcas_de_oficio: Record<string, boolean>; aviso_profepa: string;
+  contexto: { dictamen_tecnico_previo: string; marcas_de_oficio: Record<string, boolean>; aviso_profepa: string; fundamento_legal: string; fundamento_manual_activo: boolean;
     impedimentos: Record<string, string>; acreditaciones: Record<string, string>; acreditaciones_aplican: Record<string, boolean>;
     documentos_legales: DocumentoLegal[];
     coincidencias: { nombre: string; tipo: string; motivo: string; identificador: string }[] };
@@ -145,7 +145,8 @@ function Contenido() {
               <option value="">Selecciona</option><option value="procedente">Procede</option><option value="no_procedente">No procede</option></select></label>
           {!bloqueado && <p className={!hayImpedimento && f.resultado === "procedente" && faltanAcreditaciones.length ? "s2-mensaje error" : "s2-nota"}>
             <strong>Regla:</strong> para «Procede» deben estar marcadas todas las acreditaciones que aplican y ningún impedimento.</p>}
-          <label>Fundamento y observaciones<textarea disabled={bloqueado} rows={6} value={f.motivo} onChange={(e) => setF({ ...f, motivo: e.target.value })} /></label>
+          <p className="s2-nota"><strong>Fundamento legal:</strong> {d.contexto.fundamento_legal}</p>
+          <label>{d.contexto.fundamento_manual_activo ? "Fundamento y observaciones" : "Observaciones"}<textarea disabled={bloqueado} rows={6} value={f.motivo} onChange={(e) => setF({ ...f, motivo: e.target.value })} /></label>
           {(corrigeOficio || f.observaciones) && <label>Explica por qué corriges la marca precargada del catálogo
             <textarea disabled={bloqueado} rows={3} value={f.observaciones} onChange={(e) => setF({ ...f, observaciones: e.target.value })} /></label>}
         </form>

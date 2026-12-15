@@ -1,6 +1,7 @@
 """HU-17 y HU-18: contrato (Dirección), revisión (Unidad Jurídica) y firma (persona beneficiaria y Delegación)."""
 from fastapi import APIRouter, Depends, File, Form, UploadFile
 from fastapi.responses import FileResponse
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.modulos.contratos.esquemas import ContratoEntrada, ObservacionEntrada, ValidacionFirmaEntrada
@@ -11,6 +12,7 @@ from app.servicios.archivos.modelos import Archivo
 from app.servicios.autenticacion.dependencias import requiere_permiso
 from app.servicios.autenticacion.modelos import Usuario
 from app.servicios.contratos import clabe, servicio
+from app.servicios.requisitos.modelos import DocumentoSolicitud, Requisito
 from app.servicios.solicitudes import servicio as solicitudes
 from app.servicios.solicitudes.resumen import exigir_region
 
@@ -52,7 +54,8 @@ def procesar_vencidos(usuario: Usuario = Depends(requiere_permiso(VALIDAR_FIRMA)
 @router.post("/solicitudes/{solicitud_id}", status_code=201, summary="Elabora el contrato de una solicitud aprobada")
 def crear(solicitud_id: int, entrada: ContratoEntrada, usuario: Usuario = Depends(requiere_permiso(ELABORAR)),
           sesion: Session = Depends(obtener_sesion)):
-    return servicio.a_dict(sesion, servicio.crear(sesion, solicitud_id, usuario, entrada.actividades))
+    return servicio.a_dict(sesion, servicio.crear(sesion, solicitud_id, usuario, entrada.actividades,
+                                                 entrada.otras))
 
 
 @router.get("/mio/{solicitud_id}", summary="Mi contrato, una vez liberado para firma")
@@ -112,7 +115,7 @@ def detalle(contrato_id: int, usuario: Usuario = Depends(requiere_permiso(VER)),
 def editar(contrato_id: int, entrada: ContratoEntrada, usuario: Usuario = Depends(requiere_permiso(ELABORAR)),
            sesion: Session = Depends(obtener_sesion)):
     contrato = servicio.obtener(sesion, contrato_id)
-    return servicio.a_dict(sesion, servicio.editar(sesion, contrato, usuario, entrada.actividades))
+    return servicio.a_dict(sesion, servicio.editar(sesion, contrato, usuario, entrada.actividades, entrada.otras))
 
 
 @router.post("/{contrato_id}/enviar", summary="Envía el contrato a revisión jurídica")
@@ -143,6 +146,12 @@ def firmado(contrato_id: int, archivo: UploadFile = File(...), usuario: Usuario 
     return servicio.a_dict(sesion, contrato)
 
 
+@router.post("/{contrato_id}/firmar", summary="La persona beneficiaria firma con un botón; el sistema incrusta la firma")
+def firmar(contrato_id: int, usuario: Usuario = Depends(requiere_permiso(PROPIAS)),
+           sesion: Session = Depends(obtener_sesion)):
+    return servicio.a_dict(sesion, servicio.firmar(sesion, servicio.obtener(sesion, contrato_id), usuario))
+
+
 @router.post("/{contrato_id}/validar-firma", summary="La Delegación acepta o rechaza el contrato firmado")
 def validar_firma(contrato_id: int, entrada: ValidacionFirmaEntrada,
                   usuario: Usuario = Depends(requiere_permiso(VALIDAR_FIRMA)),
@@ -155,6 +164,16 @@ def validar_firma(contrato_id: int, entrada: ValidacionFirmaEntrada,
 def archivo(contrato_id: int, descargar: bool = False, usuario: Usuario = Depends(requiere_permiso(VER)),
             sesion: Session = Depends(obtener_sesion)):
     return _pdf(sesion, _con_alcance(sesion, usuario, contrato_id).archivo_id, descargar, "El contrato no tiene PDF.")
+
+
+@router.get("/{contrato_id}/ptrfi", summary="Proyecto PTRFI que la persona entregó con su solicitud (solo RHF)")
+def ptrfi(contrato_id: int, descargar: bool = False, usuario: Usuario = Depends(requiere_permiso(VER)),
+          sesion: Session = Depends(obtener_sesion)):
+    contrato = _con_alcance(sesion, usuario, contrato_id)
+    registro = sesion.scalar(select(DocumentoSolicitud).join(Requisito).where(
+        DocumentoSolicitud.solicitud_id == contrato.solicitud_id, Requisito.clave == "proyecto_rhf"))
+    return _pdf(sesion, registro.archivo_id if registro else None, descargar,
+                "La solicitud no tiene proyecto PTRFI.")
 
 
 @router.get("/{contrato_id}/archivo-firmado", summary="PDF del contrato firmado")

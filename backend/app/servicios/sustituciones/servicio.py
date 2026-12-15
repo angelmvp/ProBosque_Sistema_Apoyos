@@ -26,6 +26,7 @@ from app.servicios.pagos.modelos import Pago, SolicitudPago
 from app.servicios.priorizacion.modelos import Priorizacion, PriorizacionItem
 from app.servicios.publicacion.modelos import Publicacion
 from app.servicios.seguimiento import correo
+from app.servicios.seguimiento import expediente as exp
 from app.servicios.solicitudes.modelos import Solicitud
 from app.servicios.solicitudes.resumen import dinero, folio_de, nombre_de, notificar_rol, obtener_solicitud
 from app.servicios.sustituciones.modelos import Sustitucion
@@ -36,7 +37,14 @@ COMPROMETEN = ("aprobada", "contratada", "verificada", "posible_incumplimiento",
 
 
 def de_baja(sesion: Session, baja_id: int) -> Sustitucion | None:
-    return sesion.scalar(select(Sustitucion).where(Sustitucion.baja_solicitud_id == baja_id))
+    """Primera sustitución de la baja (para saber si ya se le reasignó algo)."""
+    return sesion.scalar(select(Sustitucion).where(Sustitucion.baja_solicitud_id == baja_id).order_by(Sustitucion.id))
+
+
+def de_baja_todas(sesion: Session, baja_id: int) -> list[Sustitucion]:
+    """Una baja libera dinero, no un cupo: puede sustituirse con varias candidatas mientras alcance el presupuesto."""
+    return list(sesion.scalars(select(Sustitucion).where(Sustitucion.baja_solicitud_id == baja_id)
+                               .order_by(Sustitucion.id)))
 
 
 def de_sustituta(sesion: Session, solicitud_id: int) -> Sustitucion | None:
@@ -63,8 +71,11 @@ def monto_comprometido(sesion: Session, solicitud: Solicitud) -> Decimal:
 def presupuesto_libre(sesion: Session, publicacion: Publicacion) -> Decimal:
     solicitudes = sesion.scalars(select(Solicitud).where(Solicitud.publicacion_id == publicacion.id,
                                                          Solicitud.estado.in_(COMPROMETEN)))
-    return Decimal(publicacion.presupuesto_total) - sum((monto_comprometido(sesion, s) for s in solicitudes),
-                                                        Decimal(0))
+    # Si el comité autorizó un monto distinto para el corte, ese es el dinero disponible (2026-12-13).
+    priorizacion = sesion.scalar(select(Priorizacion).where(Priorizacion.publicacion_id == publicacion.id))
+    total = Decimal(priorizacion.monto_autorizado) if priorizacion is not None and \
+        priorizacion.monto_autorizado is not None else Decimal(publicacion.presupuesto_total)
+    return total - sum((monto_comprometido(sesion, s) for s in solicitudes), Decimal(0))
 
 
 def monto_liberado(sesion: Session, baja: Solicitud) -> Decimal:
@@ -122,7 +133,7 @@ def contexto(sesion: Session, baja_id: int) -> dict:
     publicacion = _publicacion(sesion, baja)
     libre = presupuesto_libre(sesion, publicacion)
     lista = candidatas(sesion, publicacion, libre)
-    sustitucion = de_baja(sesion, baja_id)
+    hechas = [_sustitucion_dict(sesion, s) for s in de_baja_todas(sesion, baja_id)]
     primera = next((c for c in lista if c["cabe"]), None)
     return {"baja": {"solicitud_id": baja.id, "folio": folio_de(sesion, baja.id), "programa": baja.programa.nombre,
                      "nombre": nombre_de(baja), "motivo": motivo_de_baja(sesion, baja),
@@ -131,7 +142,7 @@ def contexto(sesion: Session, baja_id: int) -> dict:
                              "presupuesto_libre": dinero(libre)},
             "candidatas": [_salida_candidata(c) for c in lista],
             "sugerida_id": primera["solicitud_id"] if primera else None,
-            "sustitucion": None if sustitucion is None else _sustitucion_dict(sesion, sustitucion)}
+            "sustituciones": hechas, "sustitucion": hechas[-1] if hechas else None}
 
 
 def _sustitucion_dict(sesion: Session, s: Sustitucion) -> dict:
@@ -148,8 +159,6 @@ def aplicar(sesion: Session, baja_id: int, usuario: Usuario, candidata_id: int |
     exigir_abierta(sesion, baja)
     if baja.estado != "baja":
         raise Conflicto("Solo se sustituye una solicitud en baja.")
-    if de_baja(sesion, baja_id) is not None:
-        raise Conflicto("Esta baja ya tiene sustitución.")
     publicacion = _publicacion(sesion, baja)
     libre = presupuesto_libre(sesion, publicacion)
     lista = candidatas(sesion, publicacion, libre)
@@ -158,6 +167,10 @@ def aplicar(sesion: Session, baja_id: int, usuario: Usuario, candidata_id: int |
     viables = [c for c in lista if c["cabe"]]
     if not viables:
         raise Conflicto("Ningún candidato de la lista de espera cabe en el presupuesto liberado.")
+    # El sistema no escoge a quien reemplaza: lo decide el Comité y se registra aquí (2026-12-13).
+    if candidata_id is None:
+        raise DatosInvalidos("Elige a la persona que el Comité decidió incorporar.",
+                             [{"campo": "candidata_id", "mensaje": "Elige a la candidata de la lista de espera."}])
     elegida = viables[0]
     if candidata_id is not None:
         elegida = next((c for c in lista if c["solicitud_id"] == candidata_id), None)
@@ -165,10 +178,10 @@ def aplicar(sesion: Session, baja_id: int, usuario: Usuario, candidata_id: int |
             raise Conflicto("La candidata no está en la lista de espera de la convocatoria.")
         if not elegida["cabe"]:
             raise Conflicto("El monto de la candidata no cabe en el presupuesto liberado.")
+    if not (motivo or "").strip():
+        raise DatosInvalidos("Registra la decisión del Comité.",
+                             [{"campo": "motivo", "mensaje": "Escribe la decisión o el acuerdo del Comité."}])
     motivo = (motivo or "").strip()
-    if elegida is not viables[0] and not motivo:
-        raise DatosInvalidos("Elegir una candidata distinta de la primera viable exige motivo.",
-                             [{"campo": "motivo", "mensaje": "Escribe por qué no se elige a la primera candidata."}])
     omitidas = [{"folio": c["folio"], "orden": c["orden"],
                  "motivo": "No cabe en el presupuesto liberado" if not c["cabe"] else "No elegida"}
                 for c in lista if c["orden"] < elegida["orden"]]
@@ -191,6 +204,11 @@ def aplicar(sesion: Session, baja_id: int, usuario: Usuario, candidata_id: int |
                   cuerpo=f"Folio {folio}: sustituye a {folio_baja}; ya se puede elaborar su contrato.")
     registrar(sesion, accion="sustitucion_aplicada", recurso=f"solicitud:{baja_id}", resultado="exitoso",
               detalle=f"sustituta {folio}", usuario_id=usuario.id)
+    quien = " ".join(filter(None, [usuario.nombre, usuario.apellido_paterno, usuario.apellido_materno]))
+    lineas = [f"Sale: folio {folio_baja}. Entra: folio {folio}.", f"Monto aprobado: ${elegida['monto']}.",
+              f"Decisión del Comité: {motivo}"]
+    for caso, tipo in ((baja, "sustitucion"), (sustituta, "sustituta")):
+        exp.minuta_de_paso(sesion, exp.de_solicitud(sesion, caso), "Sustitución", tipo, lineas, quien)
     sesion.flush()
     return sustitucion
 
@@ -199,15 +217,16 @@ def bandeja(sesion: Session) -> dict:
     """Bajas por sustituir (con cuántas candidatas hay) y sustituciones ya aplicadas."""
     pendientes, aplicadas = [], []
     for baja in sesion.scalars(select(Solicitud).where(Solicitud.estado == "baja").order_by(Solicitud.id)):
-        sustitucion = de_baja(sesion, baja.id)
-        if sustitucion is not None:
-            aplicadas.append(_sustitucion_dict(sesion, sustitucion))
-            continue
+        hechas = de_baja_todas(sesion, baja.id)
+        aplicadas.extend(_sustitucion_dict(sesion, s) for s in hechas)
         try:
             libre = presupuesto_libre(sesion, _publicacion(sesion, baja))
             lista = candidatas(sesion, _publicacion(sesion, baja), libre)
         except Conflicto:
             lista = []
+        # Sigue pendiente mientras el dinero libre alcance para otra candidata.
+        if hechas and not any(c["cabe"] for c in lista):
+            continue
         pendientes.append({"solicitud_id": baja.id, "folio": folio_de(sesion, baja.id),
                            "programa": baja.programa.nombre, "nombre": nombre_de(baja),
                            "motivo": motivo_de_baja(sesion, baja), "monto_liberado": dinero(monto_liberado(sesion, baja)),

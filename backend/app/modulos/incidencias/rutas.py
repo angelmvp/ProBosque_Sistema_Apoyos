@@ -16,8 +16,9 @@ REGISTRAR = "incidencias.registrar"
 
 
 @router.get("", summary="Casos por atender (primero los posibles incumplimientos) e incidencias registradas")
-def bandeja(_usuario=Depends(requiere_permiso(VER)), sesion: Session = Depends(obtener_sesion)):
-    return servicio.bandeja(sesion)
+def bandeja(programa: str | None = None, _usuario=Depends(requiere_permiso(VER)),
+            sesion: Session = Depends(obtener_sesion)):
+    return servicio.bandeja(sesion, programa)
 
 
 @router.get("/solicitudes/{solicitud_id}", summary="Caso de una solicitud y su historial de incidencias")

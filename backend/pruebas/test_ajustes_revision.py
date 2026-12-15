@@ -225,9 +225,9 @@ def test_refrendos_dinamicos_con_los_tres_anios_previos(como):
         r = cliente.post(f"/api/solicitudes/{solicitud_id}/pasos/1/validar")
         return [c for c in r.json().get("campos", []) if c["campo"].startswith("datos_501.refrendo")]
 
-    assert probar([{"anio": ANIO - 1, "folio": "F-1"}, {"anio": ANIO - 3, "folio": "F-2"}]) == []
+    assert probar([{"anio": ANIO - 1, "folio": "REF-2025-0001"}, {"anio": ANIO - 3, "folio": "REF-2023-0001"}]) == []
     assert probar([{"anio": ANIO, "folio": "F-1"}])[0]["campo"].endswith("anio")  # el año de la convocatoria no
-    assert "repetido" in probar([{"anio": ANIO - 1, "folio": "a"}, {"anio": ANIO - 1, "folio": "b"}])[0]["mensaje"]
+    assert "repetido" in probar([{"anio": ANIO - 1, "folio": "REF-2025-0001"}, {"anio": ANIO - 1, "folio": "b"}])[0]["mensaje"]
     assert probar([{"anio": ANIO - 1, "folio": ""}])[0]["campo"].endswith("folio")
     assert probar([], "si")[0]["campo"] == "datos_501.refrendo"
     assert probar([{"anio": 1999, "folio": "x"}], "no") == []  # "no" limpia las filas

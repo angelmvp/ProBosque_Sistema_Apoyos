@@ -239,6 +239,7 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     parser = argparse.ArgumentParser(description='Masa forestal: servidor local y API CDSE.')
     parser.add_argument('--port', type=int, default=4173)
+    parser.add_argument('--host', default='127.0.0.1', help='Solo en Docker se usa 0.0.0.0.')
     args = parser.parse_args()
     if not 1024 <= args.port <= 65535:
         parser.error('Usa un puerto entre 1024 y 65535.')
@@ -247,7 +248,7 @@ def main():
     except APIError as exc:
         parser.exit(1, str(exc) + '\n')
     try:
-        server = LocalServer(('127.0.0.1', args.port), service, ROOT / 'web/prototipo/dist')
+        server = LocalServer((args.host, args.port), service, ROOT / 'web/prototipo/dist')
     except OSError:
         service.close()
         parser.exit(1, f'No se pudo abrir el puerto {args.port}; revisa si hay otra instancia en ejecución.\n')

@@ -14,6 +14,7 @@ export type TipoArchivo = "convocatoria" | "reglas_operacion" | "formato" | "ane
 export interface ProgramaPortal {
   clave: string; nombre: string; estado: EstadoPrograma; convocatoria_abierta: boolean;
   publicacion: PublicacionResumen | null; ultima_publicada: PublicacionResumen | null;
+  solicitud_en_linea?: boolean;
 }
 export interface Formato { clave: string; nombre: string; url: string }
 export interface Delegacion {
@@ -24,7 +25,7 @@ export interface Region { id: number; clave: string; nombre: string }
 export interface Municipio { id: number; nombre: string; region_id: number }
 export interface PublicacionAdmin extends PublicacionResumen {
   programa_clave: string; programa_nombre: string; nombre_archivo: string | null;
-  presupuesto_total: string | null; cupos_maximos: number | null; tarifa_por_ha: string | null;
+  presupuesto_total: string | null; tarifa_por_ha: string | null;
 }
 export interface OpcionMenu { clave: string; etiqueta: string; ruta: string }
 export interface Sesion {
@@ -46,7 +47,7 @@ export interface Solicitud {
   recibida_en: string | null; folio: string | null; faltantes: RequisitoSolicitud[];
   datos_501: Record<string, unknown>; datos_502: Record<string, unknown>;
   aviso_privacidad: boolean; nombre_solicitante: string; correo_solicitante: string;
-  acuse_disponible: boolean; acuse_envio_disponible: boolean; estado_contrato?: string | null; firma_rechazada?: boolean; observacion_recepcion: string;
+  acuse_disponible: boolean; descarga_word_activa: boolean; acuse_envio_disponible: boolean; estado_contrato?: string | null; firma_rechazada?: boolean; observacion_recepcion: string;
   anio_convocatoria: number | null; anios_refrendo: number[];
   convocatoria: ConvocatoriaSolicitud | null;
 }

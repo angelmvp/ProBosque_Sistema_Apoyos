@@ -1,0 +1,63 @@
+# Segundo entorno, solo para SAH y MFS (entregable opcional). Base, archivos y sesiones propios.
+# Uso: docker compose -f docker-compose.sah-mfs.yml up --build -d   (siempre con -f: sin él actúas sobre la demo)
+# Portal http://localhost:3001 · API http://localhost:8001/docs · PostgreSQL 5433
+name: probosque-sahmfs
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: probosque
+      POSTGRES_PASSWORD: probosque
+      POSTGRES_DB: probosque
+    ports:
+      - "5433:5432"
+    volumes:
+      - datos_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U probosque -d probosque"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      URL_BASE_DATOS: postgresql+psycopg://probosque:probosque@db:5432/probosque
+      CLAVE_SECRETA: clave-de-desarrollo-sah-mfs-9876543210-no-usar-en-produccion
+      NOMBRE_COOKIE_SESION: sesion_probosque_sahmfs
+      PROGRAMAS_SAH_MFS_ACTIVOS: "true"
+      CARGAR_DATOS_DEMO: "false"
+      HABILITAR_AUTOLLENADO: "true"
+      DESCARGA_WORD_ACTIVA: "false"
+      ENTORNO: desarrollo
+    ports:
+      - "8001:8000"
+    volumes:
+      - ./backend:/app
+      - ./docs/formatos:/docs/formatos:ro
+      - archivos:/datos/archivos
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+    environment:
+      URL_BACKEND: http://backend:8000
+      NEXT_PUBLIC_HABILITAR_AUTOCOMPLETAR_INGRESO: "true"
+    ports:
+      - "3001:3000"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next
+    depends_on:
+      - backend
+
+volumes:
+  datos_db:
+  archivos:

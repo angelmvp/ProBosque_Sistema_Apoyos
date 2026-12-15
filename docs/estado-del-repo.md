@@ -75,16 +75,16 @@ Estado: **Hecha** = backend, pantalla y pruebas en el repo · **Pendiente** = si
 
 ## Diagramas de ciclo de vida (para la demo)
 
-Un diagrama de flujo por programa, con la HU, el rol y la pantalla en cada paso, y debajo la tabla de trazabilidad: [CC](diagramas/ciclo-de-vida-cc.html), [PS](diagramas/ciclo-de-vida-ps.html) y [RHF](diagramas/ciclo-de-vida-rhf.html). Se abren en el navegador. Los genera `scripts/diagramas/generar_diagramas.py`, que **solo se corre a propósito** (lleva la bandera `--confirmo-regenerar`; ver su encabezado).
+Un diagrama de flujo por programa, con la HU, el rol y la pantalla en cada paso, y debajo la tabla de trazabilidad: [CC](diagramas/ciclo-de-vida-cc_conUsuarios.html), [PS](diagramas/ciclo-de-vida-ps_conUsuarios.html) y [RHF](diagramas/ciclo-de-vida-rhf_conUsuarios.html). Los opcionales, con pasos numerados y guía de prueba: [SAH](diagramas/ciclo-de-vida-sah_conUsuarios.html) y [MFS](diagramas/ciclo-de-vida-mfs_conUsuarios.html). Se abren en el navegador. Se editan a mano (el generador se borró el 2026-12-13).
 
-**Trazabilidad (cruce del 2026-12-07)** entre el backlog (`Backlog_PROBOSQUE_v5.xlsx`, hojas Backlog y Trazabilidad) y la matriz de módulos (`PROBOSQUE_Modulos_Trazabilidad.xlsx`, hoja Necesidades). Los datos están en `scripts/diagramas/trazabilidad.json`.
+**Trazabilidad (cruce del 2026-12-07)** entre el backlog (`Backlog_PROBOSQUE_v5.xlsx`, hojas Backlog y Trazabilidad) y la matriz de módulos (`PROBOSQUE_Modulos_Trazabilidad.xlsx`, hoja Necesidades).
 - En las 28 historias de los diagramas, el módulo de la historia en el backlog coincide con el que la matriz asigna a su necesidad.
 - **Por confirmar con el equipo:** el backlog no marca algunas historias del ciclo común para todos los programas, aunque el sistema las aplica a los tres. CC: HU-03, 13, 14, 24, 28 y 35. PS: HU-02, 24 y 35. RHF: HU-03, 13 y 24. Hay que marcarlas en el backlog o documentarlas como transversales (HU-24 ya estaba anotada en `decisiones.md`).
 - Necesidades de CC, PS y RHF que este ciclo **no** cubre (quedan para las variantes por programa): CC-N12 (HU-33), CC-N17 (HU-38, módulo por confirmar), PS-N07 (HU-27), PS-N15 y RHF-N14 (HU-39), PS-N19 y RHF-N18 (HU-30 y 37) y RHF-N04 (HU-29).
 
 ## Interruptores de configuración
 
-Tres funciones están **apagadas**: el acuse de recepción (`ACUSE_RECEPCION_ACTIVO`), la validación de la zona del polígono (`VALIDAR_ZONA_PREDIO`) y la del dígito verificador y el banco de la CLABE (`VALIDAR_CLABE`).
+Entre las funciones **apagadas** están el acuse de recepción (`ACUSE_RECEPCION_ACTIVO`), la validación de la zona del polígono (`VALIDAR_ZONA_PREDIO`), la de los datos bancarios (`VALIDAR_CLABE`) y los estados en la lista de expedientes (`ESTADOS_EXPEDIENTES_VISIBLES`).
 
 Se cambian en `.env` (copia de `.env.ejemplo`) o en `docker-compose.yml`. Después reconstruye con `docker compose up --build -d`.
 
@@ -92,12 +92,14 @@ Se cambian en `.env` (copia de `.env.ejemplo`) o en `docker-compose.yml`. Despu�
 |---|---|---|---|
 | `ACUSE_RECEPCION_ACTIVO` | **`false` (apagado)** | HU-07: no se genera ni se muestra el acuse de recepción. Con `true` vuelve | Lo pidió el profesor (2026-12-09) |
 | `VALIDAR_ZONA_PREDIO` | **`false` (apagado)** | HU-10: no revisa que los vértices del polígono queden dentro del municipio de la solicitud. Con `true` se rechazan los que quedan fuera | Lo pidió el equipo (2026-12-09) |
-| `VALIDAR_CLABE` | **`false` (apagado)** | HU-19: no revisa el dígito verificador de la CLABE ni que sus 3 primeros dígitos sean del banco elegido; solo exige 18 dígitos (HU-19-CA-2). Con `true` se revisan las dos cosas | Lo pidió el equipo para poder probar con CLABE de ejemplo (2026-12-10) |
+| `VALIDAR_CLABE` | **`false` (apagado)** | HU-19: no revisa nada de los datos bancarios (titular, banco ni CLABE); se guarda lo capturado. Con `true` se exigen titular, banco del catálogo y CLABE de 18 dígitos con verificador y banco correctos | Lo pidió el equipo para poder probar con CLABE de ejemplo (2026-12-10) |
 | `MI_RESULTADO_DETALLE_VISIBLE` | `true` (encendido) | HU-28: en «Mi resultado» el solicitante ve siguiente paso, resultado de la convocatoria, puntaje y avance. Con `false` solo ve folio, programa y estado | El profesor pidió poder ocultarlo; el equipo lo deja encendido (2026-12-10) |
 | `RESULTADOS_NOMBRE_COMPLETO` | `true` (encendido) | HU-16: el PDF de resultados lleva el nombre completo, como el listado oficial. Con `false` lleva el nombre censurado de la tabla pública (HU-16-CA-4) | Lo pidió el equipo (2026-12-10) |
+| `MONTO_CORTE_EDITABLE` | `true` (encendido) | HU-14: se puede cambiar el monto del corte en la propuesta de priorización. Con `false` se usa solo el de la convocatoria | Corrección recibida por el equipo (2026-12-14) |
 | `VALIDACION_POLIGONO_ACTIVA` | `true` (encendido) | HU-10.5: la Delegación valida el polígono antes del dictamen técnico. Con `false` el polígono pasa directo al dictaminador | Lo pidió el profesor (2026-12-09) |
+| `ESTADOS_EXPEDIENTES_VISIBLES` | **`false` (apagado)** | Lista de expedientes (`/expedientes`): no se muestran el filtro ni la columna «Estado»; queda el filtro por programa. Con `true` vuelven. Solo cambia la pantalla: la API sigue entregando el estado y el detalle del expediente no cambia | Lo pidió el equipo (2026-12-14) |
 | `HABILITAR_AUTOLLENADO` | `true` (encendido, solo desarrollo) | Botón «Llenar con datos de prueba» en la solicitud | Para pruebas |
-| `CARGAR_DATOS_DEMO` | `true` (encendido) | Carga las convocatorias y los expedientes ficticios | Para la demo |
+| `CARGAR_DATOS_DEMO` | `false` (apagado) | Carga las convocatorias y los expedientes ficticios | Evitar datos ficticios en la demostración (equipo, 2026-12-14) |
 
 Los detalles de cada uno están en `docs/decisiones.md`.
 
@@ -112,7 +114,7 @@ Los detalles de cada uno están en `docs/decisiones.md`.
 - Fuera de alcance: shapefile (HU-46), traslapes entre programas, notificar a no aprobados (HU-51).
 - Varias reglas están "por confirmar" con PROBOSQUE o el profesor: ver `decisiones.md`. Se suman las de los planes nuevos: superficie mínima de RHF (0.25 frente a 0.5 ha), mínimos de cumplimiento, ministraciones de PS y RHF y quién paga en CC, PS y RHF.
 - Correo: sin `SMTP_SERVIDOR`, solo se registra en la bandeja de salida.
-- Masa forestal: el cálculo de biomasa y CO2 (MAF-N-02) se pospuso; **Actualizar CDSE** requiere credenciales. No está integrada al portal ni al Docker: corre aparte en :4173 con su propio `.venv`.
+- Masa forestal: el cálculo de biomasa y CO2 (MAF-N-02) se pospuso; **Actualizar CDSE** requiere credenciales. No está integrada al portal: es un servidor propio en :4173, que desde el 2026-12-13 arranca con `docker compose up`.
 
 ## Entorno local verificado (2026-12-06)
 

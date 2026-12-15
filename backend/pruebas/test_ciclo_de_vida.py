@@ -12,7 +12,7 @@ from app.nucleo import base_datos
 from app.nucleo.tiempo import fecha_hoy
 from pruebas.ayudas import (
     FOTO, _pdf, calcular_apoyo, contrato_hasta_liberado, entregar_informe, hasta_aprobada, hasta_contratada,
-    hasta_factible, hasta_pagada, hasta_verificada, solicitar_y_pagar, verificar_en_campo,
+    hasta_factible, hasta_pagada, marcar_actividades, hasta_verificada, solicitar_y_pagar, verificar_en_campo,
 )
 
 CC, PS, RHF = "capturando_carbono", "plantaciones_sustentables", "restauracion_hidrologico_forestal"
@@ -42,7 +42,7 @@ def test_ciclo_de_vida_completo_hasta_concluida(como, pdf_valido, programa, hect
     # HU-17 / HU-18: contrato y firma (403 para el rol equivocado en cada paso).
     contrato_id = contrato_hasta_liberado(como, solicitud_id, observar_primero=True)
     assert como("unidad.juridica").post(f"/api/contratos/solicitudes/{solicitud_id}",
-                                        json={"actividades": "x"}).status_code == 403
+                                        json={}).status_code == 403
     assert como("solicitante").post(f"/api/contratos/{contrato_id}/liberar").status_code == 403
     assert como("solicitante2").post(f"/api/contratos/{contrato_id}/firmado", files=_pdf(pdf_valido)).status_code == 403
     assert como("solicitante").post(f"/api/contratos/{contrato_id}/firmado", files=_pdf(pdf_valido)).status_code == 200
@@ -118,36 +118,47 @@ def test_hu17_ca1_el_contrato_se_llena_con_superficie_actividades_y_monto(como, 
     """HU-17-CA-1. Con la solicitud aprobada, el contrato se llena con superficie, actividades y montos aprobados."""
     _, solicitud_id = hasta_aprobada(como, pdf_valido, CC, 5)
     r = como("direccion.general").post(f"/api/contratos/solicitudes/{solicitud_id}",
-                                       json={"actividades": "Plantar 5 ha."})
+                                       json={"actividades": ["cajeteo"]})
     assert r.status_code == 201, r.text
     contrato = r.json()
-    assert Decimal(contrato["superficie_ha"]) == Decimal("5") and contrato["actividades"] == "Plantar 5 ha."
+    assert Decimal(contrato["superficie_ha"]) == Decimal("5") and "Cajeteo" in contrato["actividades"].splitlines()
     assert Decimal(contrato["monto_total"]) == Decimal("40000.00") and contrato["estado"] == "borrador"
     assert como("direccion.general").post(f"/api/contratos/solicitudes/{solicitud_id}",
-                                          json={"actividades": "x"}).status_code == 409  # uno por solicitud
+                                          json={}).status_code == 409  # uno por solicitud
     assert como("direccion.general").post(f"/api/contratos/{contrato['id']}/enviar").status_code == 200
     assert como("direccion.general").get(f"/api/contratos/{contrato['id']}/archivo").content[:4] == b"%PDF"
+
+
+def test_hu17_ca1_otras_actividades_escritas_a_mano_entran_al_contrato(como, pdf_valido):
+    """HU-17-CA-1. Además de la lista, la Dirección puede escribir otras actividades, una por renglón."""
+    _, solicitud_id = hasta_aprobada(como, pdf_valido, CC, 5)
+    direccion = como("direccion.restauracion")
+    contrato = direccion.post(f"/api/contratos/solicitudes/{solicitud_id}",
+                              json={"actividades": [], "otras": "Colocar señalamientos.\n\n"}).json()
+    assert contrato["actividades"].splitlines()[-1] == "Colocar señalamientos"
+    assert contrato["actividades_otras"] == "Colocar señalamientos"
+
 
 
 def test_hu17_ca1_solo_con_solicitud_aprobada(como, pdf_valido):
     """HU-17-CA-1. Una solicitud que no está aprobada no tiene contrato (409)."""
     _, solicitud_id = hasta_factible(como, pdf_valido)
     assert como("direccion.general").post(f"/api/contratos/solicitudes/{solicitud_id}",
-                                          json={"actividades": "x"}).status_code == 409
+                                          json={}).status_code == 409
 
 
 def test_hu17_ca2_si_juridica_observa_regresa_a_ajuste_y_no_se_libera(como, pdf_valido):
     """HU-17-CA-2. Si Jurídica observa el contrato, regresa a ajuste y no se libera para firma."""
     _, solicitud_id = hasta_aprobada(como, pdf_valido, PS, 5)
     direccion, juridica = como("direccion.general"), como("unidad.juridica")
-    contrato_id = direccion.post(f"/api/contratos/solicitudes/{solicitud_id}", json={"actividades": "a"}).json()["id"]
+    contrato_id = direccion.post(f"/api/contratos/solicitudes/{solicitud_id}", json={}).json()["id"]
     assert direccion.post(f"/api/contratos/{contrato_id}/enviar").status_code == 200
     assert juridica.post(f"/api/contratos/{contrato_id}/observar", json={"observaciones": ""}).status_code == 422
     r = juridica.post(f"/api/contratos/{contrato_id}/observar", json={"observaciones": "Corregir el plazo."})
     assert r.json()["estado"] == "observado"
     assert juridica.post(f"/api/contratos/{contrato_id}/liberar").status_code == 409
     assert como("solicitante").get(f"/api/contratos/mio/{solicitud_id}").status_code == 404  # aún no liberado
-    assert direccion.put(f"/api/contratos/{contrato_id}", json={"actividades": "b"}).status_code == 200
+    assert direccion.put(f"/api/contratos/{contrato_id}", json={"actividades": ["brechas"]}).status_code == 200
     assert direccion.post(f"/api/contratos/{contrato_id}/enviar").status_code == 200
     assert juridica.post(f"/api/contratos/{contrato_id}/liberar").json()["estado"] == "liberado"
 
@@ -157,9 +168,10 @@ def test_hu17_ca3_solo_la_direccion_elabora_y_solo_juridica_libera(como, pdf_val
     _, solicitud_id = hasta_aprobada(como, pdf_valido, RHF, 5)
     for usuario in ("unidad.juridica", "finanzas", "delegacion.toluca", "solicitante"):
         assert como(usuario).post(f"/api/contratos/solicitudes/{solicitud_id}",
-                                  json={"actividades": "x"}).status_code == 403
-    contrato_id = como("direccion.general").post(f"/api/contratos/solicitudes/{solicitud_id}",
-                                                 json={"actividades": "x"}).json()["id"]
+                                  json={}).status_code == 403
+    contrato = como("direccion.general").post(f"/api/contratos/solicitudes/{solicitud_id}", json={}).json()
+    contrato_id = contrato["id"]
+    marcar_actividades(como("direccion.general"), contrato)
     como("direccion.general").post(f"/api/contratos/{contrato_id}/enviar")
     for usuario in ("direccion.general", "direccion.restauracion", "delegacion.toluca", "finanzas"):
         assert como(usuario).post(f"/api/contratos/{contrato_id}/liberar").status_code == 403
@@ -231,8 +243,8 @@ def test_hu22_ca2_ca3_tope_y_calendarios_con_decimal():
     from app.servicios.apoyos import calculo, ministraciones
     monto, considerada, tope = calculo.calcular_monto(Decimal("250"), CC, TARIFA)
     assert (monto, considerada, tope) == (Decimal("1600000.00"), Decimal("200"), True)
-    monto, considerada, tope = calculo.calcular_monto(Decimal("80"), PS, TARIFA)
-    assert (considerada, tope) == (Decimal("50"), True)
+    monto, considerada, tope = calculo.calcular_monto(Decimal("180"), PS, TARIFA)
+    assert (considerada, tope) == (Decimal("150"), True)
     assert ministraciones.calendario(CC, Decimal("5")) == ministraciones.CALENDARIO_UNICO
     assert ministraciones.calendario(CC, Decimal("5.01")) == ministraciones.CALENDARIO_70_30
     assert ministraciones.calendario(PS, Decimal("1")) == ministraciones.CALENDARIO_70_30

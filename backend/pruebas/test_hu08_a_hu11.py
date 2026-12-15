@@ -400,6 +400,21 @@ def test_hu10_5_ca3_desactivada_el_poligono_pasa_directo_al_dictamen(como, pdf_v
     assert dictaminador.post(f"/api/dictamenes/solicitudes/{solicitud_id}/emitir", json=BUENOS).status_code == 200
 
 
+def test_hu10_5_ca4_la_delegacion_consulta_datos_documentos_y_expediente(como, pdf_valido):
+    """HU-10.5-CA-4: quien valida ve lo registrado, la identificación y los documentos del predio y llega al
+    expediente; quien no valida no recibe esos datos."""
+    cliente, solicitud_id = _expediente_completo(como, pdf_valido, validar=False)
+    delegacion = como("delegacion.toluca")
+    datos = delegacion.get(f"/api/poligonos/solicitudes/{solicitud_id}").json()
+    assert datos["expediente_id"] and datos["registro"]["curp"] and datos["registro"]["domicilio"]
+    documentos = {d["clave"]: d for d in datos["documentos"]}
+    assert {"identificacion", "propiedad"} <= set(documentos) and "curp" not in documentos
+    assert delegacion.get(documentos["identificacion"]["url_archivo"]).status_code == 200
+    tecnico = como("tecnico.campo")
+    assert "registro" not in tecnico.get(f"/api/poligonos/solicitudes/{solicitud_id}").json()
+    assert tecnico.get(documentos["identificacion"]["url_archivo"]).status_code == 403
+
+
 def test_hu10_5_solo_la_delegacion_valida(como, pdf_valido):
     cliente, solicitud_id = _expediente_completo(como, pdf_valido, validar=False)
     url = f"/api/poligonos/solicitudes/{solicitud_id}/validacion"

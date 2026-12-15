@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { FormEvent, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { api, ErrorApi } from "@/compartido/api";
+import { useSesion } from "@/modulos/acceso/ContextoSesion";
 import { dinero, fechaCorta } from "@/compartido/formato";
 import { ProtegidaPorSesion } from "@/compartido/ProtegidaPorSesion";
 import { VisorPdf } from "@/compartido/VisorPdf";
@@ -14,6 +15,8 @@ type Contrato = { id: number; estado: string; programa_clave: string; estado_sol
 
 function Contenido() {
   const { id } = useParams<{ id: string }>();
+  const { sesion } = useSesion();
+  const nombreCuenta = sesion?.nombre_completo ?? "";
   const [c, setC] = useState<Contrato | null>(null);
   const [mensaje, setMensaje] = useState("");
   const cargar = async () => {
@@ -22,12 +25,10 @@ function Contenido() {
     } catch (e) { setMensaje(e instanceof ErrorApi ? e.message : "No se pudo cargar el contrato."); }
   };
   useEffect(() => { void cargar(); }, [id]);
-  async function subirFirmado(evento: FormEvent<HTMLFormElement>) {
-    evento.preventDefault();
-    const archivo = (evento.currentTarget.elements.namedItem("archivo") as HTMLInputElement).files?.[0];
-    if (!archivo || !c) return setMensaje("Elige el contrato firmado en PDF.");
-    const form = new FormData(); form.append("archivo", archivo);
-    try { await api.enviarFormulario(`/api/contratos/${c.id}/firmado`, form); setMensaje("Contrato firmado enviado: la Delegación lo validará."); await cargar(); }
+  async function firmar() {
+    if (!c) return;
+    if (!window.confirm("Al firmar aceptas los términos y condiciones del contrato y confirmas que te aseguraste de haberlos leído. ¿Firmar?")) return;
+    try { await api.accion(`/api/contratos/${c.id}/firmar`); setMensaje("Contrato firmado: la Delegación lo validará."); await cargar(); }
     catch (e) { setMensaje((e as Error).message); }
   }
   if (!c) return <div className="sprint2-page"><Link href="/solicitudes">← Mis solicitudes</Link><p>{mensaje || "Cargando…"}</p></div>;
@@ -49,13 +50,10 @@ function Contenido() {
           {rechazada && <p className="s2-mensaje error">La Delegación rechazó el contrato que subiste. Motivo: {c.motivo_rechazo_firma}</p>}
           <p>Tienes hasta el <strong>{fechaCorta(c.fecha_limite_firma)}</strong>
             {c.dias_habiles_restantes !== null && ` (${c.dias_habiles_restantes} días hábiles)`}. Si no lo haces, se dará de baja tu apoyo.</p>
-          <ol>
-            <li>Descarga el contrato. <a className="s2-boton secundario" href={`/api/contratos/mio/${id}/archivo?v=${c.archivo_id ?? 0}&descargar=true`}>Descargar contrato</a></li>
-            <li>Imprímelo y fírmalo.</li>
-            <li>Escanea ese mismo contrato firmado y súbelo en PDF.</li>
-          </ol>
-          <form className="formulario" onSubmit={subirFirmado}><label>Contrato firmado (PDF)<input name="archivo" type="file" accept="application/pdf" /></label>
-            <button className="s2-boton primario" type="submit">Enviar contrato firmado</button></form></>}
+          <p>Revisa el contrato a la derecha. Al pulsar «Firmar», el sistema firma con tu nombre de cuenta
+            (<strong>{nombreCuenta}</strong>) y registra la fecha y la hora; no tienes que descargar ni volver a subir nada.</p>
+          <div className="acciones"><button className="s2-boton primario" type="button" onClick={() => void firmar()}>Firmar</button>
+            <a className="s2-boton secundario" href={`/api/contratos/mio/${id}/archivo?v=${c.archivo_id ?? 0}&descargar=true`}>Descargar contrato</a></div></>}
         {c.estado === "firma_cargada" && <><h2>Contrato firmado enviado</h2>
           <p className="nota">Tu contrato firmado está en validación por la Delegación. A la derecha ves el PDF que subiste.</p></>}
         {c.estado === "firmado" && <><h2>Contrato firmado y validado</h2>
@@ -70,6 +68,12 @@ function Contenido() {
       <section className="tarjeta"><h2>{visor.titulo}</h2>
         <VisorPdf ruta={visor.ruta} titulo={visor.titulo} nombreDescarga={visor.descarga} alto="70vh" />
       </section>
+      {c.programa_clave === "restauracion_hidrologico_forestal" && <section className="tarjeta">
+        <h2>Mi proyecto PTRFI</h2>
+        <p className="nota">Proyecto Técnico de Restauración Forestal Integral que entregaste con tu solicitud. El contrato te obliga a cumplir con su anexo.</p>
+        <VisorPdf ruta={`/api/solicitudes/${id}/documentos/proyecto_rhf/archivo?ver=true`} titulo="Proyecto PTRFI"
+          nombreDescarga="proyecto-ptrfi.pdf" alto="70vh" />
+      </section>}
     </div>
   </div>;
 }

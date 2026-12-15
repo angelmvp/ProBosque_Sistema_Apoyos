@@ -53,6 +53,16 @@ def test_hu05_ca1_muestra_checklist_condicional(como):
     assert por_clave["registro_plantacion"]["aplica"] is True
 
 
+def test_hu05_ca1_ps_pide_registro_solo_con_mantenimiento_navideno(como):
+    """HU-05-CA-1: en Plantaciones Sustentables el registro de plantación depende del mantenimiento navideño."""
+    cliente, solicitud_id = borrador(como, "plantaciones_sustentables")
+    for concepto, aplica in (("ps_navidena", False), ("ps_mantenimiento_navidena", True)):
+        datos = {**datos_501(), "superficies": {concepto: "5"}}
+        assert cliente.put(f"/api/solicitudes/{solicitud_id}", json={"datos_501": datos}).status_code == 200
+        requisitos = cliente.get(f"/api/solicitudes/{solicitud_id}/requisitos").json()
+        assert {item["clave"]: item for item in requisitos}["registro_plantacion"]["aplica"] is aplica
+
+
 def test_hu05_ca2_bloquea_envio_incompleto_y_nombra_faltantes(como):
     """HU-05-CA-2: una solicitud incompleta puede guardarse, pero no enviarse; nombra lo que falta."""
     cliente, solicitud_id = borrador(como)

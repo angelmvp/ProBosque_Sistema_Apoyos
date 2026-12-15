@@ -1,12 +1,13 @@
-"""HU-14: asignación por orden de puntaje con corte por cupos y por presupuesto (6.3 del plan).
+"""HU-14: asignación por orden de puntaje con corte ÚNICAMENTE por presupuesto (sin máximo de cupos).
 
-Función pura, sin base de datos: recibe las candidatas y devuelve una fila por candidata.
+Función pura, sin base de datos: recibe las candidatas y el monto disponible y devuelve una fila por candidata.
+El corte lo determina el dinero: se asigna de mayor a menor puntaje (desempate por fecha de registro) y lo que no
+cabe en lo que queda pasa a lista de espera; se sigue con la siguiente, que quizá sí cabe.
 """
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 
-MOTIVO_CUPO = "cupo_agotado"
 MOTIVO_PRESUPUESTO = "presupuesto_insuficiente"
 
 
@@ -26,7 +27,7 @@ class Fila:
     puntaje: int
     monto: Decimal
     resultado: str  # asignada | lista_espera
-    motivo: str  # cupo_agotado | presupuesto_insuficiente | ""
+    motivo: str  # presupuesto_insuficiente | ""
     orden_lista_espera: int | None
     presupuesto_restante: Decimal  # después de esta fila
 
@@ -36,19 +37,16 @@ def ordenar(candidatas: list[Candidata]) -> list[Candidata]:
     return sorted(candidatas, key=lambda c: (-c.puntaje, c.recibida_en, c.folio))
 
 
-def asignar(candidatas: list[Candidata], cupos_maximos: int, presupuesto_total: Decimal) -> list[Fila]:
-    """Lo que no cabe por cupo o por presupuesto pasa a lista de espera y se sigue con la siguiente."""
-    cupos, restante, espera = cupos_maximos, presupuesto_total, 0
+def asignar(candidatas: list[Candidata], monto_disponible: Decimal) -> list[Fila]:
+    """Lo que no cabe en el monto disponible pasa a lista de espera y se sigue con la siguiente."""
+    restante, espera = Decimal(monto_disponible), 0
     filas = []
     for posicion, c in enumerate(ordenar(candidatas), 1):
         motivo, orden = "", None
-        if cupos <= 0:
-            resultado, motivo = "lista_espera", MOTIVO_CUPO
-        elif c.monto > restante:
+        if c.monto > restante:
             resultado, motivo = "lista_espera", MOTIVO_PRESUPUESTO
         else:
             resultado = "asignada"
-            cupos -= 1
             restante -= c.monto
         if resultado == "lista_espera":
             espera += 1

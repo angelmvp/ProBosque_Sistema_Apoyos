@@ -1,4 +1,4 @@
-# Entorno local completo: base de datos + pgAdmin + backend + frontend.
+# Entorno local completo: base de datos + pgAdmin + backend + frontend + masa forestal.
 # Funciona sin crear ningún archivo .env (todos los valores tienen un predeterminado de desarrollo).
 name: probosque
 
@@ -43,18 +43,24 @@ services:
       URL_BASE_DATOS: postgresql+psycopg://${POSTGRES_USUARIO:-probosque}:${POSTGRES_CONTRASENA:-probosque}@db:5432/${POSTGRES_BASE:-probosque}
       CLAVE_SECRETA: ${CLAVE_SECRETA:-clave-de-desarrollo-cambiar-en-produccion-0123456789}
       MINUTOS_INACTIVIDAD: ${MINUTOS_INACTIVIDAD:-30}
-      CARGAR_DATOS_DEMO: ${CARGAR_DATOS_DEMO:-true}
+      CARGAR_DATOS_DEMO: ${CARGAR_DATOS_DEMO:-false}
+      DESCARGA_WORD_ACTIVA: ${DESCARGA_WORD_ACTIVA:-false}
       HABILITAR_AUTOLLENADO: ${HABILITAR_AUTOLLENADO:-true}
       ACUSE_RECEPCION_ACTIVO: ${ACUSE_RECEPCION_ACTIVO:-false}
       VALIDAR_ZONA_PREDIO: ${VALIDAR_ZONA_PREDIO:-false}
       VALIDAR_CLABE: ${VALIDAR_CLABE:-false}
       VALIDACION_POLIGONO_ACTIVA: ${VALIDACION_POLIGONO_ACTIVA:-true}
+      FUNDAMENTO_MANUAL_ACTIVO: ${FUNDAMENTO_MANUAL_ACTIVO:-false}
+      PROGRAMAS_SAH_MFS_ACTIVOS: ${PROGRAMAS_SAH_MFS_ACTIVOS:-true}
       RESULTADOS_NOMBRE_COMPLETO: ${RESULTADOS_NOMBRE_COMPLETO:-true}
       MI_RESULTADO_DETALLE_VISIBLE: ${MI_RESULTADO_DETALLE_VISIBLE:-true}
+      MONTO_CORTE_EDITABLE: ${MONTO_CORTE_EDITABLE:-true}
+      NOTIFICACIONES_ACTIVAS: ${NOTIFICACIONES_ACTIVAS:-true}
       PLAZO_SUBSANACION_DIAS_HABILES: ${PLAZO_SUBSANACION_DIAS_HABILES:-10}
       DIAS_AVISO_POR_VENCER: ${DIAS_AVISO_POR_VENCER:-2}
-      SMTP_SERVIDOR: ${SMTP_SERVIDOR:-}
-      SMTP_PUERTO: ${SMTP_PUERTO:-587}
+      # Por omisión los correos llegan a Mailpit (buzón de pruebas, http://localhost:8025). Vacío = solo bandeja interna.
+      SMTP_SERVIDOR: ${SMTP_SERVIDOR-mailpit}
+      SMTP_PUERTO: ${SMTP_PUERTO:-1025}
       SMTP_USUARIO: ${SMTP_USUARIO:-}
       SMTP_CONTRASENA: ${SMTP_CONTRASENA:-}
       SMTP_REMITENTE: ${SMTP_REMITENTE:-no-responder@probosque.test}
@@ -69,12 +75,25 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      mailpit:
+        condition: service_started
+
+  # Buzón de pruebas: recibe todos los correos del sistema (infracciones, pagos, visitas) sin enviarlos fuera.
+  mailpit:
+    image: axllent/mailpit:latest
+    environment:
+      MP_MAX_MESSAGES: 500
+    ports:
+      - "8025:8025"   # bandeja web
+      - "1025:1025"   # SMTP
 
   frontend:
     build:
       context: ./frontend
     environment:
       URL_BACKEND: http://backend:8000
+      NEXT_PUBLIC_HABILITAR_AUTOCOMPLETAR_INGRESO: ${HABILITAR_AUTOCOMPLETAR_INGRESO:-true}
+      NEXT_PUBLIC_ESTADOS_EXPEDIENTES_VISIBLES: ${ESTADOS_EXPEDIENTES_VISIBLES:-false}
     ports:
       - "3000:3000"
     volumes:
@@ -84,7 +103,21 @@ services:
     depends_on:
       - backend
 
+  masa-forestal:
+    build:
+      context: ./masa-forestal
+    # El servidor solo admite Host 127.0.0.1/localhost: el puerto se publica únicamente en esta computadora.
+    ports:
+      - "127.0.0.1:4173:4173"
+    volumes:
+      - ./masa-forestal:/app
+      # SQLite y cachés en un volumen: SQLite (WAL) no es confiable sobre carpetas de Windows.
+      - datos_masa:/app/data/servidor
+    init: true
+    stop_signal: SIGINT
+
 volumes:
+  datos_masa:
   datos_db:
   datos_pgadmin:
   archivos:

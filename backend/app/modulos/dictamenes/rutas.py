@@ -28,6 +28,8 @@ class CriteriosEntrada(BaseModel):
     sin_sobreposicion: bool = False
     primera_vez: bool = False
     observaciones_viabilidad: str = Field(default="", max_length=3000)
+    cuenca: str = Field(default="", max_length=20)  # solo SAH
+    sah: dict[str, str] = Field(default_factory=dict)  # solo SAH: criterio -> opción
 
 
 class DictamenEntrada(BaseModel):

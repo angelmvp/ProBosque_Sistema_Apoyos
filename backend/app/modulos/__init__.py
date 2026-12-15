@@ -19,7 +19,8 @@ from app.modulos.cumplimiento.definicion import DEFINICION as CUMPLIMIENTO
 from app.modulos.cierre.definicion import DEFINICION as CIERRE
 from app.modulos.incidencias.definicion import DEFINICION as INCIDENCIAS
 from app.modulos.sustituciones.definicion import DEFINICION as SUSTITUCIONES
+from app.modulos.estudios.definicion import DEFINICION as ESTUDIOS
 
 MODULOS = (ACCESO, CONVOCATORIAS, EXPEDIENTES, DICTAMENES, SOLICITUDES, RECEPCION,
            SEGUIMIENTO, VISITAS, POLIGONOS, JURIDICO, PRIORIZACION, COMITE, RESULTADOS,
-           CONTRATOS, APOYOS, PAGOS, CUMPLIMIENTO, INCIDENCIAS, SUSTITUCIONES, CIERRE)
+           CONTRATOS, APOYOS, PAGOS, CUMPLIMIENTO, INCIDENCIAS, SUSTITUCIONES, CIERRE, ESTUDIOS)

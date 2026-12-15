@@ -5,6 +5,8 @@ Varias páginas, Helvetica, sin dependencias. Lo usa el acta del comité (HU-15)
 """
 from dataclasses import dataclass, field
 
+from app.servicios.archivos import firmas as muestras
+
 ANCHO, ALTO = 792.0, 612.0           # carta horizontal
 MARGEN = 40.0
 ABAJO = 50.0
@@ -66,6 +68,7 @@ class DocumentoPdf:
     margen: float = MARGEN
     _paginas: list[list[str]] = field(default_factory=list)
     _y: float = 0.0
+    _firmantes: list[str] = field(default_factory=list)
 
     @property
     def ancho(self) -> float:
@@ -168,7 +171,7 @@ class DocumentoPdf:
 
     def firmas(self, nombres: list[tuple[str, str]]) -> None:
         """Líneas de firma: (nombre, cargo)."""
-        self._espacio(80)
+        self._espacio(90)
         self._y -= 46
         ancho = (self.ancho - 2 * self.margen) / len(nombres)
         for n, (nombre, cargo) in enumerate(nombres):
@@ -178,7 +181,13 @@ class DocumentoPdf:
                                f"{x + ancho - sangria:.2f} {self._y:.2f} l S")
             self._texto_alineado(x, ancho, self._y - 11, nombre.upper(), "centro", 8, True)
             self._texto_alineado(x, ancho, self._y - 21, cargo.upper(), "centro", 7)
-        self._y -= 30
+            if nombre and not nombre.startswith("Por "):
+                ancho_firma, alto = muestras.medidas(nombre, ancho - 2 * sangria, 34)
+                self._ops().append(f"q {ancho_firma:.2f} 0 0 {alto:.2f} {x + (ancho - ancho_firma) / 2:.2f} "
+                                   f"{self._y + 2:.2f} cm /Im{len(self._firmantes)} Do Q")
+                self._firmantes.append(nombre)
+                self._texto_alineado(x, ancho, self._y - 30, muestras.ROTULO, "centro", 6)
+        self._y -= 40
 
     # ---- salida ----
     def construir(self) -> bytes:
@@ -196,13 +205,18 @@ class DocumentoPdf:
             b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
             b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>",
         ]
+        imagenes = ""
+        for n, nombre in enumerate(self._firmantes):
+            imagenes += f"/Im{n} {len(objetos) + 1} 0 R "
+            objetos.append(muestras.objeto_pdf(nombre))
         hijos = []
         for ops in self._paginas:
             cuerpo = "\n".join(ops).encode("latin-1")
             numero = len(objetos) + 1
             hijos.append(f"{numero} 0 R")
             objetos.append(f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {self.ancho:.0f} {self.alto:.0f}] "
-                           f"/Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents {numero + 1} 0 R >>"
+                           f"/Resources << /Font << /F1 3 0 R /F2 4 0 R >> /XObject << {imagenes}>> >> "
+                           f"/Contents {numero + 1} 0 R >>"
                            .encode("ascii"))
             objetos.append(f"<< /Length {len(cuerpo)} >>\nstream\n".encode("ascii") + cuerpo + b"\nendstream")
         objetos[1] = f"<< /Type /Pages /Count {total} /Kids [{' '.join(hijos)}] >>".encode("ascii")

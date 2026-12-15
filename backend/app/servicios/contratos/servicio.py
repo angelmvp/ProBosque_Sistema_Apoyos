@@ -11,10 +11,12 @@ from sqlalchemy.orm import Session
 
 from app.nucleo.excepciones import Conflicto, DatosInvalidos, NoEncontrado
 from app.nucleo.tiempo import ZONA, fecha_hoy
+from app.servicios import programas
 from app.servicios.apoyos import calculo, ministraciones
+from app.servicios.contratos import actividades as catalogo
 from app.servicios.archivos.almacenamiento import guardar_archivo, guardar_pdf
 from app.servicios.archivos.pdf_documento import Columna, DocumentoPdf
-from app.servicios.autenticacion.modelos import Usuario
+from app.servicios.autenticacion.modelos import Rol, Usuario
 from app.servicios.bitacora.servicio import registrar
 from app.servicios.cierre.guardia import exigir_abierta
 from app.servicios.comite.modelos import ActaComite, AcuerdoComite
@@ -39,6 +41,10 @@ PLANTILLA = {
                                  "la superficie indicada y a mantenerla durante la vigencia del contrato.",
     "restauracion_hidrologico_forestal": "LA PERSONA BENEFICIARIA se obliga a ejecutar las obras y prácticas de "
                                          "restauración hidrológico-forestal en la superficie indicada.",
+    "servicios_ambientales_hidrologicos": "LA PERSONA BENEFICIARIA se obliga a proteger, conservar y mantener la "
+                                          "cobertura forestal de la superficie indicada.",
+    "manejo_forestal_sustentable": "LA PERSONA BENEFICIARIA se obliga a destinar el apoyo a la elaboración del "
+                                   "estudio técnico forestal de la modalidad aprobada.",
 }
 
 
@@ -64,7 +70,8 @@ def _exigir_estado(contrato: Contrato, *estados: str, accion: str) -> None:
         raise Conflicto(f"No se puede {accion}: el contrato está «{contrato.estado}».")
 
 
-def crear(sesion: Session, solicitud_id: int, usuario: Usuario, actividades: str) -> Contrato:
+def crear(sesion: Session, solicitud_id: int, usuario: Usuario, actividades: list[str],
+          otras: str = "") -> Contrato:
     """HU-17-CA-1: con la solicitud aprobada, el contrato se llena con superficie, actividades y monto aprobado."""
     solicitud = obtener_solicitud(sesion, solicitud_id)
     exigir_abierta(sesion, solicitud)
@@ -83,7 +90,8 @@ def crear(sesion: Session, solicitud_id: int, usuario: Usuario, actividades: str
         raise Conflicto("La solicitud no tiene un acuerdo de aprobación con monto.")
     superficie = calculo.superficie_apoyable(sesion, solicitud)
     contrato = Contrato(solicitud_id=solicitud_id, superficie_ha=superficie, monto_total=monto,
-                        actividades=(actividades or "").strip(), elaborado_por_id=usuario.id)
+                        actividades=catalogo.texto_de(sesion, solicitud, actividades, otras),
+                        elaborado_por_id=usuario.id)
     sesion.add(contrato)
     sesion.flush()
     _regenerar_pdf(sesion, contrato)  # borrador para la vista previa (mockup HU17)
@@ -92,10 +100,12 @@ def crear(sesion: Session, solicitud_id: int, usuario: Usuario, actividades: str
     return contrato
 
 
-def editar(sesion: Session, contrato: Contrato, usuario: Usuario, actividades: str) -> Contrato:
+def editar(sesion: Session, contrato: Contrato, usuario: Usuario, actividades: list[str],
+           otras: str = "") -> Contrato:
     _exigir_estado(contrato, "borrador", "observado", accion="editar")
-    exigir_abierta(sesion, obtener_solicitud(sesion, contrato.solicitud_id))
-    contrato.actividades = (actividades or "").strip()
+    solicitud = obtener_solicitud(sesion, contrato.solicitud_id)
+    exigir_abierta(sesion, solicitud)
+    contrato.actividades = catalogo.texto_de(sesion, solicitud, actividades, otras)
     _regenerar_pdf(sesion, contrato)
     sesion.flush()
     return contrato
@@ -128,10 +138,24 @@ OBLIGACIONES_PROGRAMA = {
         "los almacenes de carbono, y mantener la vigilancia para asegurar la densidad arbórea.",
         "Participar, junto con el personal de PROBOSQUE, en el monitoreo de la captura de carbono.",
     ),
+    "servicios_ambientales_hidrologicos": (
+        "Conservar en buenas condiciones el predio mediante las actividades que permitan conservar o incrementar la "
+        "cobertura forestal, registradas en el formato FO-PB-520-A, anexo a este contrato.",
+        "Mantener la vigilancia para asegurar la densidad y cobertura arbórea que tiene el predio a la firma.",
+        "Asistir a la capacitación gratuita y dar facilidades para la colecta de germoplasma forestal.",
+    ),
+    "manejo_forestal_sustentable": (
+        "Levantar, con apoyo de un prestador de servicios forestales, el polígono del área por estudiar.",
+        "Asistir a la formación en campo que se otorgue de forma gratuita.",
+        "Presentar copia de la Bitácora para la autorización del Programa de Manejo del concepto aprobado o, en su "
+        "caso, del resolutivo respectivo.",
+    ),
 }
 DOCUMENTOS_PROGRAMA = {
     "capturando_carbono": "la propuesta de actividades que permitan mantener o incrementar los almacenes de "
                           "carbono (FO-PB-520-B) y el Informe Final de Actividades (FO-PB-509-A)",
+    "servicios_ambientales_hidrologicos": "el Informe Final de Actividades, con la comprobación de gastos que "
+                                          "corresponda",
 }
 
 
@@ -141,6 +165,18 @@ def _fecha_larga(fecha: date) -> str:
 
 def _pesos(valor) -> str:
     return f"${valor:,.2f}"
+
+
+def _nombre_rol(sesion: Session, clave: str, region_id: int | None = None) -> str:
+    """Titular (cuenta de prueba) del rol que firma el contrato."""
+    consulta = select(Usuario).join(Rol, Rol.id == Usuario.rol_id).where(Rol.clave == clave).order_by(Usuario.id)
+    cuentas = list(sesion.scalars(consulta))
+    cuenta = next((u for u in cuentas if u.region_id == region_id), cuentas[0] if cuentas else None)
+    return _nombre(cuenta)
+
+
+def _nombre(cuenta: Usuario | None) -> str:
+    return " ".join(filter(None, [cuenta.nombre, cuenta.apellido_paterno, cuenta.apellido_materno])) if cuenta else ""
 
 
 def _pdf(sesion: Session, contrato: Contrato) -> bytes:
@@ -164,18 +200,21 @@ def _pdf(sesion: Session, contrato: Contrato) -> bytes:
     pagos = ministraciones.repartir(contrato.monto_total, ministraciones.calendario(clave, contrato.superficie_ha))
     if len(pagos) == 1:
         forma_pago = f"Una sola ministración del 100 % ({_pesos(pagos[0][1])}), " \
-                     f"{ministraciones.ETIQUETA_CONDICION[pagos[0][2]].lower()}."
+                     f"{ministraciones.etiqueta_condicion(clave, pagos[0][2]).lower()}."
     else:
         forma_pago = " ".join(
             f"{'Primera' if n == 0 else 'Segunda'} ministración del {p:.0f} % ({_pesos(m)}), "
-            f"{ministraciones.ETIQUETA_CONDICION[c].lower()}." for n, (p, m, c) in enumerate(pagos))
+            f"{ministraciones.etiqueta_condicion(clave, c).lower()}." for n, (p, m, c) in enumerate(pagos))
 
+    # Fecha del contrato: la de la firma en el portal o, mientras no se firme, el día en que se arma el PDF.
+    firma = contrato.firma_aplicada_en.astimezone(ZONA) if contrato.firma_aplicada_en else None
+    fecha_contrato = _fecha_larga(firma.date() if firma else fecha_hoy())
     doc = DocumentoPdf(vertical=True, margen=56,
                        pie=f"PROBOSQUE · Contrato de Adhesión · Folio {folio} · Texto base de las Reglas de "
                            "Operación, por validar con la Unidad Jurídica")
     doc.titulo("Protectora de Bosques del Estado de México", 10)
     doc.titulo(f"Contrato de Adhesión al Programa {programa.nombre} {anio}", 10)
-    doc.parrafo(f"Folio {folio}", 8, "derecha")
+    doc.parrafo(f"Folio {folio} · Fecha: {fecha_contrato}", 8, "derecha")
     doc.parrafo(
         "CONTRATO DE ADHESIÓN QUE CELEBRAN, POR UNA PARTE, LA PROTECTORA DE BOSQUES DEL ESTADO DE MÉXICO, EN LO "
         "SUCESIVO «PROBOSQUE», REPRESENTADA POR LA PERSONA TITULAR DE LA DIRECCIÓN DE RESTAURACIÓN Y FOMENTO "
@@ -204,6 +243,10 @@ def _pdf(sesion: Session, contrato: Contrato) -> bytes:
         ["Vigencia", f"{MESES_VIGENCIA} meses a partir de la firma"],
     ])
 
+    # RO SAH 8.1.7: su apoyo se entrega con cheque.
+    medio_de_pago = ("Los pagos se hacen con cheque" if clave == programas.SAH else
+                     "Los pagos se hacen por transferencia electrónica a la cuenta bancaria que registre LA PERSONA "
+                     "BENEFICIARIA")
     doc.encabezado("CLÁUSULAS")
     obligaciones = OBLIGACIONES_PROGRAMA.get(clave, ()) + OBLIGACIONES_COMUNES
     documentos = DOCUMENTOS_PROGRAMA.get(clave, "el informe de actividades que determine PROBOSQUE")
@@ -212,10 +255,10 @@ def _pdf(sesion: Session, contrato: Contrato) -> bytes:
                    f"Estado de México, a través de PROBOSQUE."),
         ("Monto y forma de pago", f"PROBOSQUE otorga a LA PERSONA BENEFICIARIA un apoyo de "
                                   f"{_pesos(contrato.monto_total)} por {contrato.superficie_ha:.4f} ha. {forma_pago} "
-                                  "Los pagos se hacen por transferencia electrónica a la cuenta bancaria que registre "
-                                  "LA PERSONA BENEFICIARIA, de acuerdo con la disponibilidad de recursos del "
+                                  f"{medio_de_pago}, de acuerdo con la disponibilidad de recursos del "
                                   "Programa."),
-        ("Actividades comprometidas", f"LA PERSONA BENEFICIARIA se obliga a realizar: {contrato.actividades}"),
+        ("Actividades comprometidas", f"LA PERSONA BENEFICIARIA se obliga a realizar: "
+                                      f"{'; '.join(contrato.actividades.splitlines())}."),
         ("Obligaciones de la persona beneficiaria",
          obligaciones),
         ("Informe y verificación", f"LA PERSONA BENEFICIARIA entregará {documentos}, firmado por ella y por el "
@@ -239,6 +282,10 @@ def _pdf(sesion: Session, contrato: Contrato) -> bytes:
         ("Interpretación", "Lo no previsto en este contrato se resolverá conforme a la Convocatoria y las Reglas de "
                            "Operación del Programa, y lo que determine la Instancia Normativa."),
     ]
+    if clave == programas.MFS:  # no hay informe ni verificación en campo: lo que se comprueba es el entregable
+        clausulas[4] = ("Entregable", "LA PERSONA BENEFICIARIA presentará copia de la Bitácora de autorización o del "
+                        "resolutivo de su modalidad, dentro de la vigencia de este contrato. La Delegación Regional "
+                        "Forestal lo revisa y, al aceptarlo, procede el segundo pago.")
     for n, (titulo, texto) in enumerate(clausulas):
         doc.encabezado(f"{ORDINALES[n]}. {titulo.upper()}.")
         if isinstance(texto, tuple):
@@ -249,10 +296,22 @@ def _pdf(sesion: Session, contrato: Contrato) -> bytes:
             doc.parrafo(texto, 8)
 
     doc.parrafo(f"Leído que fue el presente contrato y enteradas las partes de su contenido y alcance, lo firman de "
-                f"conformidad en {municipio}, Estado de México, a ____ de ________________ de {anio}.", 8)
-    doc.firmas([("Por PROBOSQUE", "Dirección de Restauración y Fomento Forestal"),
-                (nombre, "La persona beneficiaria")])
-    doc.firmas([("Testigo", f"Delegación Regional Forestal {region.removeprefix('Región ')}")])
+                f"conformidad en {municipio}, Estado de México, a {fecha_contrato}.", 8)
+    # Cada quien firma cuando interviene: PROBOSQUE al generarlo, Jurídico al revisarlo, la persona
+    # beneficiaria al pulsar «Firmar» (la Delegación deja constancia al validar, en su minuta).
+    elaboro = sesion.get(Usuario, contrato.elaborado_por_id) if contrato.elaborado_por_id else None
+    revisado = contrato.estado in ("liberado", "firma_cargada", "firmado")
+    doc.firmas([(_nombre(elaboro), "Por PROBOSQUE · Elaboró"),
+                (nombre if firma else "", f"La persona beneficiaria{'' if firma else ' · ' + nombre}")])
+    # La firma de Jurídico lleva la fecha en que aprobó (liberó) el contrato.
+    aprobado = (f" · {contrato.liberado_en.astimezone(ZONA).strftime('%d/%m/%Y')}"
+                if revisado and contrato.liberado_en else "")
+    doc.firmas([(_nombre_rol(sesion, "unidad_juridica") if revisado else "", f"Revisión · Unidad Jurídica{aprobado}"),
+                (_nombre_rol(sesion, "delegacion_regional", solicitud.region_id) if contrato.estado == "firmado" else "",
+                 f"Testigo · Delegación Regional Forestal {region.removeprefix('Región ')}")])
+    if firma:
+        doc.parrafo(f"FIRMADO ELECTRÓNICAMENTE por {nombre} el {firma.strftime('%d/%m/%Y a las %H:%M:%S')} "
+                    "(hora del centro de México), desde su cuenta en el portal.", 8)
     return doc.construir()
 
 
@@ -274,10 +333,12 @@ def _regenerar_pdf(sesion: Session, contrato: Contrato) -> None:
 
 def enviar(sesion: Session, contrato: Contrato, usuario: Usuario) -> Contrato:
     _exigir_estado(contrato, "borrador", "observado", accion="enviar a revisión")
-    exigir_abierta(sesion, obtener_solicitud(sesion, contrato.solicitud_id))
+    solicitud = obtener_solicitud(sesion, contrato.solicitud_id)
+    exigir_abierta(sesion, solicitud)
     if not contrato.actividades:
-        raise DatosInvalidos("Captura las actividades del contrato.",
+        raise DatosInvalidos("Marca las actividades del contrato.",
                              [{"campo": "actividades", "mensaje": "Las actividades son obligatorias."}])
+    catalogo.exigir_minimos(sesion, solicitud, contrato.actividades)
     contrato.estado = "en_revision"
     _regenerar_pdf(sesion, contrato)
     registrar(sesion, accion="contrato_en_revision", recurso=f"solicitud:{contrato.solicitud_id}",
@@ -339,6 +400,26 @@ def subir_firmado(sesion: Session, contrato: Contrato, usuario: Usuario, nombre:
     return contrato
 
 
+def firmar(sesion: Session, contrato: Contrato, usuario: Usuario, hoy: date | None = None) -> Contrato:
+    """La persona beneficiaria pulsa «Firmar»: el sistema incrusta su nombre completo, la fecha y la hora en el PDF
+    (sin descargar ni volver a subir nada) y el contrato queda como firma cargada para que la Delegación la valide."""
+    solicitud = solicitudes.exigir_propietario(sesion, contrato.solicitud_id, usuario)
+    exigir_abierta(sesion, solicitud)
+    _exigir_estado(contrato, "liberado", accion="firmar el contrato")
+    if (hoy or fecha_hoy()) > contrato.fecha_limite_firma:
+        raise Conflicto("El plazo para firmar el contrato ya venció.")
+    contrato.firma_aplicada_en = datetime.now(ZONA)
+    folio = folio_de(sesion, solicitud.id)
+    archivo = guardar_pdf(sesion, f"contrato-firmado-{folio}.pdf", _pdf(sesion, contrato))
+    contrato.archivo_firmado_id = archivo.id
+    contrato.motivo_rechazo_firma = ""
+    contrato.estado = "firma_cargada"
+    registrar(sesion, accion="contrato_firmado_en_portal", recurso=f"solicitud:{solicitud.id}", resultado="exitoso",
+              usuario_id=usuario.id)
+    sesion.flush()
+    return contrato
+
+
 def validar_firma(sesion: Session, contrato: Contrato, usuario: Usuario, aceptar: bool, motivo: str = "",
                   hoy: date | None = None) -> Contrato:
     """La Delegación acepta (solicitud `contratada`) o rechaza con motivo (vuelve a `liberado`)."""
@@ -354,9 +435,19 @@ def validar_firma(sesion: Session, contrato: Contrato, usuario: Usuario, aceptar
         contrato.fecha_fin = sumar_meses(hoy, MESES_VIGENCIA)
         contrato.motivo_rechazo_firma = ""
         solicitud.estado = "contratada"
+        if contrato.firma_aplicada_en:  # firmado en el portal: se agrega la firma de la Delegación como testigo
+            contrato.archivo_firmado_id = guardar_pdf(
+                sesion, f"contrato-firmado-{folio}.pdf", _pdf(sesion, contrato)).id
         expediente = exp.de_solicitud(sesion, solicitud)
         exp.agregar_documento(sesion, expediente, contrato.archivo_firmado_id, "contrato_firmado",
                               "Contrato firmado")
+        exp.minuta_de_paso(sesion, expediente, "Validación del contrato firmado", "contrato", [
+            "Resultado: firma ACEPTADA.", f"Monto del contrato: ${contrato.monto_total}.",
+            f"Liberado para firma: {contrato.liberado_en.astimezone(ZONA).strftime('%d/%m/%Y') if contrato.liberado_en else 'sin dato'}. "
+            f"Validado: {contrato.firmado_en.astimezone(ZONA).strftime('%d/%m/%Y')}.",
+            f"Vigencia hasta el {contrato.fecha_fin.strftime('%d/%m/%Y')}."],
+            " ".join(filter(None, [usuario.nombre, usuario.apellido_paterno, usuario.apellido_materno])),
+            documentos=["Contrato firmado"])
         correo.enviar(sesion, destinatario=solicitud.solicitante.correo, tipo="contrato_firmado",
                       solicitud_id=solicitud.id, asunto=f"Su contrato de la solicitud {folio} quedó firmado",
                       cuerpo=f"Folio {folio}: la Delegación validó su contrato firmado. Vigencia hasta el "
@@ -369,6 +460,11 @@ def validar_firma(sesion: Session, contrato: Contrato, usuario: Usuario, aceptar
         contrato.estado = "liberado"
         contrato.motivo_rechazo_firma = motivo.strip()
         contrato.archivo_firmado_id = None
+        exp.minuta_de_paso(sesion, exp.de_solicitud(sesion, solicitud), "Rechazo del contrato firmado",
+                           "rechazo_firma", [f"Motivo: {contrato.motivo_rechazo_firma}",
+                           f"Debe firmarse de nuevo antes del {contrato.fecha_limite_firma.strftime('%d/%m/%Y')}."],
+                           " ".join(filter(None, [usuario.nombre, usuario.apellido_paterno,
+                                                  usuario.apellido_materno])))
         correo.enviar(sesion, destinatario=solicitud.solicitante.correo, tipo="firma_rechazada",
                       solicitud_id=solicitud.id, asunto=f"Su contrato firmado de la solicitud {folio} fue rechazado",
                       cuerpo=f"Motivo: {contrato.motivo_rechazo_firma}. Suba el contrato firmado de nuevo antes del "
@@ -399,6 +495,10 @@ def vencer(sesion: Session, hoy: date | None = None, region_id: int | None = Non
                              f"({contrato.fecha_limite_firma.strftime('%d/%m/%Y')}) y se dio de baja.")
         registrar(sesion, accion="contrato_vencido", recurso=f"solicitud:{solicitud.id}", resultado="exitoso",
                   detalle="baja")
+        exp.minuta_de_paso(sesion, exp.de_solicitud(sesion, solicitud), "Baja por no firmar el contrato",
+                           "baja_contrato", ["Venció el plazo de firma: "
+                           f"{contrato.fecha_limite_firma.strftime('%d/%m/%Y')}. La solicitud causa baja."],
+                           "Sistema (automático)", firmar=False)
         afectadas.append(solicitud)
     sesion.flush()
     return afectadas
@@ -415,8 +515,11 @@ def a_dict(sesion: Session, contrato: Contrato) -> dict:
         "nombre": nombre_de(solicitud), "estado": contrato.estado, "tipo": contrato.tipo,
         "estado_solicitud": solicitud.estado, "delegacion": solicitud.region.nombre,
         "superficie_ha": str(contrato.superficie_ha), "monto_total": dinero(contrato.monto_total),
-        "actividades": contrato.actividades, "observaciones_juridico": contrato.observaciones_juridico,
-        "liberado_en": contrato.liberado_en, "fecha_limite_firma": contrato.fecha_limite_firma,
+        "actividades": contrato.actividades,
+        "actividades_opciones": catalogo.opciones(sesion, solicitud, contrato.actividades),
+        "actividades_otras": catalogo.otras_de(sesion, solicitud, contrato.actividades),
+        "observaciones_juridico": contrato.observaciones_juridico,
+        "firma_aplicada_en": contrato.firma_aplicada_en, "liberado_en": contrato.liberado_en, "fecha_limite_firma": contrato.fecha_limite_firma,
         "dias_habiles_restantes": dias, "firmado_en": contrato.firmado_en, "fecha_fin": contrato.fecha_fin,
         "motivo_rechazo_firma": contrato.motivo_rechazo_firma,
         "tiene_archivo": bool(contrato.archivo_id), "tiene_firmado": bool(contrato.archivo_firmado_id),

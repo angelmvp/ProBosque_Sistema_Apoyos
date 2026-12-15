@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "@/compartido/api";
+import { useFiltroProgramas } from "@/compartido/programas";
 import { ProtegidaPorSesion } from "@/compartido/ProtegidaPorSesion";
 
 type Recepcion = {
@@ -12,6 +13,7 @@ type Recepcion = {
 };
 
 function Contenido() {
+  const programas = useFiltroProgramas();
   const [items, setItems] = useState<Recepcion[]>([]);
   const [programa, setPrograma] = useState("");
   const [estado, setEstado] = useState("");
@@ -42,9 +44,7 @@ function Contenido() {
       <label className="s2-campo"><span>Programa</span>
         <select value={programa} onChange={(evento) => setPrograma(evento.target.value)}>
           <option value="">Todos</option>
-          <option value="capturando_carbono">Capturando Carbono</option>
-          <option value="plantaciones_sustentables">Plantaciones Sustentables</option>
-          <option value="restauracion_hidrologico_forestal">Restauración Hidrológico-Forestal</option>
+          {programas.map(([clave, nombre]) => <option key={clave} value={clave}>{nombre}</option>)}
         </select>
       </label>
       <label className="s2-campo"><span>Estado</span>

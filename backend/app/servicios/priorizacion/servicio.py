@@ -5,8 +5,10 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.nucleo.excepciones import Conflicto, NoEncontrado
+from app.nucleo.configuracion import obtener_configuracion
+from app.nucleo.excepciones import Conflicto, DatosInvalidos, NoEncontrado
 from app.nucleo.tiempo import ZONA
+from app.servicios import programas
 from app.servicios.apoyos import calculo
 from app.servicios.autenticacion.modelos import Usuario
 from app.servicios.bitacora.servicio import registrar
@@ -38,7 +40,10 @@ def factibles(sesion: Session, publicacion_id: int) -> list[Solicitud]:
 
 
 def datos_completos(publicacion: Publicacion) -> bool:
-    return None not in (publicacion.presupuesto_total, publicacion.cupos_maximos, publicacion.tarifa_por_ha)
+    # SAH y MFS no usan la tarifa de la convocatoria: su monto sale de la cuenca o de la modalidad.
+    if publicacion.programa.clave in programas.NUEVOS:
+        return publicacion.presupuesto_total is not None
+    return None not in (publicacion.presupuesto_total, publicacion.tarifa_por_ha)
 
 
 def resumen_convocatoria(sesion: Session, publicacion: Publicacion) -> dict:
@@ -47,7 +52,7 @@ def resumen_convocatoria(sesion: Session, publicacion: Publicacion) -> dict:
     con_puntaje = sum(1 for s in lista if puntajes.obtener(sesion, s.id) is not None)
     return {"id": publicacion.id, "titulo": publicacion.titulo, "programa": publicacion.programa.nombre,
             "programa_clave": publicacion.programa.clave,
-            "presupuesto_total": dinero(publicacion.presupuesto_total), "cupos_maximos": publicacion.cupos_maximos,
+            "presupuesto_total": dinero(publicacion.presupuesto_total),
             "tarifa_por_ha": dinero(publicacion.tarifa_por_ha), "datos_completos": datos_completos(publicacion),
             "factibles": len(lista), "con_puntaje": con_puntaje,
             "propuesta": priorizacion.estado if priorizacion else None}
@@ -89,7 +94,7 @@ def generar(sesion: Session, publicacion_id: int, usuario: Usuario) -> Priorizac
     """Genera (o regenera, mientras no se envíe al comité) la propuesta de la convocatoria."""
     publicacion = convocatoria(sesion, publicacion_id)
     if not datos_completos(publicacion):
-        raise Conflicto("La convocatoria no tiene presupuesto, cupos y tarifa: no se puede priorizar.")
+        raise Conflicto("La convocatoria no tiene presupuesto y tarifa: no se puede priorizar.")
     priorizacion = obtener(sesion, publicacion_id)
     if priorizacion is not None and priorizacion.estado != "propuesta":
         raise Conflicto("La propuesta ya se envió al comité y no se puede regenerar.")
@@ -106,19 +111,18 @@ def generar(sesion: Session, publicacion_id: int, usuario: Usuario) -> Priorizac
         candidatas.append(asignacion.Candidata(
             solicitud.id, puntaje.total, solicitud.recibida_en, folios.folio_de(sesion, solicitud.id).valor,
             Decimal(solicitud.monto_solicitado or 0)))
-    filas = asignacion.asignar(candidatas, publicacion.cupos_maximos, Decimal(publicacion.presupuesto_total))
+    filas = asignacion.asignar(candidatas, Decimal(publicacion.presupuesto_total))
     if priorizacion is None:
         priorizacion = Priorizacion(publicacion_id=publicacion_id, generada_por_id=usuario.id,
-                                    presupuesto_total=publicacion.presupuesto_total,
-                                    cupos_maximos=publicacion.cupos_maximos)
+                                    presupuesto_total=publicacion.presupuesto_total)
         sesion.add(priorizacion)
         sesion.flush()
     else:  # se reemplaza al regenerar
         for item in sesion.scalars(select(PriorizacionItem).where(
                 PriorizacionItem.priorizacion_id == priorizacion.id)):
             sesion.delete(item)
-        priorizacion.presupuesto_total, priorizacion.cupos_maximos = (
-            publicacion.presupuesto_total, publicacion.cupos_maximos)
+        priorizacion.presupuesto_total = publicacion.presupuesto_total
+        priorizacion.monto_autorizado = None  # una propuesta nueva parte del presupuesto publicado
         priorizacion.generada_por_id, priorizacion.generada_en = usuario.id, datetime.now(ZONA)
         sesion.flush()
     for fila in filas:
@@ -129,6 +133,60 @@ def generar(sesion: Session, publicacion_id: int, usuario: Usuario) -> Priorizac
     sesion.flush()
     registrar(sesion, accion="propuesta_generada", recurso=f"convocatoria:{publicacion_id}",
               resultado="exitoso", detalle=f"{len(filas)} solicitudes", usuario_id=usuario.id)
+    return priorizacion
+
+
+def monto_del_corte(priorizacion: Priorizacion) -> Decimal:
+    """Dinero con el que se hace el corte: el autorizado por el comité, o el presupuesto publicado si no hay."""
+    return Decimal(priorizacion.monto_autorizado if priorizacion.monto_autorizado is not None
+                   else priorizacion.presupuesto_total)
+
+
+def recalcular_corte(sesion: Session, priorizacion: Priorizacion, monto, usuario: Usuario) -> list[PriorizacionItem]:
+    """Cambia el monto autorizado para el corte (puede superar el presupuesto publicado) y recalcula qué solicitudes
+    caben, respetando puntaje y prelación. No toca el presupuesto de la convocatoria (queda como dato original)."""
+    try:
+        monto = Decimal(str(monto))
+        if not monto.is_finite():
+            raise ValueError
+        monto = calculo.redondear(monto)
+    except Exception:
+        raise DatosInvalidos("El monto autorizado no es válido.",
+                             [{"campo": "monto_autorizado", "mensaje": "Escribe un monto numérico."}])
+    if monto < 0:
+        raise DatosInvalidos("El monto autorizado no es válido.",
+                             [{"campo": "monto_autorizado", "mensaje": "No puede ser negativo."}])
+    lista = items(sesion, priorizacion)
+    candidatas = []
+    for item in lista:
+        solicitud = sesion.get(Solicitud, item.solicitud_id)
+        candidatas.append(asignacion.Candidata(item.solicitud_id, item.puntaje, solicitud.recibida_en,
+                                               folios.folio_de(sesion, item.solicitud_id).valor, Decimal(item.monto)))
+    por_solicitud = {fila.solicitud_id: fila for fila in asignacion.asignar(candidatas, monto)}
+    for item in lista:
+        fila = por_solicitud[item.solicitud_id]
+        item.posicion, item.resultado_propuesto, item.motivo = fila.posicion, fila.resultado, fila.motivo
+        item.orden_lista_espera, item.presupuesto_restante = fila.orden_lista_espera, fila.presupuesto_restante
+    anterior = monto_del_corte(priorizacion)
+    priorizacion.monto_autorizado = monto
+    priorizacion.monto_autorizado_por_id, priorizacion.monto_autorizado_en = usuario.id, datetime.now(ZONA)
+    sesion.flush()
+    registrar(sesion, accion="monto_corte_autorizado", recurso=f"convocatoria:{priorizacion.publicacion_id}",
+              resultado="exitoso", usuario_id=usuario.id,
+              detalle=f"antes {anterior} · autorizado {monto} · publicado {priorizacion.presupuesto_total}")
+    return items(sesion, priorizacion)
+
+
+def cambiar_monto_de_la_propuesta(sesion: Session, publicacion_id: int, monto, usuario: Usuario) -> Priorizacion:
+    """HU-14: cambia el monto del corte mientras la propuesta no se envíe al comité (MONTO_CORTE_EDITABLE)."""
+    if not obtener_configuracion().monto_corte_editable:
+        raise Conflicto("El monto del corte no se puede cambiar: se usa el presupuesto de la convocatoria.")
+    priorizacion = obtener(sesion, publicacion_id)
+    if priorizacion is None:
+        raise Conflicto("Primero hay que generar la propuesta.")
+    if priorizacion.estado != "propuesta":
+        raise Conflicto("La propuesta ya se envió al comité.")
+    recalcular_corte(sesion, priorizacion, monto, usuario)
     return priorizacion
 
 
@@ -152,10 +210,13 @@ def a_dict(sesion: Session, priorizacion: Priorizacion) -> dict:
                       "presupuesto_restante": dinero(item.presupuesto_restante)})
     return {"id": priorizacion.id, "publicacion_id": priorizacion.publicacion_id, "estado": priorizacion.estado,
             "presupuesto_total": dinero(priorizacion.presupuesto_total),
-            "cupos_maximos": priorizacion.cupos_maximos, "generada_en": priorizacion.generada_en,
+            "presupuesto_publicado": dinero(priorizacion.presupuesto_total),
+            "monto_autorizado": dinero(monto_del_corte(priorizacion)),
+            "monto_editable": obtener_configuracion().monto_corte_editable and priorizacion.estado == "propuesta",
+            "generada_en": priorizacion.generada_en,
             "enviada_en": priorizacion.enviada_en,
             "total_asignado": dinero(sum((i.monto for i in asignadas), Decimal("0"))),
-            "cupos_usados": len(asignadas), "items": filas,
+            "asignadas": len(asignadas), "items": filas,
             "valores_de_referencia": True, "nota": puntajes.NOTA_REFERENCIA}
 
 

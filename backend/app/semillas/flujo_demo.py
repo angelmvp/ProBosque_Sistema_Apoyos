@@ -112,7 +112,8 @@ class Escenario:
         return self._personas[usuario]
 
     # ---------- Sprint 2: solicitud, envío y recepción ----------
-    def enviar(self, indice: int, programa: str, hectareas: float, curp: str | None = None) -> int:
+    def enviar(self, indice: int, programa: str, hectareas: float, curp: str | None = None,
+               refrendo: dict | None = None) -> int:
         usuario, nombres, apellido1, apellido2 = PERSONAS[indice]
         c = self.como(usuario)
         programas = c.get("/api/solicitudes/catalogos/programas")
@@ -127,7 +128,8 @@ class Escenario:
                 "personas": {"solicitante": {"nombre": nombres, "primer_apellido": apellido1}},
                 "grupos": ["Ninguno"], "predio_nombre": f"Predio de demostración {indice + 1}",
                 "poblacion_localidad": "Localidad de demostración", "superficie_total": str(hectareas),
-                "superficies": {CONCEPTO[programa]: str(hectareas)}, "declaratoria_no_litigio": True},
+                "superficies": {CONCEPTO[programa]: str(hectareas)}, "declaratoria_no_litigio": True,
+                **({"refrendo": refrendo} if refrendo else {})},
             "datos_502": {
                 "primer_apellido": apellido1, "segundo_apellido": apellido2, "nombres": nombres,
                 "fecha_nacimiento": "1980-01-02", "sexo": "M", "estado_civil": "Soltera",
@@ -222,6 +224,8 @@ class Escenario:
         ids = []
         for indice, hectareas, viabilidad, procedente in PRINCIPALES:
             incumplida = not procedente
+            if programa == "plantaciones_sustentables":
+                hectareas = min(hectareas, 50)  # con 150 ha no cabría en el presupuesto de la demostración
             ids.append(self.dictaminada(indice, programa, hectareas, viabilidad,
                                         curp=CURP_INCUMPLIDA if incumplida else None))
             self.juridico(ids[-1], procedente)
@@ -263,8 +267,10 @@ class Escenario:
     def contrato_elaborado(self, solicitud_id: int, hasta: str = "liberado") -> int:
         """`hasta`: `borrador`, `en_revision` o `liberado`. Devuelve el id del contrato."""
         direccion = self.como("direccion.restauracion")
-        contrato_id = direccion.post(f"/api/contratos/solicitudes/{solicitud_id}", json={
-            "actividades": "Establecimiento y mantenimiento de la superficie apoyada (dato ficticio)."}).json()["id"]
+        contrato = direccion.post(f"/api/contratos/solicitudes/{solicitud_id}", json={}).json()
+        contrato_id = contrato["id"]
+        direccion.put(f"/api/contratos/{contrato_id}", json={"actividades": [
+            a["clave"] for g in contrato["actividades_opciones"] for a in g["actividades"]]})
         if hasta in ("en_revision", "liberado"):
             direccion.post(f"/api/contratos/{contrato_id}/enviar")
         if hasta == "liberado":
@@ -304,8 +310,10 @@ class Escenario:
             self.como(self.duenos[solicitud_id]).post(f"/api/solicitudes/{solicitud_id}/informe-final", files=[
                 ("informe", ("informe-final.pdf", self.pdf, "application/pdf")),
                 ("evidencias", ("evidencia.png", b"\x89PNG\r\n\x1a\n" + b"0" * 64, "image/png"))])
-        self.como("delegacion.toluca").post(f"/api/cumplimiento/solicitudes/{solicitud_id}/verificacion", json={
+        self.como("tecnico.campo").post(f"/api/cumplimiento/solicitudes/{solicitud_id}/visita", data={
             "porcentaje_cumplimiento": "100", "observaciones": "Cumple lo pactado (dato ficticio)."})
+        self.como("delegacion.toluca").post(f"/api/cumplimiento/solicitudes/{solicitud_id}/verificacion", json={
+            "observaciones": "Se confirma el reporte del técnico (dato ficticio)."})
         return ministraciones
 
     def pagada(self, solicitud_id: int, programa: str) -> None:

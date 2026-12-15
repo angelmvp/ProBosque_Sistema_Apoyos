@@ -62,6 +62,7 @@ def _salida(sesion: Session, solicitud) -> SolicitudSalida:
                            nombre_solicitante=nombre, correo_solicitante=persona.correo,
                            acuse_disponible=acuse_disponible is not None and servicio.acuse_recepcion_activo(),
                            acuse_envio_disponible=acuse_envio is not None,
+                           descarga_word_activa=obtener_configuracion().descarga_word_activa,
                            estado_contrato=estado_contrato, firma_rechazada=firma_rechazada,
                            observacion_recepcion=recepcion.observacion if recepcion else "",
                            anio_convocatoria=anio, anios_refrendo=anios_previos(anio),
@@ -173,6 +174,21 @@ def validar_paso(solicitud_id: int, paso: int, usuario: Usuario = Depends(requie
     return _salida(sesion, solicitud)
 
 
+@router.post("/{solicitud_id}/refrendo/buscar")
+def buscar_refrendo(solicitud_id: int, datos: dict, usuario: Usuario = Depends(requiere_permiso(PERMISO)),
+                    sesion: Session = Depends(obtener_sesion)):
+    """Busca un folio de refrendo en los registros previos y devuelve sus datos para revisarlos."""
+    solicitud = servicio.exigir_propietario(sesion, solicitud_id, usuario)
+    curp = str((solicitud.datos_502 or {}).get("curp", "")).strip().upper()
+    folio = str(datos.get("folio", "")).strip()
+    registro = servicio.buscar_refrendo(sesion, datos.get("anio"), folio, curp)
+    if registro is None:
+        raise NoEncontrado(servicio.mensaje_refrendo_inexistente(datos.get("anio"), folio))
+    return {"anio": registro.anio, "folio": registro.folio, "nombre": registro.nombre,
+            "programa": registro.programa_clave, "predio": registro.predio, "municipio": registro.municipio,
+            "superficie_ha": str(registro.superficie_ha) if registro.superficie_ha is not None else None}
+
+
 @router.get("/{solicitud_id}/resumen")
 def resumen(solicitud_id: int, usuario: Usuario = Depends(requiere_permiso(PERMISO)),
             sesion: Session = Depends(obtener_sesion)):
@@ -225,7 +241,7 @@ async def documento(solicitud_id: int, requisito: str = Form(...),
 
 
 @router.get("/{solicitud_id}/documentos/{requisito}/archivo")
-def descargar_documento(solicitud_id: int, requisito: str,
+def descargar_documento(solicitud_id: int, requisito: str, ver: bool = False, descargar: bool = False,
                         usuario: Usuario = Depends(requiere_permiso(PERMISO)),
                         sesion: Session = Depends(obtener_sesion)):
     solicitud = servicio.exigir_propietario(sesion, solicitud_id, usuario)
@@ -235,6 +251,9 @@ def descargar_documento(solicitud_id: int, requisito: str,
     if registro is None or not registro.archivo_id:
         raise NoEncontrado("El documento no está disponible.")
     archivo = sesion.get(Archivo, registro.archivo_id)
+    if ver and not descargar:  # `ver=true`: en línea, para el visor PDF (p. ej. el PTRFI en «Mi contrato»)
+        return FileResponse(ruta_de_archivo(archivo), media_type=archivo.tipo_mime,
+                            headers={"Content-Disposition": f'inline; filename="{archivo.nombre_original}"'})
     return FileResponse(ruta_de_archivo(archivo), media_type=archivo.tipo_mime,
                         filename=archivo.nombre_original)
 
@@ -290,15 +309,12 @@ def acuse_envio(solicitud_id: int, descargar: bool = False,
 
 
 @router.get("/{solicitud_id}/formatos/{clave}",
-            summary="La solicitud llena en el formato oficial (fo-pb-501a o fo-pb-502, .docx)")
-def formato_lleno(solicitud_id: int, clave: str,
+            summary="La solicitud llena en el formato oficial (fo-pb-501a o fo-pb-502, en PDF)")
+def formato_lleno(solicitud_id: int, clave: str, formato: str = "pdf",
                   usuario: Usuario = Depends(requiere_permiso(PERMISO)),
                   sesion: Session = Depends(obtener_sesion)):
     solicitud = servicio.exigir_propietario(sesion, solicitud_id, usuario)
-    nombre, contenido = formatos_llenos.formato_lleno(sesion, solicitud, clave)
-    return Response(contenido,
-                    media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                    headers={"Content-Disposition": f'attachment; filename="{nombre}"'})
+    return formatos_llenos.formato_para_descarga(sesion, solicitud, clave, formato)
 
 
 def _exigir_autollenado() -> None:

@@ -35,6 +35,7 @@ class ProgramaPortal(BaseModel):
     convocatoria_abierta: bool
     publicacion: PublicacionResumen | None
     ultima_publicada: PublicacionResumen | None
+    solicitud_en_linea: bool = False
 
 
 class FormatoSalida(BaseModel):
@@ -76,5 +77,4 @@ class PublicacionAdmin(PublicacionResumen):
     programa_nombre: str
     nombre_archivo: str | None
     presupuesto_total: Decimal | None = None
-    cupos_maximos: int | None = None
     tarifa_por_ha: Decimal | None = None

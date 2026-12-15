@@ -17,15 +17,17 @@ const MapaPredio = dynamic(() => import("../../poligonos/[id]/MapaPredio"), { ss
 type Evidencia = { id: number; url: string; nombre: string; tipo_mime: string };
 type Detalle = {
   folio: string | null; programa: string; municipio: string;
-  contexto: { expediente_completo: boolean; pendientes: string[]; automaticos: Record<string, boolean>; etiquetas: Record<string, string>;
+  contexto: { expediente_completo: boolean; pendientes: string[]; automaticos: Record<string, boolean>; etiquetas: Record<string, string>; fundamento_legal: string; fundamento_manual_activo: boolean;
     poligono: { vertices: { lat: number; lon: number }[]; superficie_calculada_ha: number; superficie_declarada_ha: number | null;
       diferencia_porcentaje: number | null; elegible: boolean; motivo: string; capturado_en: string | null } | null;
     visita: { estado: string; cerrada_en: string | null; tecnico: string; evidencias: Evidencia[];
       diagnostico: { cobertura?: string; accesibilidad?: string; observaciones?: string } } | null;
     declarado: { predio: string; localidad: string; codigo_postal: string; municipio: string; superficie_ha: string };
-    recepcion: { observacion: string; recibida_en: string; receptor: string } | null };
+    recepcion: { observacion: string; recibida_en: string; receptor: string } | null;
+    sah: { cuencas: { clave: string; nombre: string }[];
+      criterios: { clave: string; criterio: string; opciones: { clave: string; nombre: string }[] }[] } | null };
   dictamen: { estado: string; resultado: string; fundamento: string; observaciones: string; restriccion: string; emitido_en: string | null;
-    criterios: Record<string, boolean | string> } | null;
+    criterios: Record<string, boolean | string> & { sah?: Record<string, string> } } | null;
 };
 
 const fechaHora = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString("es-MX") : "—");
@@ -37,6 +39,8 @@ function Contenido() {
   const [zonas, setZonas] = useState<Zonas | null>(null);
   const [crit, setCrit] = useState({ zona_elegible: false, vegetacion_acorde: false, recibe_otro_pago_ambiental: false,
     zona_prioritaria: false, sin_sobreposicion: false, primera_vez: false, observaciones_viabilidad: "" });
+  const [cuenca, setCuenca] = useState("");
+  const [sah, setSah] = useState<Record<string, string>>({});
   const [resultado, setResultado] = useState("");
   const [fundamento, setFundamento] = useState("");
   const [observaciones, setObservaciones] = useState("");
@@ -49,6 +53,7 @@ function Contenido() {
         zona_prioritaria: !!x.dictamen.criterios.zona_prioritaria, sin_sobreposicion: !!x.dictamen.criterios.sin_sobreposicion,
         primera_vez: !!x.dictamen.criterios.primera_vez,
         observaciones_viabilidad: String(x.dictamen.criterios.observaciones_viabilidad ?? "") });
+      setCuenca(String(x.dictamen.criterios.cuenca ?? "")); setSah((x.dictamen.criterios.sah ?? {}) as Record<string, string>);
       setResultado(x.dictamen.resultado); setFundamento(x.dictamen.fundamento); setObservaciones(x.dictamen.observaciones);
     }
   };
@@ -56,7 +61,7 @@ function Contenido() {
     api.obtener<Detalle>(`/api/dictamenes/solicitudes/${id}`).then(aplicar).catch((e) => setMensaje(e.message));
     api.obtener<Zonas>(`/api/poligonos/solicitudes/${id}/zona`).then(setZonas).catch(() => setZonas({ municipio: null, cercana: null }));
   }, [id]);
-  const cuerpo = { criterios: crit, resultado, fundamento, observaciones };
+  const cuerpo = { criterios: { ...crit, cuenca, sah }, resultado, fundamento, observaciones };
   async function llamar(ruta: string, metodo: string, ok: string) {
     try { aplicar(await api.enviarJson<Detalle>(`/api/dictamenes/solicitudes/${id}/${ruta}`, cuerpo, metodo)); setMensaje(ok); }
     catch (e) { setMensaje((e as Error).message); }
@@ -141,14 +146,24 @@ function Contenido() {
           <label className="s2-check s2-checklist-recepcion"><input type="checkbox" disabled={emitido} checked={crit.recibe_otro_pago_ambiental}
             onChange={(e) => setCrit({ ...crit, recibe_otro_pago_ambiental: e.target.checked })} /> El predio ya recibe otro pago por servicios ambientales</label>
         </section>
-        <section className="tarjeta"><h2>Viabilidad (se usa en el puntaje)</h2>
+        {contexto.sah ? <section className="tarjeta"><h2>Cuenca y puntaje (Reglas de Operación SAH)</h2>
+          <p className="nota">La cuenca define la tarifa por hectárea. Todo queda fijo al emitir el dictamen.</p>
+          <label className="s2-campo">Cuenca del predio
+            <select disabled={emitido} value={cuenca} onChange={(e) => setCuenca(e.target.value)}>
+              <option value="">Selecciona</option>{contexto.sah.cuencas.map((c) => <option key={c.clave} value={c.clave}>{c.nombre}</option>)}
+            </select></label>
+          {contexto.sah.criterios.map((c) => <label key={c.clave} className="s2-campo">{c.criterio}
+            <select disabled={emitido} value={sah[c.clave] ?? ""} onChange={(e) => setSah({ ...sah, [c.clave]: e.target.value })}>
+              <option value="">Selecciona</option>{c.opciones.map((o) => <option key={o.clave} value={o.clave}>{o.nombre}</option>)}
+            </select></label>)}
+        </section> : <section className="tarjeta"><h2>Viabilidad (se usa en el puntaje)</h2>
           <p className="nota">Quedan fijas al emitir el dictamen. Sin evidencia, el criterio no suma puntos.</p>
           {([["zona_prioritaria", "Zona prioritaria: alto potencial, parte alta de cuenca u origen de manantial"],
             ["sin_sobreposicion", "Sin sobreposición con otros apoyos"], ["primera_vez", "Primera vez: sin apoyo previo"]] as const).map(([c, t]) => (
             <label key={c} className="s2-check s2-checklist-recepcion"><input type="checkbox" disabled={emitido} checked={crit[c]} onChange={(e) => setCrit({ ...crit, [c]: e.target.checked })} /> {t}</label>))}
           <label>Observaciones de viabilidad<textarea disabled={emitido} rows={2} value={crit.observaciones_viabilidad}
             onChange={(e) => setCrit({ ...crit, observaciones_viabilidad: e.target.value })} /></label>
-        </section>
+        </section>}
       </div>
       <section className="tarjeta"><h2>Resultado</h2>
         <form className="formulario" onSubmit={(e) => e.preventDefault()}>
@@ -159,7 +174,10 @@ function Contenido() {
           <p className={crit.recibe_otro_pago_ambiental ? "s2-mensaje error" : "s2-nota"}>
             <strong>Regla:</strong> si el predio ya recibe otro pago por servicios ambientales, el dictamen no puede proceder:
             se emite como «No procede».{crit.recibe_otro_pago_ambiental && " Marcaste esa casilla, así que el resultado queda fijo en «No procede»."}</p>
-          <label>Fundamento<textarea disabled={emitido} rows={4} value={fundamento} onChange={(e) => setFundamento(e.target.value)} /></label>
+          {/* Corrección del profesor: el fundamento legal va en el dictamen. El escrito a mano está apagado. */}
+          <p className="s2-nota"><strong>Fundamento legal:</strong> {contexto.fundamento_legal}</p>
+          {contexto.fundamento_manual_activo && <label>Fundamento<textarea disabled={emitido} rows={4} value={fundamento}
+            onChange={(e) => setFundamento(e.target.value)} /></label>}
           <label>Observaciones<textarea disabled={emitido} rows={5} value={observaciones} onChange={(e) => setObservaciones(e.target.value)} /></label>
         </form>
         {d.dictamen?.restriccion && <p className="s2-mensaje error">Restricción registrada: {d.dictamen.restriccion}</p>}

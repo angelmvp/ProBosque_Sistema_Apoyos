@@ -12,6 +12,7 @@ from app.servicios.bitacora.servicio import registrar
 from app.servicios.juridico.modelos import DictamenJuridico, PersonaIncumplida
 from app.servicios.priorizacion import puntaje
 from app.servicios.seguimiento import correo, expediente as exp
+from app.servicios.seguimiento.fundamento import fundamento_legal, fundamento_manual_activo
 from app.servicios.solicitudes.modelos import Solicitud
 from app.servicios.solicitudes.pdf import construir_pdf
 
@@ -119,6 +120,8 @@ def contexto(sesion: Session, solicitud: Solicitud) -> dict:
                            "identificador": p.identificador} for p in coincidencias(sesion, solicitud)],
         "aviso_profepa": AVISO_PROFEPA,
         "impedimentos": IMPEDIMENTOS,
+        "fundamento_manual_activo": fundamento_manual_activo(),
+        "fundamento_legal": fundamento_legal(solicitud.programa.clave, solicitud.programa.nombre),
     }
 
 
@@ -185,8 +188,11 @@ def emitir(sesion: Session, solicitud: Solicitud, usuario: Usuario, datos: dict)
     el resultado."""
     dictamen = guardar_borrador(sesion, solicitud, usuario, datos)
     errores = []
-    if not dictamen.motivo:
-        errores.append({"campo": "motivo", "mensaje": "El motivo o fundamento es obligatorio."})
+    # Sin fundamento manual, el texto son observaciones: solo se exigen para explicar un «no procede».
+    if not dictamen.motivo and (fundamento_manual_activo() or (
+            dictamen.resultado == "no_procedente" and not impedimentos_de(dictamen))):
+        errores.append({"campo": "motivo", "mensaje": "El motivo o fundamento es obligatorio."
+                        if fundamento_manual_activo() else "Explica en observaciones por qué no procede."})
     oficio = marcas_de_oficio(sesion, solicitud)
     quitadas = [c for c, valor in oficio.items() if valor and not getattr(dictamen, c)]
     if quitadas and not dictamen.observaciones:
@@ -223,18 +229,25 @@ def emitir(sesion: Session, solicitud: Solicitud, usuario: Usuario, datos: dict)
         f"Sanción PROFEPA: {marca(dictamen.sancion_profepa)}",
         *([AVISO_PROFEPA] if dictamen.sancion_profepa else []),
         f"RESULTADO: {'PROCEDENTE' if favorable else 'NO PROCEDENTE'}",
-        f"Motivo: {dictamen.motivo}",
-        f"Observaciones: {dictamen.observaciones or 'Sin observaciones'}",
+        f"Fundamento legal: {fundamento_legal(solicitud.programa.clave, solicitud.programa.nombre)}",
+        *([f"Motivo: {dictamen.motivo}",
+           f"Observaciones: {dictamen.observaciones or 'Sin observaciones'}"] if fundamento_manual_activo() else
+          [f"Observaciones: {dictamen.motivo or 'Sin observaciones'}",
+           *([f"Corrección de la marca precargada: {dictamen.observaciones}"] if dictamen.observaciones else [])]),
     ]
-    archivo = guardar_archivo(sesion, f"dictamen-juridico-{expediente.folio}.pdf", construir_pdf(lineas))
+    archivo = guardar_archivo(sesion, f"dictamen-juridico-{expediente.folio}.pdf", construir_pdf(lineas, [(nombre, "Unidad Jurídica · Dictaminó")]))
     dictamen.archivo_id = archivo.id
     exp.agregar_documento(sesion, expediente, archivo.id, "dictamen_juridico", "Dictamen jurídico")
+    detalle = ([f"{'Motivo' if fundamento_manual_activo() else 'Observaciones'}: {dictamen.motivo}"]
+               if dictamen.motivo else [])
+    exp.minuta_de_paso(sesion, expediente, "Dictamen jurídico", "dictamen_juridico", [
+        f"Resultado: {'PROCEDENTE' if favorable else 'NO PROCEDENTE'}.", *detalle], nombre)
     solicitud.estado = "factible" if favorable else "no_procedente"
     registrar(sesion, accion="dictamen_juridico_emitido", recurso=f"solicitud:{solicitud.id}",
               resultado="exitoso", detalle=dictamen.resultado, usuario_id=usuario.id)
     cuerpo = [f"Folio {expediente.folio}: su solicitud tuvo dictamen jurídico "
               f"{'procedente; continúa en el proceso' if favorable else 'no procedente'}.",
-              f"Motivo: {dictamen.motivo}"]
+              *detalle, *([] if favorable else impedimentos)]
     if dictamen.sancion_profepa:
         cuerpo.append(AVISO_PROFEPA)
     correo.enviar(sesion, destinatario=solicitud.solicitante.correo, tipo="dictamen_juridico",

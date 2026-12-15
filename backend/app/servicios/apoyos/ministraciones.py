@@ -5,13 +5,13 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.nucleo.excepciones import Conflicto, NoEncontrado
+from app.servicios import programas
 from app.servicios.apoyos import calculo
 from app.servicios.apoyos.modelos import CalculoApoyo, Ministracion
 from app.servicios.autenticacion.modelos import Usuario
 from app.servicios.bitacora.servicio import registrar
 from app.servicios.cierre.guardia import exigir_abierta
 from app.servicios.pagos.modelos import SolicitudPago
-from app.servicios.publicacion.modelos import Publicacion
 from app.servicios.solicitudes.modelos import Solicitud
 from app.servicios.solicitudes.resumen import dinero, folio_de, nombre_de, obtener_solicitud
 
@@ -22,8 +22,15 @@ CALENDARIO_70_30 = ((Decimal("70"), "firma_contrato"), (Decimal("30"), "verifica
 ETIQUETA_CONDICION = {"firma_contrato": "Al firmar el contrato", "verificacion": "Tras la verificación en campo"}
 
 
+def etiqueta_condicion(programa_clave: str, condicion: str) -> str:
+    """En MFS el segundo pago no espera una visita, sino la aceptación del entregable."""
+    if programa_clave == programas.MFS and condicion == "verificacion":
+        return "Al aceptar el entregable (bitácora o resolutivo)"
+    return ETIQUETA_CONDICION[condicion]
+
+
 def calendario(programa_clave: str, superficie_considerada: Decimal) -> tuple:
-    """CC con 5 ha o menos: una del 100 % tras la verificación. CC con más de 5 ha, PS y RHF: 70/30."""
+    """CC con 5 ha o menos: una del 100 % tras la verificación. Todo lo demás: 70/30."""
     if programa_clave == "capturando_carbono" and superficie_considerada <= CC_UMBRAL_UNA_MINISTRACION_HA:
         return CALENDARIO_UNICO
     return CALENDARIO_70_30
@@ -63,12 +70,12 @@ def _proyectar(sesion: Session, solicitud: Solicitud) -> tuple[Decimal, Decimal,
     exigir_abierta(sesion, solicitud)
     if solicitud.estado != "contratada":
         raise Conflicto("Solo se calcula el apoyo de una solicitud con contrato firmado (contratada).")
-    convocatoria = sesion.get(Publicacion, solicitud.publicacion_id) if solicitud.publicacion_id else None
-    if convocatoria is None or convocatoria.tarifa_por_ha is None:
-        raise Conflicto("La convocatoria no tiene tarifa por hectárea.")
-    monto, considerada, tope = calculo.calcular_monto(
-        calculo.superficie_apoyable(sesion, solicitud), solicitud.programa.clave, convocatoria.tarifa_por_ha)
-    return monto, considerada, tope, convocatoria.tarifa_por_ha
+    proyeccion = calculo.proyectar(sesion, solicitud)
+    if proyeccion is None:
+        raise Conflicto({programas.SAH: "Falta la cuenca en el dictamen técnico.",
+                         programas.MFS: "La solicitud no tiene modalidad de apoyo."}.get(
+            solicitud.programa.clave, "La convocatoria no tiene tarifa por hectárea."))
+    return proyeccion
 
 
 def vista_previa(sesion: Session, solicitud_id: int) -> dict:
@@ -82,7 +89,7 @@ def vista_previa(sesion: Session, solicitud_id: int) -> dict:
         "monto_total": dinero(monto),
         "calculado_en": None, "fijo": False, "vista_previa": True,
         "ministraciones": [{"id": -numero, "numero": numero, "porcentaje": dinero(porcentaje), "monto": dinero(parte),
-                            "condicion": condicion, "condicion_texto": ETIQUETA_CONDICION[condicion],
+                            "condicion": condicion, "condicion_texto": etiqueta_condicion(solicitud.programa.clave, condicion),
                             "estado": "sin confirmar"}
                            for numero, (porcentaje, parte, condicion)
                            in enumerate(repartir(monto, calendario(solicitud.programa.clave, considerada)), start=1)],
@@ -132,7 +139,7 @@ def a_dict(sesion: Session, solicitud_id: int) -> dict:
         "calculado_en": calculo_apoyo.calculado_en, "fijo": _fijo(sesion, calculo_apoyo), "vista_previa": False,
         "ministraciones": [{"id": m.id, "numero": m.numero, "porcentaje": dinero(m.porcentaje),
                             "monto": dinero(m.monto), "condicion": m.condicion,
-                            "condicion_texto": ETIQUETA_CONDICION[m.condicion], "estado": m.estado}
+                            "condicion_texto": etiqueta_condicion(solicitud.programa.clave, m.condicion), "estado": m.estado}
                            for m in ministraciones_de(sesion, calculo_apoyo.id)],
     }
 

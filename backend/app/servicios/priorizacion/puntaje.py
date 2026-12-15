@@ -1,4 +1,5 @@
-"""HU-13: puntaje de una solicitud factible. Una sola tabla de 100 pts para CC, PS y RHF (D3).
+"""HU-13: puntaje de una solicitud factible. Una tabla de 100 pts para CC, PS y RHF (D3) y la de sus Reglas
+de Operación para SAH. MFS usa por ahora la general: sus criterios propios están pendientes.
 
 Los valores son constantes del código ("valores de referencia"), no una tabla de la base: salen de
 documentos normativos que cambian poco. Cada criterio da todos sus puntos o ninguno, salvo la superficie.
@@ -12,7 +13,10 @@ from sqlalchemy.orm import Session
 
 from app.nucleo.excepciones import Conflicto
 from app.nucleo.tiempo import ZONA
+from app.servicios import programas
+from app.servicios.apoyos import calculo
 from app.servicios.autenticacion.modelos import Usuario
+from app.servicios.cierre import padron
 from app.servicios.bitacora.servicio import registrar
 from app.servicios.juridico.modelos import DictamenJuridico
 from app.servicios.priorizacion.modelos import Priorizacion, Puntaje
@@ -69,6 +73,9 @@ def desglose(sesion: Session, solicitud: Solicitud) -> list[dict]:
     """Criterios con sus puntos y el dato de origen. Es determinista: mismos datos, mismo resultado."""
     tecnico = sesion.scalar(select(DictamenTecnico).where(DictamenTecnico.solicitud_id == solicitud.id))
     criterios = tecnico.criterios if tecnico is not None and tecnico.estado == "emitido" else {}
+    if solicitud.programa.clave == programas.SAH:
+        return _desglose_sah(sesion, solicitud, criterios)
+    previo = padron.apoyo_previo(sesion, solicitud)
     juridico = sesion.scalar(select(DictamenJuridico).where(DictamenJuridico.solicitud_id == solicitud.id))
     juridico_emitido = juridico is not None and juridico.estado == "emitido"
     grupos = _grupos(solicitud)
@@ -78,7 +85,8 @@ def desglose(sesion: Session, solicitud: Solicitud) -> list[dict]:
     cumple = {
         "zona_prioritaria": (bool(criterios.get("zona_prioritaria")), "Dictamen técnico"),
         "sin_sobreposicion": (bool(criterios.get("sin_sobreposicion")), "Dictamen técnico"),
-        "primera_vez": (bool(criterios.get("primera_vez")), "Dictamen técnico"),
+        # Quien ya fue beneficiaria no suma «primera vez», aunque el técnico lo haya marcado.
+        "primera_vez": (bool(criterios.get("primera_vez")) and not previo, "Dictamen técnico y padrón"),
         "sin_sancion_profepa": (juridico_emitido and not juridico.sancion_profepa, "Dictamen jurídico"),
         "comunidad_indigena": (es_indigena, "Solicitud (FO-PB-501, grupos prioritarios)"),
         "grupo_vulnerable": (es_vulnerable, "Solicitud (FO-PB-501, grupos prioritarios)"),
@@ -93,8 +101,37 @@ def desglose(sesion: Session, solicitud: Solicitud) -> list[dict]:
             ok, origen = cumple[clave]
             puntos = maximo if ok else 0
             dato = "Sí" if ok else "No"
+            if clave == "primera_vez" and previo:
+                dato = f"No: {previo}"
         filas.append({"clave": clave, "criterio": criterio, "puntos": puntos, "maximo": maximo,
                       "origen": origen, "dato": dato})
+    return filas
+
+
+def _desglose_sah(sesion: Session, solicitud: Solicitud, criterios: dict) -> list[dict]:
+    """RO SAH 8.1.1.1. Sin captura del dictaminador, el criterio da 0."""
+    capturado = dict(criterios.get("sah") or {})
+    previo = padron.apoyo_previo(sesion, solicitud)
+    if previo:  # el padrón manda sobre lo que capture el técnico
+        capturado["apoyo_anterior"] = "si"
+    filas = []
+    for clave, criterio, opciones in programas.CRITERIOS_SAH:
+        elegida = next((o for o in opciones if o[0] == capturado.get(clave)), None)
+        origen = "Dictamen técnico y padrón" if clave == "apoyo_anterior" and previo else "Dictamen técnico"
+        filas.append({"clave": clave, "criterio": criterio, "puntos": elegida[2] if elegida else 0,
+                      "maximo": max(o[2] for o in opciones), "origen": origen,
+                      "dato": elegida[1] if elegida else "Sin dato"})
+    grupos = _grupos(solicitud)
+    vulnerable = (GRUPO_INDIGENA in grupos or "Mujeres" in grupos
+                  or (solicitud.datos_502 or {}).get("sexo") == "M")
+    for clave, criterio, cumple, puntos, origen in (
+        ("vulnerable", "Situación de vulnerabilidad (indígena o mujer)", vulnerable,
+         programas.PUNTOS_VULNERABLE, "Solicitud"),
+        ("certificado", "Certificado de buen manejo forestal", calculo.certificado_validado(sesion, solicitud.id),
+         programas.PUNTOS_CERTIFICADO, "Documentos validados"),
+    ):
+        filas.append({"clave": clave, "criterio": criterio, "puntos": puntos[0 if cumple else 1],
+                      "maximo": puntos[0], "origen": origen, "dato": "Sí" if cumple else "No"})
     return filas
 
 

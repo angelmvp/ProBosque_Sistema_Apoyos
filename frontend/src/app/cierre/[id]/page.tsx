@@ -42,6 +42,9 @@ function Contenido() {
       </div></section>
     {!d.cerrada && <div className="acciones"><button className="s2-boton primario" disabled={d.bloqueos.length > 0} onClick={() => void cerrar()}>Cerrar el ejercicio</button></div>}
     <p className="nota">Verifica: HU-26-CA-1 · HU-26-CA-2 · Servicios: SRV-07</p>
+    <section className="tarjeta"><h2>Padrón de personas beneficiarias</h2>
+      <p className="nota">Quienes ya recibieron el apoyo (con pago registrado), con nombre censurado.</p>
+      <VisorPdf ruta={`/api/cierre/convocatorias/${id}/padron`} titulo="Padrón" nombreDescarga={`padron-${id}.pdf`} alto="45vh" /></section>
     {d.cerrada && d.tiene_pdf && <section className="tarjeta"><h2>Resultados del cierre</h2>
       <VisorPdf ruta={`/api/cierre/convocatorias/${id}/archivo`} titulo="Cierre" nombreDescarga={`cierre-${id}.pdf`} alto="45vh" /></section>}
   </div>;

@@ -11,7 +11,7 @@ from app.nucleo.base_datos import Base
 class Sustitucion(Base):
     __tablename__ = "sustituciones"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    baja_solicitud_id: Mapped[int] = mapped_column(ForeignKey("solicitudes.id"), unique=True)
+    baja_solicitud_id: Mapped[int] = mapped_column(ForeignKey("solicitudes.id"), index=True)  # una baja puede tener varias
     sustituta_solicitud_id: Mapped[int] = mapped_column(ForeignKey("solicitudes.id"), unique=True)
     monto_liberado: Mapped[Decimal] = mapped_column(Numeric(14, 2))
     monto_aprobado: Mapped[Decimal] = mapped_column(Numeric(14, 2))  # monto con el que la sustituta entra a contrato

@@ -24,6 +24,8 @@ FORMATOS = (
     Formato("fo-pb-502", "Registro de Información FO-PB-502", "FO-PB-502_Registro_de_Informacion_2026.docx",
             ("capturando_carbono", "plantaciones_sustentables", "restauracion_hidrologico_forestal",
              "servicios_ambientales_hidrologicos", "manejo_forestal_sustentable")),
+    Formato("fo-pb-501b", "Solicitud Única FO-PB-501-B", "FO-PB-501B_Solicitud_Unica_2026.docx",
+            ("manejo_forestal_sustentable",)),
     Formato("sol-guardabosques", "Solicitud Única Guardabosques", "Solicitud_Unica_Guardabosques_2026.docx",
             ("guardabosques",)),
 )

@@ -19,20 +19,31 @@ function Contenido() {
   const [p, setP] = useState<Puntajes | null>(null);
   const [propuesta, setPropuesta] = useState<Propuesta | null>(null);
   const [mensaje, setMensaje] = useState("");
+  const [monto, setMonto] = useState("");
+  const aplicar = (x: Propuesta | null) => { setPropuesta(x); setMonto(x?.monto_autorizado ?? ""); };
   const cargar = useCallback(async () => {
     try {
       setP(await api.obtener<Puntajes>(`/api/priorizacion/convocatorias/${id}/puntajes`));
-      setPropuesta(await api.obtener<Propuesta>(`/api/priorizacion/convocatorias/${id}/propuesta`).catch(() => null));
+      aplicar(await api.obtener<Propuesta>(`/api/priorizacion/convocatorias/${id}/propuesta`).catch(() => null));
     } catch (e) { setMensaje((e as Error).message); }
   }, [id]);
   useEffect(() => { void cargar(); }, [cargar]);
+  async function recalcular() {
+    try {
+      aplicar(await api.enviarJson<Propuesta>(`/api/priorizacion/convocatorias/${id}/propuesta/corte`, { monto_autorizado: monto }, "PUT"));
+      setMensaje("Monto guardado; se recalculó qué solicitudes caben en el corte.");
+    } catch (e) { setMensaje((e as Error).message); }
+  }
   async function accion(ruta: string, ok: string) {
     try { await api.accion(`/api/priorizacion/convocatorias/${id}/${ruta}`); setMensaje(ok); await cargar(); }
     catch (e) { setMensaje((e as Error).message); }
   }
   if (!p) return <div className="sprint2-page"><p>{mensaje || "Cargando…"}</p></div>;
   const abierta = !propuesta || propuesta.estado === "propuesta";
-  const sinPropuesta = [...p.puntajes].filter((s) => s.puntaje).sort((x, y) => y.puntaje!.total - x.puntaje!.total);
+  const editable = gestiona && !!propuesta?.monto_editable;
+  const montoCambiado = editable && Number(monto) !== Number(propuesta?.monto_autorizado);
+  const publicado = propuesta?.presupuesto_publicado ?? p.convocatoria.presupuesto_total;
+  const sinPropuesta =[...p.puntajes].filter((s) => s.puntaje).sort((x, y) => y.puntaje!.total - x.puntaje!.total);
   const estadoTexto = propuesta ? (propuesta.estado === "propuesta" ? "Propuesta generada (se puede regenerar)"
     : propuesta.estado === "enviada_comite" ? "Enviada al comité" : "Cerrada por el comité") : "Sin propuesta";
 
@@ -41,7 +52,7 @@ function Contenido() {
     <p className="eyebrow">HU-14 · Rol: Dirección de Restauración · {p.convocatoria.programa} · {p.convocatoria.titulo}</p>
     <h1>Lista de prelación y corte por presupuesto</h1>
     {mensaje && <p className="s2-mensaje" role="status">{mensaje}</p>}
-    {!p.convocatoria.datos_completos && <p className="s2-mensaje error">La convocatoria no tiene presupuesto, cupos y tarifa: captúralos en la gestión de publicaciones para priorizar.</p>}
+    {!p.convocatoria.datos_completos && <p className="s2-mensaje error">La convocatoria no tiene presupuesto y tarifa: captúralos en la gestión de publicaciones para priorizar.</p>}
 
     <div className="s2-prelacion-columnas">
       <section className="tarjeta"><h2>Solicitudes ordenadas por puntaje</h2>
@@ -65,16 +76,21 @@ function Contenido() {
 
       <section className="tarjeta"><h2>Presupuesto</h2>
         <label className="s2-campo">Presupuesto disponible ($)
-          <input readOnly value={dinero(propuesta?.presupuesto_total ?? p.convocatoria.presupuesto_total)} /></label>
-        <p className="s2-nota">Viene de la convocatoria (gestión de publicaciones).</p>
+          {editable ? <input type="number" min="0" step="0.01" value={monto} onChange={(e) => setMonto(e.target.value)} />
+            : <input readOnly value={dinero(propuesta?.monto_autorizado ?? publicado)} />}</label>
+        {editable && <button type="button" className="s2-boton secundario" disabled={!montoCambiado || monto === ""}
+          onClick={recalcular}>Recalcular corte</button>}
+        <p className="s2-nota">{editable ? `Publicado en la convocatoria: ${dinero(publicado)}. Puedes cambiarlo mientras no envíes la propuesta.`
+          : "Viene de la convocatoria (gestión de publicaciones)."}</p>
         <div className="s2-superficie"><span>Monto acumulado</span><strong>{propuesta ? dinero(propuesta.total_asignado) : "—"}</strong></div>
         <div className="s2-superficie"><span>Solicitudes dentro del corte</span>
-          <strong>{propuesta ? `${propuesta.cupos_usados} de ${propuesta.cupos_maximos} cupos` : "—"}</strong></div>
+          <strong>{propuesta ? `${propuesta.asignadas} de ${propuesta.items.length} (según presupuesto)` : "—"}</strong></div>
         <div className="s2-superficie"><span>Estado</span><strong>{estadoTexto}</strong></div>
         {gestiona && abierta && <div className="acciones s2-acciones-cierre">
           <button className="s2-boton secundario" disabled={!p.convocatoria.datos_completos || !sinPropuesta.length}
             onClick={() => accion("propuesta", propuesta ? "Propuesta regenerada." : "Propuesta generada.")}>{propuesta ? "Regenerar propuesta" : "Generar propuesta"}</button>
-          <button className="s2-boton primario" disabled={!propuesta} onClick={() => {
+          <button className="s2-boton primario" disabled={!propuesta || montoCambiado}
+            title={montoCambiado ? "Recalcula el corte antes de enviar" : ""} onClick={() => {
             if (window.confirm("Al enviar al comité el puntaje se congela y la propuesta ya no se regenera. ¿Enviar?")) void accion("propuesta/enviar", "Propuesta enviada al comité."); }}>Enviar a aprobación</button>
         </div>}
       </section>

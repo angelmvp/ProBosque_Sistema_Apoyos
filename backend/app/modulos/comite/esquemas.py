@@ -1,4 +1,5 @@
 from datetime import date
+from decimal import Decimal
 
 from pydantic import BaseModel, Field
 
@@ -12,6 +13,10 @@ class AcuerdoEntrada(BaseModel):
 class AcuerdosEntrada(BaseModel):
     fecha_sesion: date | None = None
     acuerdos: list[AcuerdoEntrada] = Field(default_factory=list)
+
+
+class CorteEntrada(BaseModel):
+    monto_autorizado: Decimal
 
 
 class VotoEntrada(BaseModel):

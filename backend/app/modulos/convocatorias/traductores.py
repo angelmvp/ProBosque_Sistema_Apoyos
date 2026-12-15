@@ -46,7 +46,7 @@ def para_admin(p: Publicacion) -> PublicacionAdmin:
     return PublicacionAdmin(**base.model_dump(), programa_clave=p.programa.clave,
                             programa_nombre=p.programa.nombre,
                             nombre_archivo=next((a.nombre_original for a in base.archivos), None),
-                            presupuesto_total=p.presupuesto_total, cupos_maximos=p.cupos_maximos,
+                            presupuesto_total=p.presupuesto_total,
                             tarifa_por_ha=p.tarifa_por_ha)
 
 
@@ -55,4 +55,5 @@ def para_portal(programa, datos: dict) -> ProgramaPortal:
         clave=programa.clave, nombre=programa.nombre, estado=datos["estado"],
         convocatoria_abierta=datos["convocatoria_abierta"],
         publicacion=resumen(datos["publicacion"]), ultima_publicada=resumen(datos["ultima_publicada"]),
+        solicitud_en_linea=programa.solicitud_en_linea,
     )

@@ -1,5 +1,5 @@
 """HU-23 y HU-24: solicitud de pago (Dirección) y registro del pago (Finanzas)."""
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
@@ -15,11 +15,38 @@ router = APIRouter(prefix="/api/pagos", tags=["HU-23 y HU-24 Pagos"])
 VER = "pagos.ver"
 SOLICITAR = "pagos.solicitar"
 REGISTRAR = "pagos.registrar"
+PROPIAS = "solicitudes.gestionar_propias"
 
 
 @router.get("", summary="Ministraciones por solicitar y solicitudes de pago")
 def bandeja(_usuario=Depends(requiere_permiso(VER)), sesion: Session = Depends(obtener_sesion)):
     return servicio.bandeja(sesion)
+
+
+@router.get("/nomina", summary="Pagos elegibles en orden FIFO y los que quedan fuera con su motivo")
+def nomina(_usuario=Depends(requiere_permiso(REGISTRAR)), sesion: Session = Depends(obtener_sesion)):
+    return servicio.nomina(sesion)
+
+
+@router.post("/nomina/procesar", summary="Paga por transferencia el lote de pagos elegibles")
+def procesar_nomina(usuario: Usuario = Depends(requiere_permiso(REGISTRAR)), sesion: Session = Depends(obtener_sesion)):
+    return servicio.procesar_nomina(sesion, usuario)
+
+
+@router.post("/solicitudes/{solicitud_pago_id}/confirmar-recepcion",
+             summary="La persona beneficiaria confirma que recibió el pago y obtiene su acuse")
+def confirmar_recepcion(solicitud_pago_id: int, usuario: Usuario = Depends(requiere_permiso(PROPIAS)),
+                        sesion: Session = Depends(obtener_sesion)):
+    return servicio.confirmar_recepcion(sesion, solicitud_pago_id, usuario)
+
+
+@router.get("/solicitudes/{solicitud_pago_id}/acuse-recepcion", summary="PDF del acuse de recepción del pago")
+def acuse_recepcion(solicitud_pago_id: int, descargar: bool = False,
+                    usuario: Usuario = Depends(requiere_permiso(PROPIAS)), sesion: Session = Depends(obtener_sesion)):
+    contenido, nombre = servicio.acuse_recepcion_pdf(sesion, solicitud_pago_id, usuario)
+    disposicion = "attachment" if descargar else "inline"
+    return Response(contenido, media_type="application/pdf",
+                    headers={"Content-Disposition": f'{disposicion}; filename="{nombre}"'})
 
 
 @router.post("/vencidas/procesar", summary="Marca las solicitudes de pago con plazo vencido")

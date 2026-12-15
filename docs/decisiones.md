@@ -62,7 +62,7 @@
 
 ## HU-12 a HU-16 (Sprint 4, 2026-12-07)
 - **D7:** el dictamen jurídico es binario (`procedente` o `no_procedente`). Con litigio, documentos sin validez, adeudo o listado de incumplidos siempre es `no_procedente` y exige motivo; la sanción PROFEPA no cambia el resultado y solo se aclara.
-- **D8:** el comité lo opera `direccion.general` como Secretaría Técnica, con votos y quórum (presentes > la mitad de los activos). Los 5 integrantes son registros ficticios.
+- **D8:** el comité lo opera `direccion.general` como Secretaría Técnica, con votos y quórum (presentes > la mitad de los activos). Los integrantes son cinco vocales y la Dirección General (ver «Correcciones recibidas a HU-15», 2026-12-14).
 - **D9:** tres listados de resultados (aprobados, lista de espera, no procedentes) que se eligen al publicar; nombre censurado, sin motivos ni montos; una sola vez por convocatoria. Emitir el acta autoriza la publicación.
 - **D10:** el dictamen técnico guarda `zona_prioritaria`, `sin_sobreposicion`, `primera_vez` y `observaciones_viabilidad` en `criterios`. **D14:** un dictamen técnico «no procede» deja la solicitud en `no_procedente`.
 - La superficie apoyable del monto excluye los conceptos de preservación (RHF) y mantenimiento (PS) de los tres años previos; el puntaje usa la superficie total declarada.
@@ -269,6 +269,14 @@ El profesor indicó que, después de que el técnico de campo levanta el polígo
 - **Pantalla (diferencia por confirmar con el equipo, no hay mockup):** la Delegación entra por «Polígonos» (`/poligonos`), con la columna «Validación de la Delegación» y el enlace «Validar». La pantalla de validación reutiliza el acomodo del mockup HU10: a la izquierda el mapa del predio en solo lectura, con municipio y zona cercana; a la derecha la tarjeta «Validación de la Delegación», con quién lo levantó, superficies, los 2 puntos como casillas, observaciones y los dos botones. Si el equipo hace el mockup, se ajusta.
 - **Pruebas:** `HU-10.5-CA-1` (valida y pasa al dictamen), `HU-10.5-CA-2` (devuelve y el técnico corrige) y `HU-10.5-CA-3` (desactivada) en `pruebas/test_hu08_a_hu11.py`. Las ayudas de las pruebas y el escenario de demostración (`flujo_demo.py`) ahora validan el polígono antes del dictamen.
 
+### HU-10.5: datos, documentos y expediente al validar el polígono (corrección del profesor, 2026-12-14)
+
+El profesor indicó que quien valida el polígono debe tener acceso a los documentos pertinentes de la solicitud. Es **decisión tomada**; no hay mockup y se reutiliza el acomodo de los documentos del dictamen jurídico (HU12).
+
+- En `/poligonos/{solicitud}`, la Delegación ve los datos registrados (solicitante, CURP, identificación, teléfono, correo, domicilio, predio y su ubicación), un visor con la identificación y los documentos del predio (propiedad o posesión, acta de incorporación, registro de plantación, proyecto técnico y certificado de manejo, los que apliquen) y el botón «Ver expediente».
+- Los datos personales y los archivos solo se entregan con el permiso `poligonos.validar`, y solo de la propia región.
+- Prueba: `HU-10.5-CA-4` en `pruebas/test_hu08_a_hu11.py`.
+
 ### Archivos JPG sin validación de firma (2026-12-09)
 
 En la prueba manual, la evidencia fotográfica de la visita (HU-09) rechazaba archivos `.jpg` con «El archivo no tiene una firma JPG válida»: eran imágenes con extensión `.jpg` cuyo contenido interno no empieza con la firma JPEG (fotos de celular o descargadas, que suelen venir en otro formato). El equipo pidió **quitar esa validación** (decisión tomada).
@@ -337,7 +345,7 @@ Antes de los pasos 7 a 9 de la prueba manual de CC se compararon las pantallas c
 - Casillas para elegir qué listados se publican en HU-16 (D9).
 - Enlace «Por publicar» en `/resultados` para la Dirección.
 
-**Diferencia por confirmar:** en el mockup HU14 el presupuesto disponible se **captura**; en el sistema viene de la convocatoria (gestión de publicaciones) y se muestra en solo lectura. No se cambió porque altera la lógica del corte.
+**Resuelta (corrección recibida por el equipo, 2026-12-14):** como en el mockup HU14, el presupuesto disponible se **captura** en la propuesta. Botón «Recalcular corte»; «Enviar a aprobación» se apaga si hay un monto escrito sin recalcular. Se guarda como el monto autorizado para el corte (lo recibe el comité, HU-15) y queda en la bitácora; el presupuesto publicado de la convocatoria no cambia. Regenerar la propuesta regresa al presupuesto publicado. Interruptor `MONTO_CORTE_EDITABLE=true`: con `false` vuelve a ser de solo lectura en HU-14 (el campo del comité no depende de él).
 
 ## Pendiente para el profesor: ajuste manual de la propuesta de priorización, HU-14 (2026-12-10)
 
@@ -471,3 +479,254 @@ A pedido del equipo, `/apoyos/{id}` se acomodó como el mockup HU22:
 
 La diferencia por confirmar del paso 10 se cierra: en CC con 5 ha o menos, la ministración única del 100 % **se queda tras la verificación en campo**, como la programa `servicios/apoyos/ministraciones.py` (`CALENDARIO_UNICO`) y como lo dice el contrato. Las Reglas de Operación de CC dicen «después de la firma»; el equipo decidió dejar el sistema como está.
 
+
+## Cambios del 2026-12-13 (rama `cambios-2026-12-13`): corte por presupuesto, cierre y privacidad
+
+Decisiones del equipo tomadas a partir de `docs/diagramas/checkpoints-pruebas.md`:
+- **Sin máximo de cupos.** El corte se define solo por presupuesto. Se quitó `cupos_maximos` de la convocatoria y de la priorización (migración `0015`; los motivos `cupo_agotado` pasan a `presupuesto_insuficiente`). La asignación sigue el orden de puntaje, fecha de registro y folio: la que no cabe pasa a lista de espera y se sigue con la siguiente.
+- **«Monto autorizado para el corte».** En `/comite/{id}` el campo arranca igual al presupuesto publicado. Al cambiarlo (`PUT /api/comite/convocatorias/{id}/corte`) se recalcula quién cabe respetando puntaje y prelación. Puede superar el presupuesto original (indicación del profesor). El presupuesto publicado no se sobrescribe y se muestra aparte; el acta valida contra el monto autorizado y el PDF registra los dos. Los cambios manuales del comité sobre la propuesta se respetan al recalcular. Con el acta emitida el monto ya no se cambia (409).
+- **Convocatoria cerrada.** Nadie crea ni envía solicitudes (409 con aviso); lo ya enviado, con su número de refrendo, se sigue consultando.
+- **Privacidad.** `RESULTADOS_NOMBRE_COMPLETO` queda en `false` por omisión: los PDF y listados de resultados llevan el nombre censurado.
+- **Etiquetas de pago.** «A espera de revisión» y «Validación» no aparecen en las pantallas de pago de esta versión; los estados internos y el seguimiento del pago no cambian.
+- **Refrendo.** Cada folio de refrendo se busca en los registros previos (`registros_refrendo`, datos ficticios, migración `0016`). Si no existe, o con la CURP ya capturada es de otra persona o entidad, sale «no existe en los registros previos» y no se puede continuar. El botón «Buscar» de la fila de refrendo muestra los datos encontrados para revisarlos (`POST /api/solicitudes/{id}/refrendo/buscar`).
+- **Firma del contrato.** Botón «Firmar» (`POST /api/contratos/{id}/firmar`, migración `0017`): el sistema pone el nombre completo de la cuenta y la fecha y hora en el PDF, sin descargar ni volver a subir nada. La subida del PDF firmado sigue disponible por compatibilidad. La Delegación valida igual que antes.
+- **Nómina de pagos.** Finanzas ve el lote (`GET /api/pagos/nomina`) de los pagos completos y elegibles, del más antiguo al más reciente (FIFO), y lo procesa (`POST /api/pagos/nomina/procesar`): transferencia a la CLABE registrada, fecha del sistema. Quedan fuera, con su motivo, los detenidos, sin CLABE o sin soporte. La persona beneficiaria confirma en el portal que recibió el dinero y obtiene su acuse (`POST /api/pagos/solicitudes/{id}/confirmar-recepcion`, migración `0018`). Sin pagos en efectivo o cheque dentro de este flujo.
+- **HU-21 en dos etapas** (migración `0019`). 1) El técnico de campo registra la visita, el reporte y la evidencia (`POST /api/cumplimiento/solicitudes/{id}/visita`, permiso `cumplimiento.visitar`, acuse de visita al expediente). 2) La Delegación consulta esa visita y emite su resolución (`/verificacion`); sin visita responde 409 y no se duplica el reporte. La resolución fija el estado final y la minuta lleva ambos textos.
+- **HU-25/35.** Jurídica filtra por programa (`GET /api/incidencias?programa=`). Al sustituir, el sistema ya no escoge a la persona: Dirección General indica a la candidata que decidió el Comité y escribe su acuerdo (obligatorios).
+- **Identificación.** Se acepta INE o pasaporte (una letra y 8 dígitos); la CURP no cuenta como identificación.
+- **Expediente.** Al aprobar el comité, cada aprobada recibe en su expediente la **constancia de aprobación en el programa** (PDF) y cada paso deja su **minuta**: visita técnica, dictamen técnico, dictamen jurídico, resolución del comité y validación del contrato firmado (`seguimiento/expediente.py`, `minuta_de_paso`). Se suman al acuse de visita y a la minuta de verificación que ya existían.
+- **Condiciones de cierre (HU-26).** No se cierra la convocatoria con solicitudes sin concluir (`aprobada`, `contratada`, `verificada`), además de casos `posible_incumplimiento`/`suspendida` y pagos sin pagar. El mensaje nombra el folio. Antes el sistema dejaba cerrar y las contaba como «sin concluir».
+- **Padrón y marca de beneficiaria.** Es beneficiaria quien ya recibió al menos un pago. `GET /api/cierre/convocatorias/{id}/padron` da el padrón en PDF (nombre censurado salvo `RESULTADOS_NOMBRE_COMPLETO`), con visor en `/cierre/{id}`. La consulta del folio (`/mi-resultado`) trae `beneficiaria` y muestra «Persona beneficiaria».
+- **Leaflet.** Ya viaja empacado (npm, sin CDN). Lo que dependía de internet eran las imágenes del mapa: si el satélite no carga se pasa a calles y, si tampoco, se avisa y los vértices se siguen marcando. La falla de la demostración era el contenedor con dependencias viejas: usar `docker compose up --build -d -V`.
+- **Visor de PDF.** Botón «Recargar visor» que vuelve a montar el PDF incrustado. Es una mitigación de la falla intermitente: no se reprodujo la causa.
+- **Masa forestal.** Si MapBiomas no responde y la copia guardada ya venció (3 h), se entrega el último mapa guardado con `stale: true` en vez de error (`masa-forestal/server/land_use_tiles.py`, con prueba).
+- **Municipios.** El catálogo tiene los 125 del Estado de México. Los 45 que faltaban se asignaron a la Delegación más cercana, **por confirmar con el equipo** (`semillas/catalogos.py`).
+- **Matriz de roles** regenerada con `scripts/generar_matriz_roles.py`.
+- **Datos de prueba.** `docs/lista-de-pruebas.md`: CURP con dígito verificador, pasaporte, refrendos, recorrido de PS y RHF y el escenario del corte que gasta todo el presupuesto. No se agregaron registros nuevos a la semilla.
+
+## Diagramas de ciclo de vida alineados al backlog v5 (2026-12-13)
+
+Pedido por el equipo. Se editaron los 6 `docs/diagramas/ciclo-de-vida-*.html` contra `Backlog_PROBOSQUE_v5.xlsx` (Drive, modificado el 2026-12-10):
+
+- El rol de cada caja y la columna «Rol» salen de «Como (rol)». Donde hoy lo hace otra cuenta (HU-10, 11, 15, 24 y 35) se indica; no se cambiaron permisos.
+- Se agregó la franja 7 con las historias marcadas para el programa que no están en el recorrido (casi todas sin construir).
+- Las historias del recorrido que el backlog no marca para el programa llevan ✱. No se quitaron porque el flujo quedaría cortado.
+- Se borró `scripts/diagramas/` (el generador no incluía estos cambios ni la HU-10.5 y habría sobrescrito los HTML). Los diagramas se editan a mano.
+
+## Tope de superficie de Plantaciones Sustentables: de 50 a 150 ha (2026-12-13)
+
+Pedido por el equipo. Las Reglas de Operación de PS 2026 y la Convocatoria (Gaceta del 27-01-2026) fijan **máximo 150 ha**; el sistema tenía 50 ha, marcado como ficticio.
+
+- **Cambiado:** `TOPES_HA` en `backend/app/servicios/apoyos/calculo.py`, la prueba de HU-22, `flujo_demo.py` (limita su caso de PS a 50 ha para que quepa en el presupuesto de la demostración), los 2 diagramas de PS y `pruebas-manuales.md`.
+- **No cambiado:** RHF sigue en 50 ha (por confirmar). Tampoco se agregó el mínimo de superficie de PS.
+- **Dato de las mismas Reglas:** PS paga $10,000 por hectárea en establecimiento. La tarifa se captura en cada convocatoria.
+
+## Archivos de la convocatoria y visor de PDF (HU-03, 2026-12-13)
+
+Pedido por el equipo al probar la publicación de PS. **El mockup HU03b no trae visor**; se agrega por esta petición.
+
+- Los archivos elegidos se suman a la lista (antes cada selección reemplazaba a la anterior) y se pueden quitar antes de guardar.
+- «Guardar borrador» deja en la misma pantalla. Cambiar o quitar un archivo ya guardado no recarga la página.
+- Vista previa del PDF a la derecha, con el visor que ya usan las demás pantallas, también antes de guardar.
+
+## «Mi inicio» por secciones con botones desplegables (2026-12-13)
+
+Corrección del profesor: el inicio era funcional pero solo texto. Forma elegida por el equipo, para todos los roles. **No hay mockup de esta pantalla.**
+
+- Los botones de cada rol se agrupan en secciones en el orden del proceso, con un icono propio cada uno.
+- Cada botón se despliega en la misma página y muestra sus acciones, filtradas por permiso. No hay pantallas intermedias de botones.
+- Varias acciones de un mismo botón abren la misma pantalla (la bandeja donde se elige el caso).
+- El técnico de campo gana en «Visitas técnicas» el acceso a las visitas de verificación, que antes solo estaba en el menú.
+- No cambia la API: los botones y permisos siguen saliendo del backend.
+
+## Notificaciones en la interfaz (2026-12-13)
+
+Pedido por el equipo: que cada persona sepa lo que le toca sin revisar su correo ni preguntar a la coordinación. **No hay mockup**; la forma es propuesta del desarrollo.
+
+- **Flag:** `NOTIFICACIONES_ACTIVAS` (encendida). Con `false` la API no calcula nada y la pantalla no muestra ni panel ni contadores. Se aplica con `docker compose up -d backend`.
+- **Forma del panel (pedido del equipo, 2026-12-14):** no es tabla ni lista corrida. Solo se ve la primera tarea; las siguientes quedan juntas en un desplegable («Ver las siguientes»), numeradas en el orden del proceso, para atenderlas una por una.
+- **Qué se ve:** panel «Te toca» en «Mi inicio», contadores en sus botones, en el menú y en «Mi inicio» del encabezado. «Nuevo» = no abierto todavía desde el panel (se guarda en el navegador, no en la base).
+- **Cómo se calculan:** del estado actual de cada trámite (`servicios/notificaciones/servicio.py`), sin tablas ni migración. Desaparecen solos al atenderlos. Los correos existentes no cambian.
+- **Actualización:** al cambiar de pantalla, al volver a la pestaña y cada minuto. Esa consulta no renueva la sesión, para no anular el cierre por inactividad.
+- **Solo acciones:** consultar (expedientes, bandejas de solo lectura) no genera avisos.
+
+| Rol | Le avisa de |
+|---|---|
+| Persona solicitante | Borrador sin enviar, documentos faltantes, contrato por firmar, CLABE por registrar, informe de actividades (CC) |
+| Delegación Regional | Solicitudes por recibir, polígonos por validar, contratos firmados por validar, resoluciones de verificación |
+| Técnico de campo | Sus visitas asignadas, polígonos por levantar o corregir, visitas de verificación |
+| Coordinador técnico | Visitas sin técnico asignado |
+| Técnico dictaminador | Dictámenes técnicos con expediente completo |
+| Unidad Jurídica | Dictámenes jurídicos, contratos por revisar, posibles incumplimientos |
+| Direcciones (según permiso) | Priorización, sesión de comité, resultados, contratos por elaborar o corregir, pagos por solicitar, sustituciones, cierre |
+| Dirección General | Además, publicaciones en borrador |
+| Finanzas | Apoyos por calcular, pagos por registrar |
+
+Las visitas de verificación las ven todos los técnicos de campo, porque no se asignan a una persona.
+
+## Registro de solicitantes: pendiente (2026-12-13)
+
+**Falta decidir.** El sistema no permite registrar solicitantes; solo existen las cuentas de prueba de `semillas/roles.py`. Preguntas abiertas para el equipo y el profesor:
+
+1. ¿Cada persona solicitante creará su propia cuenta (nombre, CURP, identificación)? No hay HU desarrollada ni, por ahora, pantalla para ello; requiere mockup aprobado.
+2. ¿Una cuenta solicitante puede registrar a otras personas en su solicitud, o presentar solicitudes a nombre de otra? Hoy el formato 501 permite capturar secretaría, tesorería, segunda persona beneficiaria y representante legal como texto, sin cuenta propia, y la persona solicitante del 502 no se compara con el nombre de la cuenta.
+
+**Mientras tanto** (solo pruebas): se ajustan los datos de entrada para que coincidan. El autollenado toma nombre y correo de la cuenta, y para `solicitante@probosque.test` usa la identidad de `ine-prueba.pdf` (Sofia Solicitante Prueba, 14/02/1985, CURP ficticia `SOPS850214MMCLRF03`, clave de elector `SLPRSF85021415M100`). Las demás personas y denominaciones son las de las actas de prueba.
+
+Pedido por el equipo: **INE es el tipo de identificación por defecto** en el formato 502 y, en desarrollo, al elegirlo se llena la clave de elector de prueba.
+
+## Acuse en dos columnas y formatos llenos en PDF (HU-06/HU-07, pedido del equipo, 2026-12-14)
+
+- **Difiere del mockup HU07:** datos y descargas a la izquierda, visores de acuse a la derecha, para que «Mi solicitud llena» se vea sin bajar. En pantallas angostas vuelve a una columna.
+- Los formatos FO-PB-501-A y FO-PB-502 llenos se descargan en **PDF** (y siguen disponibles en Word). La conversión usa LibreOffice dentro de la imagen del backend, por lo que la primera reconstrucción tarda más.
+
+## Firmas de muestra en los documentos generados (pedido del profesor, 2026-12-14)
+
+- Cada documento lleva la firma de quien interviene en ese paso, **solo cuando ya intervino** (por ejemplo, la Delegación firma al recibir; la Unidad Jurídica, al liberar el contrato). Se dibuja el nombre con letra manuscrita y se rotula «Firma de muestra»: **no es una firma electrónica** ni tiene validez. Para producción falta definir la firma real.
+- Alcance: FO-PB-501-A y 502 llenos, acuses, dictámenes, diagnóstico, minutas, constancias, acta del comité, listados, contrato, oficio de pago, padrón, cierre y los documentos del autollenado.
+- Acta del comité: el catálogo de prueba no marca quién preside; firma como presidencia la primera persona integrante activa. **Por confirmar.**
+- En el 501-A y el 502 se escribe «No aplica» o «N/A» en lo que no corresponde, y se ajustan las hojas para que el PDF tenga las dos del formato.
+
+## «Mis pagos» e «Informe final» en pantallas propias (pedido del equipo, 2026-12-14)
+
+- El equipo no encontraba estos flujos en la demo porque iban dentro de «Mi resultado». Ahora están en `/mis-pagos` e `/informe-final`, con acceso desde el menú, «Mi inicio» y «Mis solicitudes».
+- «Mis pagos» no tiene mockup propio: muestra la misma CLABE y tabla que antes estaban en «Mi resultado». **Por confirmar.**
+- Las acciones de «Mis solicitudes» son botones con icono y las descargas van en un desplegable «Documentos», como en «Mi inicio» (difiere del mockup).
+
+## Datos bancarios sin validación (HU-19, pedido del equipo, 2026-12-14)
+
+- Con `VALIDAR_CLABE=false` no se revisa titular, banco ni CLABE (deja sin efecto HU-19-CA-2 y CA-4 mientras esté apagado). Se quitó la nota del mockup sobre el titular del convenio.
+
+## La Delegación y el expediente también entregan los formatos llenos en PDF (pedido del equipo, 2026-12-14)
+
+- **Recepción (`/recepcion/{id}`, también en la consulta del comité):** en «Solicitud llena», el FO-PB-501-A y el FO-PB-502 se descargan en **PDF**, con «en Word» al lado, igual que en la pantalla de la persona solicitante. Difiere del mockup HU07b, que no tiene esa sección.
+- **Expediente (`/expedientes/{id}`):** en «Documentos generados» aparecen la Solicitud Única y el Registro de Información llenos, en PDF, con visor y «Descargar». Se arman al consultarlos (no se guardan como filas del expediente), así que reflejan los datos y firmas actuales. Ruta: `GET /api/expedientes/{id}/formatos/{fo-pb-501a|fo-pb-502}`, con los mismos permisos que el expediente.
+
+## Formatos solo en PDF y versiones firmadas en el expediente (pedido del equipo, 2026-12-14)
+
+- **Word apagado** con `DESCARGA_WORD_ACTIVA=false`: quien usa el sistema no debe poder modificar lo que este genera. No se ofrece el `.docx` de los formatos llenos (persona solicitante y Delegación) y los formatos en blanco del portal (HU-02) se descargan en PDF. Con `true` vuelve el Word. Reemplaza la decisión del 2026-12-09 de entregar el Word oficial lleno.
+- Los archivos DOCX/XLSX que la administración adjunta a una convocatoria (HU-02/HU-03) no cambian: no los genera el sistema.
+- **Expediente:** «Documentos generados» muestra la Solicitud Única como la envió la persona (sin folio ni firma de la Delegación), el Registro de Información firmado por la persona y la Solicitud Única firmada por la recepción. El FO-PB-502 no tiene espacio de firma para la Delegación.
+
+## Expedientes: quién los ve, y datos demo apagados (pedido del equipo, 2026-12-14)
+
+- **Coordinador técnico y técnico de campo ya no ven expedientes** (se quitó `expedientes.ver_todos`): su trabajo son las visitas y los polígonos. Los ven la Delegación (su región), las dos Direcciones y el técnico dictaminador, que coteja lo reportado por el técnico, la Delegación y la persona solicitante. Deja atrás la matriz anterior.
+- **`CARGAR_DATOS_DEMO` queda en `false` por omisión**, para que en la demostración no reaparezcan convocatorias ni expedientes ficticios.
+
+## Expediente por pasos y estado actual del trámite (pedido del equipo, 2026-12-14)
+
+- En `/expedientes/{id}` los documentos se ven **por pasos** (por omisión) o como **lista de archivos**, con un interruptor. Los pasos van en orden ascendente: solicitud enviada, recepción y folio, visita técnica, polígono, dictamen técnico, dictamen jurídico, comité y resultados, contrato, pagos y verificación, y cierre.
+- Arriba se muestra el estado actual: en qué paso va el trámite y qué está pendiente. Sale del estado de la solicitud y del expediente (`servicios/expedientes/etapas.py`).
+- **No hay mockup** de esta vista; se armó por pedido del equipo con los estilos existentes. **Por confirmar** los nombres y el agrupamiento de los pasos.
+
+## Minutas de registro en el expediente (autorizadas por el equipo, 2026-12-14)
+
+- Cada minuta es un PDF del sistema, con responsable y los documentos del paso: documentos faltantes y su entrega, visita técnica (ampliada), polígono del predio, dictámenes técnico y jurídico, resolución del comité (también lista de espera y no aprobadas), contrato (aceptación, rechazo de firma y baja por no firmar), verificación en campo, incidencias, levantamientos, sustituciones y cierre.
+- **Cambio de cuenta bancaria (pedido del equipo, 2026-12-14):** si la persona beneficiaria cambia titular, banco o CLABE ya registrados (HU-19), se genera la minuta «Cambio de cuenta bancaria» con la cuenta anterior y la nueva, quién la cambió y cuándo. La CLABE va enmascarada (HU-19-CA-3) y la minuta no lleva firma. El primer registro, guardar los mismos datos o cambiar solo la carátula no la generan. Va en el paso «Contrato» del expediente.
+- **Sin minuta:** envío de la solicitud (bastan sus PDF), recepción y folio (el acuse de recepción está desactivado; **por confirmar** si tampoco se quiere minuta) y cada pago.
+- Se generan desde este cambio; los pasos ya completados no se rellenan.
+- En el expediente, minutas y anexos van plegados («Minutas y anexos») y «Ver expediente completo» los abre todos. El polígono se captura como vértices, sin archivo: queda dentro de su minuta.
+
+## Nombres completos en el PDF de resultados (pedido del equipo, 2026-12-14)
+
+- `RESULTADOS_NOMBRE_COMPLETO` vuelve a `true` por omisión; reemplaza el punto «Privacidad» del 2026-12-13. Aplica al PDF de resultados y al padrón. La tabla y el JSON públicos siguen censurados (HU-16-CA-4); el PDF público se aparta de ese criterio.
+
+## HU-21 partida en HU-21 y HU-21.5 en los diagramas (pedido del equipo, 2026-12-14)
+
+- En los 6 `ciclo-de-vida-*.html`: HU-21 es la visita y el reporte del técnico de campo; HU-21.5 es la resolución de la Delegación, con minuta y solicitud de pago. Solo cambian los diagramas y su tabla: el código y las pruebas siguen bajo HU-21.
+
+## Menú de consola para las solicitudes acompañantes (pedido del equipo, 2026-12-14)
+
+En la demostración, las otras solicitudes tienen que avanzar a la vista y cuando el equipo lo decida. Es **decisión tomada**: un menú de consola (`python -m app.semillas.acompanantes`) con el «siguiente paso» de cada una de las tres, incluidos los pasos del personal. No avanza nada solo, no es un servicio de Docker y no agrega nada al sistema ni cambia reglas. Las trabas que se ponen en las pantallas se respetan.
+
+## Fundamento legal en los dictámenes (HU-11 y HU-12, corrección del profesor, 2026-12-14)
+
+El profesor pidió que el dictamen lleve su fundamento («con fundamento en…», las leyes). Es **decisión tomada**. No está en los mockups HU11 ni HU12.
+
+- El sistema arma el texto según el programa: artículos 3.13, 3.17, 3.18, 3.70 y 3.93 del Código para la Biodiversidad del Estado de México; artículos 1, 3, 4, 6 y 10 (fracciones II y XVI) del Reglamento Interno de PROBOSQUE; y el numeral 8.1.1 de las Reglas de Operación del programa (Gaceta del 27-01-2026). Para programas distintos de CC, PS y RHF no se cita numeral ni fecha, porque no se revisaron sus Reglas.
+- Se muestra en `/dictamenes/{id}` y `/juridico/{id}`, sin edición, arriba del campo de fundamento, y sale en el PDF como «Fundamento legal». El campo que se escribía a mano quedó apagado (ver abajo).
+- Los artículos son los que citan las propias Reglas de Operación en su preámbulo. **Por validar con la Unidad Jurídica.**
+- Los dictámenes emitidos antes de este cambio no se regeneran.
+- **Sin fundamento escrito a mano (pedido del equipo, 2026-12-14):** interruptor `FUNDAMENTO_MANUAL_ACTIVO`, apagado por omisión. En el técnico se quita el cuadro «Fundamento» y quedan «Observaciones», opcionales. En el jurídico el cuadro «Fundamento y observaciones» pasa a «Observaciones», obligatorio solo para un «No procede» sin impedimentos marcados. Con `true` vuelve todo como antes; las pruebas lo encienden. Se aparta de HU-11 y HU-12 en que el fundamento ya no lo redacta quien dictamina.
+
+## Filtros en la lista de expedientes (pedido del equipo, 2026-12-14)
+
+`/expedientes` se puede filtrar por programa y por estado, para todos los roles que ven la lista. **No hay mockup:** se usan las mismas listas desplegables de la cola de visitas. Las opciones son los programas y estados de los expedientes que ya se ven; no cambia qué expedientes ve cada rol.
+
+**Estado oculto (pedido del equipo, 2026-12-14):** el filtro y la columna «Estado» de la lista se quitaron de la pantalla y quedaron tras el interruptor `ESTADOS_EXPEDIENTES_VISIBLES`, apagado por omisión. Con `true` vuelven como antes. La API y el detalle del expediente no cambian.
+
+## HU-17: actividades del contrato por casillas (2026-12-14)
+
+- Las actividades se marcan de una lista; ya no se escriben. El mockup HU17 no trae el campo.
+- **De las Reglas de Operación 2026:** Plantaciones Sustentables (mantenimiento, protección), Restauración Hidrológico-Forestal (cada modalidad y concepto, con su número mínimo de actividades alternas) y las dos obligatorias de Capturando Carbono (vigilancia y monitoreo, 8.1.7).
+- **Propuesta del equipo, por confirmar con PROBOSQUE:** las actividades opcionales de Capturando Carbono (las reglas remiten al formato FO-PB-520-B, que no tenemos), las de «Cuidado de la plantación» en PS y el mínimo de una en CC y en la modalidad uno de RHF.
+- En la bandeja, «Elaborar contrato» ya no pide texto; las casillas están dentro del contrato. Los contratos anteriores conservan su texto hasta que se vuelvan a guardar.
+- **Pedido del equipo (2026-12-14, paso 12 de PS):** las casillas van compactas y en columnas, un recuadro por grupo, y debajo el cuadro **«Otras actividades»** (opcional, una por renglón) para lo que la Dirección quiera agregar. Entran al contrato después de las marcadas y no cuentan para el mínimo de las reglas. El mockup HU17 no trae ninguno de los dos.
+- El equipo pidió quitar de la pantalla la nota «propuesta del equipo, por confirmar» de los títulos de grupo; las actividades propuestas siguen pendientes de confirmar.
+- **Fecha del contrato** (equipo, mismo paso): el PDF la lleva junto al folio y en la frase de cierre (antes quedaba en blanco hasta firmar). Es la del día en que se arma el PDF; firmado en el portal, la de la firma.
+- **«Regenerar borrador»** (equipo): el botón que se llamaba «Guardar» guarda lo marcado y rehace el PDF antes de «Generar convenio». Va debajo del visor, en el lugar de «Recargar visor», y se quitó «Descargar borrador» (está en el mockup HU17; el visor ya trae «Descargar (PDF)»).
+
+## SAH y MFS: flujo genérico (entregable opcional, 2026-12-14)
+
+Ver `docs/sah-mfs/README.md`. Apagado por omisión (`PROGRAMAS_SAH_MFS_ACTIVOS`). Va en la misma rama que el sistema principal, desactivado (**decisión del equipo**). Recorrido por la API el 2026-12-14; pantallas sin revisar.
+
+**Diferencias por confirmar:**
+- SAH: el técnico elige la cuenca (alta o media/baja) y captura los criterios de puntaje en el dictamen técnico; no están en el mockup HU11.
+- SAH: mínimo de cumplimiento de 70 % (provisional) y actividades opcionales del contrato propuestas por el equipo.
+- MFS: la modalidad 5 y 6 parte de más de 7 ha; hay que confirmar si son 7 o 10 ha.
+- MFS: se conservan la visita y el polígono (HU-09 y HU-10); la Delegación Regional acepta el entregable en la pantalla de verificación, en lugar de la visita.
+- MFS: el polígono del estudio se adjunta en PDF (las reglas piden shapefile); el puntaje es el actual y el 501-B sale sin los datos del prestador de servicios.
+- HU-58: «Adjuntar» admite un solo PDF (la bitácora o el resolutivo).
+
+## Correcciones recibidas a HU-15: fecha de la sesión e integrantes del comité (2026-12-14)
+
+- **Fecha de la sesión:** hoy o una fecha futura; nunca una pasada (antes se rechazaban las futuras). Se revisa al guardar y al emitir el acta (una fecha guardada otro día ya no sirve). Las actas ya emitidas no cambian.
+- **Integrantes:** dejan de llamarse «Integrante de prueba N (ficticio)». Cinco vocales con nombre asignado por el equipo (inventados: sustituirlos por los del comité real cuando PROBOSQUE los dé) y **Gabriela** como «Dirección General». Con 6 integrantes el **quórum pasa de 3 a 4**. La Presidencia la sigue firmando la primera vocalía: **por confirmar** quién preside.
+
+## Diagramas de SAH y MFS, y retiro de los diagramas sin usuarios (pedido del equipo, 2026-12-14)
+
+- Nuevos: `docs/diagramas/ciclo-de-vida-sah_conUsuarios.html` y `ciclo-de-vida-mfs_conUsuarios.html`. Títulos y roles del backlog v5 de Drive, usuarios de `semillas/roles.py`, con pasos numerados y una guía de prueba.
+- Se borraron `ciclo-de-vida-cc.html`, `-ps.html` y `-rhf.html`; quedan sus versiones `_conUsuarios`.
+- Las historias que el backlog no marca para el programa llevan ✱ (en MFS, entre otras, HU-09 y HU-10). SAH no dibuja la HU-19: se paga con cheque y el backlog no la marca, aunque el portal sí ofrece registrar la CLABE.
+- HU-10.5, HU-21.5 y la revisión del entregable de HU-58 no están en el backlog; se indica en cada diagrama.
+- **Motivos:** el mockup HU15 trae un solo cuadro (el del renglón elegido) y con dos rechazos no se veía dónde iba cada uno. Ahora hay **un cuadro por cada solicitud** rechazada o cambiada frente a la propuesta, con su folio, más el del renglón elegido (opcional).
+- **Las aprobadas no llevan motivo** (equipo): ni se pide ni se guarda, aunque la propuesta las tuviera en lista de espera. Se aparta de HU-15-CA-3 («todo cambio frente a la propuesta exige motivo») solo en ese caso; rechazar o pasar a espera lo sigue exigiendo, y el tope de presupuesto no cambia.
+- **Contexto de presupuesto en `/comite/{id}`** (equipo; el mockup HU15 no lo trae): arriba de la tabla se ve lo que asigna la propuesta, lo que suman las marcadas como aprobadas y el restante o excedente, con aviso al pasarse; cada renglón muestra su monto. Es solo informativo: quien lo impide sigue siendo la emisión del acta (HU-15-CA-4).
+
+## Menú principal con iconos (pedido del equipo, 2026-12-14)
+
+- El encabezado queda en dos franjas: marca y sesión arriba; abajo el menú del rol como píldoras con icono y texto, con la pantalla actual resaltada. Aplica a todos los roles.
+- Los iconos son los mismos de «Mi inicio» y la paleta no cambia. Los rótulos se conservan; «Mi inicio» pasa del final al principio del menú.
+- Los mockups no traen este encabezado: es diseño pedido por el equipo (`compartido/Encabezado.tsx`).
+
+## Fecha en la firma de Jurídico del contrato (corrección del profesor, 2026-12-14)
+
+En el PDF del contrato, la firma «Revisión · Unidad Jurídica» lleva la fecha en que se liberó para firma (`liberado_en`). La persona beneficiaria ya queda con fecha y hora al pulsar «Firmar». Los PDF ya generados toman la fecha al regenerarse (al firmar o al validar la firma).
+
+## Advertencia al firmar el contrato (pedido del equipo, HU-18, 2026-12-14)
+
+- En «Mi contrato», al pulsar «Firmar» sale una confirmación: al firmar se aceptan los términos y condiciones del contrato y la persona se asegura de haberlos leído. Si cancela, no se firma. El mockup HU18 no la trae.
+- La Delegación no lleva confirmación al registrar la firma: valida muchos contratos y solo estorbaría.
+
+## Botón «Confirmar que recibí el pago» y acuse en PDF (pedido del equipo, HU-24, 2026-12-14)
+
+- En `/mis-pagos`, cada pago registrado y sin confirmar lleva el botón «Confirmar que recibí el pago» (antes solo existía en la API). Al confirmar aparece debajo el visor con el acuse en PDF (`GET /api/pagos/solicitudes/{id}/acuse-recepcion`), con la firma de muestra de la persona beneficiaria, y el acuse queda en el expediente (tipo `acuse_pago`, etapa «Pagos y verificación»).
+- **Diferencia por confirmar:** el mockup HU24 no trae esta acción de la persona beneficiaria; la ubicación en «Mis pagos» y el contenido del acuse son propuesta nuestra.
+- **Aviso en las notificaciones (pedido del equipo, 2026-12-14):** mientras la persona tenga un pago registrado sin confirmar, sus pendientes de «Mi inicio» y la campana muestran «Confirma que recibiste tu pago» y llevan a `/mis-pagos?solicitud={id}`. Desaparece solo al confirmar (`servicios/notificaciones/servicio.py`, `_mis_solicitudes`).
+
+## Visita del técnico de campo con actividades y fotos (HU-21, 2026-12-14)
+
+Pedido del equipo en la prueba de PS: la visita de verificación no debe ser solo un porcentaje y un texto; el técnico hace en campo lo que en CC hace el informe final.
+
+- En `/verificaciones/{id}` la tarjeta «Registrar visita» muestra las **actividades comprometidas en el contrato** (solo lectura) y pide **de 1 a 3 fotos** JPG o PNG con las ranuras de `compartido/RanurasFotos.tsx` (las del mockup HU20). La Delegación ve esas fotos en «Visita del técnico de campo».
+- Backend: `POST /api/cumplimiento/solicitudes/{id}/visita` ahora es multipart (`porcentaje_cumplimiento`, `observaciones`, `evidencias`); máximo 3 fotos, solo JPG o PNG. Las fotos van al expediente («Evidencia de la visita de verificación»). Nueva ruta `GET .../visita/archivos/{archivo_id}`.
+- **Diferencia por confirmar:** el mockup HU21 no trae la visita del técnico ni las fotos; esto se agregó por pedido del equipo, reutilizando componentes existentes. El backend no exige foto (la pantalla sí).
+
+## Estudio técnico RHF (borrador sin mockup) — 2026-12-14
+Por petición del equipo se agregó `/estudio-tecnico-rhf` (`frontend/src/app/estudio-tecnico-rhf/page.tsx`): solo front, datos ficticios, sin backend, para subir y ver el PDF del estudio técnico por tercero de RHF. **No hay mockup aprobado** (diferencia por confirmar): campos, rótulos y ubicación son provisionales y deben rehacerse contra el mockup cuando exista.
+
+## Aviso de reintegro en 10 días al dar de baja (pedido del equipo, HU-25/HU-34, 2026-12-14)
+- Cuando Jurídico registra una **baja** y la persona ya recibió pagos (p. ej. RHF con cumplimiento ~50 %, abajo del mínimo), se le avisa que debe **reintegrar lo recibido en 10 días naturales** desde la baja (`DIAS_REINTEGRO` en `servicios/incidencias/servicio.py`).
+- El aviso sale en el correo de la baja, en «Mis solicitudes» (aviso arriba de la tabla y «Devolución del apoyo pendiente» bajo el estado), «Mis pagos» y «Mi resultado» de la persona beneficiaria, y en el registro de incumplimiento de Jurídico (monto y fecha límite; marca «plazo vencido» si pasó).
+- Se calcula al vuelo (pagos hechos + fecha de la baja); no hay migración. La gestión del reintegro (registrar el pago recibido, mockup HU-34) sigue pendiente.
+- **Diferencia por confirmar:** el plazo de 10 días lo dio el equipo; el mockup HU-34 dice «plazos y forma de reintegro por confirmar con jurídico». El aviso es texto dentro de pantallas existentes, sin diseño nuevo.

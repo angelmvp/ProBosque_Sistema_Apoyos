@@ -9,7 +9,9 @@ import { ProtegidaPorSesion } from "@/compartido/ProtegidaPorSesion";
 import { VisorPdf } from "@/compartido/VisorPdf";
 import { useSesion } from "@/modulos/acceso/ContextoSesion";
 
-type Contrato = { id: number; folio: string; programa: string; nombre: string; estado: string; estado_solicitud: string;
+type Actividad = { clave: string; texto: string; obligatoria: boolean; marcada: boolean };
+type Grupo = { titulo: string; minimo: number; actividades: Actividad[] };
+type Contrato = { actividades_opciones: Grupo[]; actividades_otras: string; id: number; folio: string; programa: string; programa_clave: string; nombre: string; estado: string; estado_solicitud: string;
   superficie_ha: string; monto_total: string; actividades: string; observaciones_juridico: string; fecha_limite_firma: string | null;
   dias_habiles_restantes: number | null; fecha_fin: string | null; firmado_en: string | null; motivo_rechazo_firma: string;
   tiene_archivo: boolean; tiene_firmado: boolean; archivo_id: number | null; archivo_firmado_id: number | null };
@@ -23,19 +25,23 @@ function Contenido() {
   const { id } = useParams<{ id: string }>();
   const { tiene } = useSesion();
   const [c, setC] = useState<Contrato | null>(null);
-  const [actividades, setActividades] = useState("");
+  const [actividades, setActividades] = useState<string[]>([]);
+  const [otras, setOtras] = useState("");
   const [texto, setTexto] = useState("");
   const [mensaje, setMensaje] = useState("");
-  const aplicar = (x: Contrato) => { setC(x); setActividades(x.actividades); };
+  const aplicar = (x: Contrato) => { setC(x); setOtras(x.actividades_otras);
+    setActividades(x.actividades_opciones.flatMap((g) => g.actividades).filter((a) => a.marcada).map((a) => a.clave)); };
   useEffect(() => { api.obtener<Contrato>(`/api/contratos/${id}`).then(aplicar).catch((e) => setMensaje(e.message)); }, [id]);
   async function llamar(ruta: string, cuerpo: unknown, ok: string, metodo = "POST") {
     try { aplicar(await api.enviarJson<Contrato>(`/api/contratos/${id}${ruta}`, cuerpo, metodo)); setMensaje(ok); setTexto(""); }
     catch (e) { setMensaje((e as Error).message); }
   }
-  /** «Generar convenio» guarda primero lo escrito en las actividades y después lo envía a Jurídica. */
+  const marcar = (clave: string, si: boolean) =>
+    setActividades((antes) => si ? [...antes, clave] : antes.filter((x) => x !== clave));
+  /** «Generar convenio» guarda primero lo marcado en las actividades y después lo envía a Jurídica. */
   async function generar() {
     try {
-      await api.enviarJson<Contrato>(`/api/contratos/${id}`, { actividades }, "PUT");
+      await api.enviarJson<Contrato>(`/api/contratos/${id}`, { actividades, otras }, "PUT");
       aplicar(await api.enviarJson<Contrato>(`/api/contratos/${id}/enviar`, undefined));
       setMensaje("Convenio generado y enviado a revisión jurídica."); setTexto("");
     } catch (e) { setMensaje((e as Error).message); }
@@ -85,24 +91,45 @@ function Contenido() {
         </div></section>
     </div> : <div className="s2-rejilla dos">
       <section className="tarjeta"><h2>Vista previa del documento</h2>
-        {c.tiene_archivo ? <VisorPdf ruta={pdf} titulo="Contrato" nombreDescarga={`contrato-${c.folio}.pdf`} alto="45vh" />
+        {c.tiene_archivo ? <VisorPdf ruta={pdf} titulo="Contrato" nombreDescarga={`contrato-${c.folio}.pdf`} alto="45vh" recargar={!editable}
+          extra={editable && <button type="button" className="s2-boton secundario"
+            onClick={() => void llamar("", { actividades, otras }, "Borrador regenerado con las actividades y la fecha de hoy.", "PUT")}>Regenerar borrador</button>} />
           : <p className="s2-vacio">Se genera al elaborar el convenio.</p>}</section>
       <section className="tarjeta"><h2>Datos que se insertan</h2>
         <p>Beneficiario: {c.nombre}</p>
         <p>Monto autorizado: {dinero(c.monto_total)}</p>
         <p>Vigencia del convenio: {c.fecha_fin ? `hasta ${fechaCorta(c.fecha_fin)}` : "se fija al firmarse"}</p>
         <p>Plantilla: {c.programa}</p>
-        {editable ? <label className="s2-campo">Actividades del convenio<textarea rows={4} value={actividades} onChange={(e) => setActividades(e.target.value)} /></label>
-          : <p>Actividades: {c.actividades}</p>}
+        {editable ? <>
+          {c.actividades_opciones.map((g) => {
+            const [nombre, nota] = g.titulo.split(" · ");
+            return <fieldset key={g.titulo} className="s2-actividades">
+              <legend>{nombre}</legend>
+              {nota && <p className="s2-nota">{nota}</p>}
+              {g.minimo > 0 && <p className="s2-nota">Marca al menos {g.minimo} además de las obligatorias.</p>}
+              <div className="s2-actividades-rejilla">{g.actividades.map((a) =>
+                <label key={a.clave} className={a.obligatoria ? "obligatoria" : undefined}>
+                  <input type="checkbox" disabled={a.obligatoria} checked={actividades.includes(a.clave)}
+                    onChange={(e) => marcar(a.clave, e.target.checked)} />
+                  <span>{a.texto}{a.obligatoria && <em> (obligatoria)</em>}</span></label>)}</div>
+            </fieldset>;
+          })}
+          <label className="s2-campo">Otras actividades (opcional, una por renglón)
+            <textarea rows={3} maxLength={1000} value={otras} onChange={(e) => setOtras(e.target.value)} /></label>
+        </>
+          : <><p>Actividades:</p><ul>{c.actividades.split("\n").map((a) => <li key={a}>{a}</li>)}</ul></>}
         {editable && <div className="acciones">
-          {c.tiene_archivo && <a className="s2-boton secundario" href={`${pdf}&descargar=true`}>Descargar borrador</a>}
-          <button className="s2-boton secundario" onClick={() => void llamar("", { actividades }, "Actividades guardadas.", "PUT")}>Guardar</button>
           <button className="s2-boton primario" onClick={() => void generar()}>Generar convenio</button>
         </div>}
         {c.estado === "liberado" && <p className="nota">Pendiente de firma. Fecha límite: {fechaCorta(c.fecha_limite_firma)}
           {c.dias_habiles_restantes !== null && ` (${c.dias_habiles_restantes} días hábiles restantes)`}</p>}
       </section>
     </div>}
+    {c && c.programa_clave === "restauracion_hidrologico_forestal" && <section className="tarjeta">
+      <h2>Proyecto PTRFI de la persona beneficiaria</h2>
+      <p className="nota">Proyecto Técnico de Restauración Forestal Integral entregado con la solicitud. El contrato obliga a cumplir con su anexo.</p>
+      <VisorPdf ruta={`/api/contratos/${c.id}/ptrfi`} titulo="Proyecto PTRFI" nombreDescarga={`ptrfi-${c.folio}.pdf`} alto="60vh" />
+    </section>}
     <p className="nota">Verifica: {cas} · Servicios: SRV-06, SRV-07</p>
   </div>;
 }

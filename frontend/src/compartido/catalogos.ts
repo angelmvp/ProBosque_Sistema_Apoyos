@@ -10,7 +10,7 @@ export const GRADOS_ESTUDIO = [
 
 export const TIPOS_IDENTIFICACION: [string, string][] = [
   ["INE", "Credencial para votar (INE)"],
-  ["CURP", "CURP"],
+  ["Pasaporte", "Pasaporte mexicano"],
 ];
 
 export const ENTIDADES = [

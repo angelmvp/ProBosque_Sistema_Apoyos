@@ -139,7 +139,8 @@ def nombre_completo_en_pdf() -> bool:
     return obtener_configuracion().resultados_nombre_completo
 
 
-def _pdf(publicacion: Publicacion, listados: list[str], filas: list[dict]) -> bytes:
+def _pdf(publicacion: Publicacion, listados: list[str], filas: list[dict],
+         firmantes: list[tuple[str, str]]) -> bytes:
     """Listados con el formato oficial de PROBOSQUE («Solicitudes aprobadas Procarbono 2017»): solo las tablas de
     solicitudes, con No., Región, Folio, Régimen, Nombre del predio, Municipio, Nombre del propietario o
     representante y Superficie (ha). Sin votos, montos ni motivos."""
@@ -170,7 +171,17 @@ def _pdf(publicacion: Publicacion, listados: list[str], filas: list[dict]) -> by
                    Columna("Municipio", 1.4), Columna("Nombre del propietario o representante", 2.6),
                    Columna(superficie, 1, "centro")],
                   renglones, total=total, vacio="Sin solicitudes en este listado.")
+    doc.firmas(firmantes)
     return doc.construir()
+
+
+def _persona(usuario: Usuario) -> str:
+    return " ".join(filter(None, [usuario.nombre, usuario.apellido_paterno, usuario.apellido_materno]))
+
+
+def _firmantes(sesion: Session, acta) -> list[tuple[str, str]]:
+    emisor = sesion.get(Usuario, acta.emitida_por_id)
+    return [(_persona(emisor), "Secretaría Técnica del Comité")] if emisor else []
 
 
 def pdf_vista_previa(sesion: Session, publicacion_id: int, listados: list[str] | None = None) -> bytes:
@@ -180,7 +191,7 @@ def pdf_vista_previa(sesion: Session, publicacion_id: int, listados: list[str] |
     acta = _acta_emitida(sesion, publicacion_id)
     if acta is None:
         raise Conflicto("El comité todavía no emitió el acta: no hay listados autorizados para publicar.")
-    return _pdf(publicacion, elegidos, _filas(sesion, publicacion, acta, elegidos))
+    return _pdf(publicacion, elegidos, _filas(sesion, publicacion, acta, elegidos), _firmantes(sesion, acta))
 
 
 def publicar(sesion: Session, publicacion_id: int, usuario: Usuario, listados: list[str] | None) -> ResultadoPublicado:
@@ -193,7 +204,8 @@ def publicar(sesion: Session, publicacion_id: int, usuario: Usuario, listados: l
         raise Conflicto("Los resultados de esta convocatoria ya se publicaron y no se pueden modificar.")
     filas = _filas(sesion, publicacion, acta, elegidos)
     emision = fecha_hoy()
-    archivo = guardar_archivo(sesion, f"resultados-{publicacion.id}.pdf", _pdf(publicacion, elegidos, filas))
+    archivo = guardar_archivo(sesion, f"resultados-{publicacion.id}.pdf", _pdf(publicacion, elegidos, filas, [
+        *_firmantes(sesion, acta), (_persona(usuario), "Publica los resultados")]))
     resultado = ResultadoPublicado(publicacion_id=publicacion_id, acta_id=acta.id, listados=elegidos,
                                    fecha_emision=emision, publicado_por_id=usuario.id,
                                    publicado_en=datetime.now(ZONA), archivo_id=archivo.id)

@@ -8,12 +8,29 @@
 * { box-sizing: border-box; }
 body { margin: 0; font-family: system-ui, "Segoe UI", Roboto, sans-serif; color: var(--texto); background: var(--fondo); line-height: 1.5; }
 a { color: var(--verde); }
-.encabezado { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; padding: .75rem 1.5rem; background: var(--verde); color: #fff; }
+/* Encabezado: barra con marca y sesión; debajo, el menú del rol con los iconos de «Mi inicio». */
+.encabezado { background: var(--verde); color: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .18); }
 .encabezado a { color: #fff; text-decoration: none; }
-.encabezado nav { display: flex; gap: 1rem; flex: 1; flex-wrap: wrap; }
-.encabezado nav a:hover { text-decoration: underline; }
-.marca { font-weight: 700; font-size: 1.1rem; } .marca span { font-weight: 400; opacity: .85; font-size: .9rem; }
-.sesion { display: flex; gap: .75rem; align-items: center; font-size: .9rem; }
+.encabezado-barra { display: flex; flex-wrap: wrap; gap: .75rem 1rem; align-items: center; justify-content: space-between; padding: .65rem 1.5rem; }
+.marca { display: flex; align-items: center; gap: .65rem; font-size: 1.1rem; }
+.marca span { font-weight: 400; opacity: .85; font-size: .9rem; }
+.marca .marca-logo { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 10px; background: #fff; color: var(--verde); opacity: 1; }
+.marca-logo .icono { width: 1.5rem; height: 1.5rem; }
+.sesion { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; font-size: .9rem; }
+.sesion .boton { display: inline-flex; align-items: center; gap: .4rem; padding: .4rem .8rem; border-color: rgba(255, 255, 255, .55); }
+.sesion .boton:hover { background: rgba(255, 255, 255, .15); }
+.sesion-persona { display: flex; align-items: center; gap: .55rem; line-height: 1.25; }
+.sesion-persona strong, .sesion-persona em { display: block; }
+.sesion-persona em { font-size: .8rem; opacity: .8; }
+.sesion-avatar { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--verde-claro); color: var(--verde); }
+.sesion-avatar .icono { width: 1.3rem; height: 1.3rem; }
+.encabezado nav { display: flex; flex-wrap: wrap; gap: .35rem; padding: .45rem 1.25rem; background: rgba(0, 0, 0, .2); }
+.encabezado .nav-opcion { display: inline-flex; align-items: center; gap: .45rem; padding: .4rem .85rem; border-radius: 999px; font-size: .92rem; transition: background-color .15s; }
+.encabezado .nav-opcion:hover { background: rgba(255, 255, 255, .16); }
+.encabezado .nav-opcion[aria-current="page"] { background: #fff; color: var(--verde); font-weight: 600; }
+.nav-opcion .icono { width: 1.15rem; height: 1.15rem; flex: none; }
+.nav-opcion .contador { margin-left: 0; }
+.encabezado a:focus-visible, .encabezado button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .contenido { max-width: 1100px; margin: 0 auto; padding: 1.5rem; min-height: 70vh; }
 .pie { text-align: center; color: var(--gris); font-size: .85rem; padding: 1rem; }
 h1 { font-size: 1.6rem; margin: 0 0 .5rem; } h2 { font-size: 1.2rem; }
@@ -36,6 +53,7 @@ input, select { padding: .5rem; border: 1px solid var(--borde); border-radius: 6
 table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--borde); }
 th, td { padding: .6rem; border-bottom: 1px solid var(--borde); text-align: left; font-size: .92rem; }
 .acciones { display: flex; gap: .5rem; flex-wrap: wrap; }
+.acciones.en-fila { flex-wrap: nowrap; align-items: center; } .tabla-desplazable { overflow-x: auto; }
 .formulario { display: grid; gap: 1rem; max-width: 640px; }
 .tarjeta-acceso { max-width: 420px; margin: 2rem auto; }
 .dos-columnas { display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; } @media (max-width: 800px) { .dos-columnas { grid-template-columns: 1fr; } }
@@ -157,6 +175,11 @@ th, td { padding: .6rem; border-bottom: 1px solid var(--borde); text-align: left
 .sprint2-page .solicitud-detalle-formulario {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+/* Rótulo arriba de su campo: en línea, los rótulos se encimaban con las listas. */
+.sprint2-page .solicitud-nueva-formulario > label,
+.sprint2-page .solicitud-detalle-formulario > label { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.sprint2-page .solicitud-nueva-formulario > label > select,
+.sprint2-page .solicitud-detalle-formulario > label > select { width: 100%; }
 .sprint2-page .solicitud-nueva-formulario > button,
 .sprint2-page .solicitud-detalle-formulario > h2,
 .sprint2-page .solicitud-detalle-formulario > button {
@@ -323,6 +346,15 @@ th, td { padding: .6rem; border-bottom: 1px solid var(--borde); text-align: left
 .s2-documento-revision a { font-size: 12px; }
 .s2-incidencia { display: flex; flex: 0 0 200px; flex-direction: column; gap: 8px; }
 .sprint2-page textarea { width: 100%; min-height: 64px; padding: 8px; border: 1px solid var(--s2-input-borde); border-radius: 6px; font: 14px Arial, Helvetica, sans-serif; }
+/* HU-17: actividades del contrato, compactas y en columnas (pedido del equipo). */
+.s2-actividades { min-width: 0; margin: 0 0 10px; padding: 8px 12px 10px; border: 1px solid var(--s2-neutro); border-radius: 8px; }
+.s2-actividades legend { padding: 0 4px; font-size: 13px; font-weight: 700; }
+.s2-actividades .s2-nota { margin-bottom: 4px; }
+.s2-actividades-rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 14px; margin-top: 6px; }
+.s2-actividades label { display: flex; align-items: flex-start; gap: 6px; font-size: 13px; font-weight: 400; line-height: 1.35; }
+.s2-actividades label.obligatoria { grid-column: 1 / -1; }
+.s2-actividades em { color: var(--s2-secundario); }
+.sprint2-page .s2-actividades input { flex: none; width: 15px; height: 15px; min-height: 15px; margin: 1px 0 0; accent-color: var(--s2-verde); }
 .s2-checklist-recepcion { min-height: 42px; padding: 10px 0; border-bottom: 1px solid var(--s2-neutro); }
 .sprint2-page .s2-checklist-recepcion input { width: 20px; height: 20px; min-height: 20px; }
 .s2-lista-datos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; margin: 0; }
@@ -334,6 +366,11 @@ th, td { padding: .6rem; border-bottom: 1px solid var(--borde); text-align: left
 .s2-confirmacion { display: flex; flex-direction: column; align-items: center; gap: 1.25rem; }
 .s2-confirmacion > .eyebrow { align-self: flex-start; }
 .s2-tarjeta-acuse { display: flex; flex-direction: column; gap: 14px; width: min(100%, 680px); padding: 28px; border: 1px solid var(--s2-borde); border-radius: 8px; background: #fff; }
+.s2-acuse-columnas { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 1.25rem; align-items: start; width: 100%; }
+.s2-acuse-columnas > .s2-tarjeta-acuse { width: 100%; }
+.s2-acuse-documentos h2 { margin: 0; }
+.s2-formato { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+@media (max-width: 900px) { .s2-acuse-columnas { grid-template-columns: minmax(0, 1fr); } }
 .s2-tarjeta-acuse h1 { margin: 0; font-size: 24px; }
 .s2-folio { color: var(--s2-verde); font-size: clamp(1.5rem, 4vw, 2rem); overflow-wrap: anywhere; }
 .s2-datos-acuse { margin: 0; }
@@ -527,13 +564,12 @@ th, td { padding: .6rem; border-bottom: 1px solid var(--borde); text-align: left
 .sprint2-page .s2-tabla .s2-fila-total td { border-bottom: 0; font-size: 18px; }
 .sprint2-page .s2-tabla .s2-fila-total td:first-child { font-size: 14px; }
 .sprint2-page .s2-nota-verde { background: #EAF1EC; border-radius: 6px; padding: 12px 14px; font-size: 13px; }
-/* HU-20 en «Mi resultado» (corrección del equipo): resultado a la izquierda e informe de actividades con su visor a la derecha.
+/* HU-20 «Informe final»: formulario a la izquierda y visor a la derecha.
    Las ranuras de foto siguen el mockup HU20 (.ph: 90 px, borde punteado). */
-.contenido:has(.s2-mi-resultado-dos) { max-width: 1400px; }
-.s2-mi-resultado-columnas { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 20px; align-items: start; margin-top: 20px; }
-.s2-mi-resultado-columnas .s2-consulta-centrada { width: 100%; margin: 0; }
-.s2-informe-columna { display: flex; flex-direction: column; gap: 20px; }
-@media (max-width: 1000px) { .s2-mi-resultado-columnas { grid-template-columns: 1fr; } }
+.contenido:has(.s2-informe-pagina) { max-width: 1400px; }
+.s2-informe-columnas { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 20px; align-items: start; margin-top: 20px; }
+@media (max-width: 1000px) { .s2-informe-columnas { grid-template-columns: 1fr; } }
+.s2-elegir-solicitud { max-width: 420px; margin-top: 1rem; }
 .s2-fotos-informe { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .s2-foto-ranura { position: relative; height: 90px; border: 2px dashed #8A9A91; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #4A5A52; background: #fff; overflow: hidden; }
 .s2-foto-ranura img { width: 100%; height: 100%; object-fit: cover; }
@@ -543,3 +579,71 @@ th, td { padding: .6rem; border-bottom: 1px solid var(--borde); text-align: left
 /* Ranuras de fotos compartidas (compartido/RanurasFotos.tsx): HU-20 y visita técnica HU-09. */
 .s2-foto-ranura > a { display: block; width: 100%; height: 100%; }
 .s2-foto-nombre { padding: 6px; font-size: 12px; text-align: center; word-break: break-word; }
+
+/* HU-03: formulario a la izquierda y visor del PDF a la derecha (pedido del equipo, 2026-12-13) */
+.contenido:has(.publicacion-ancha) { max-width: 1600px; }
+.publicacion-columnas { display: grid; grid-template-columns: minmax(0, 640px) minmax(0, 1fr); gap: 24px; align-items: start; }
+.publicacion-visor { position: sticky; top: 1rem; min-width: 0; } .publicacion-visor h2 { margin-top: 0; }
+.fila-archivo { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: .5rem 0; border-bottom: 1px solid var(--borde); }
+.fila-archivo > span:first-child { flex-basis: 100%; overflow-wrap: anywhere; } .fila-archivo input { flex: 1 1 160px; min-width: 0; }
+@media (max-width: 1000px) { .publicacion-columnas { grid-template-columns: 1fr; } .publicacion-visor { position: static; } }
+
+/* «Mi inicio»: secciones con botones desplegables e iconos (corrección del profesor, 2026-12-13) */
+.icono { width: 1.25rem; height: 1.25rem; flex: none; }
+.inicio-seccion h2 { margin: 1.5rem 0 .75rem; padding-bottom: .25rem; border-bottom: 2px solid var(--borde); color: var(--verde); }
+.inicio-botones { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: .75rem; align-items: start; }
+.inicio-boton { background: #fff; border: 1px solid var(--borde); border-radius: 10px; }
+.inicio-boton[open] { border-color: var(--verde); }
+.inicio-boton summary { display: flex; align-items: center; gap: .75rem; padding: .85rem 1rem; cursor: pointer; list-style: none; border-radius: 10px; }
+.inicio-boton summary::-webkit-details-marker { display: none; }
+.inicio-boton summary::after { content: ""; flex: none; width: .5rem; height: .5rem; border-right: 2px solid var(--verde); border-bottom: 2px solid var(--verde); transform: rotate(45deg); }
+.inicio-boton[open] summary::after { transform: rotate(225deg); }
+.inicio-boton summary:hover { background: var(--verde-claro); }
+.inicio-figura { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: var(--verde-claro); color: var(--verde); }
+.inicio-figura .icono { width: 1.5rem; height: 1.5rem; }
+.inicio-rotulo { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.inicio-rotulo span { color: var(--gris); font-size: .85rem; }
+.inicio-boton ul { list-style: none; margin: 0; padding: .35rem .5rem .5rem; border-top: 1px solid var(--borde); }
+.inicio-boton li a { display: flex; align-items: center; gap: .6rem; padding: .5rem; border-radius: 6px; text-decoration: none; }
+.inicio-boton li a:hover { background: var(--verde-claro); }
+
+/* Notificaciones (compartido/Pendientes.tsx): contadores y panel «Te toca» */
+.contador { display: inline-block; min-width: 1.25rem; margin-left: .35rem; padding: 0 .35rem; border-radius: 999px; background: var(--rojo); color: #fff; font-size: .75rem; font-weight: 700; line-height: 1.25rem; text-align: center; vertical-align: middle; }
+.inicio-pendientes { margin-top: 1rem; padding: .75rem 1rem; background: #fff; border: 1px solid var(--borde); border-left: 5px solid var(--ambar); border-radius: 10px; }
+.inicio-pendientes h2 { display: flex; align-items: center; gap: .4rem; margin: 0 0 .5rem; }
+.inicio-pendientes p { margin: 0; }
+.inicio-pendientes ol { list-style: none; margin: 0; padding: 0; max-height: 22rem; overflow-y: auto; }
+.inicio-pendientes summary { margin-top: .5rem; padding: .4rem .6rem; cursor: pointer; color: var(--verde); font-weight: 700; }
+.inicio-tarea { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding: .5rem .6rem; border: 1px solid var(--borde); border-radius: 8px; }
+.inicio-tarea.actual { border-color: var(--verde); background: var(--verde-claro); }
+.inicio-pendientes li + li { margin-top: .35rem; }
+.inicio-texto { flex: 1; min-width: 12rem; }
+.inicio-orden { display: grid; place-items: center; flex: none; width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 1px solid var(--verde); color: var(--verde); font-size: .8rem; font-weight: 700; }
+.inicio-nuevo { flex: none; padding: 0 .5rem; border-radius: 999px; background: var(--verde); color: #fff; font-style: normal; font-size: .75rem; }
+
+/* Acciones de «Mis solicitudes»: botones con icono y descargas desplegables, como en «Mi inicio». */
+.acciones-solicitud { display: flex; flex-direction: column; gap: 6px; min-width: 14rem; font-size: 12px; }
+.acciones-solicitud > a, .acciones-solicitud > button, .acciones-solicitud summary { display: flex; align-items: center; gap: .5rem; width: 100%; min-height: 0; padding: .4rem .6rem; border: 1px solid var(--borde); border-radius: 8px; background: #fff; color: var(--verde); font: inherit; text-decoration: none; text-align: left; cursor: pointer; }
+.acciones-solicitud > a:hover, .acciones-solicitud > button:hover, .acciones-solicitud summary:hover { background: var(--verde-claro); }
+.acciones-solicitud details[open] { border: 1px solid var(--verde); border-radius: 8px; }
+.acciones-solicitud details[open] summary { border: 0; }
+.acciones-solicitud summary { list-style: none; }
+.acciones-solicitud summary::-webkit-details-marker { display: none; }
+.acciones-solicitud summary::after { content: ""; margin-left: auto; width: .4rem; height: .4rem; border-right: 2px solid var(--verde); border-bottom: 2px solid var(--verde); transform: rotate(45deg); }
+.acciones-solicitud details[open] summary::after { transform: rotate(225deg); }
+.acciones-solicitud details > div { display: flex; flex-direction: column; padding: .25rem; border-top: 1px solid var(--borde); }
+.acciones-solicitud details a { display: flex; align-items: center; gap: .5rem; padding: .4rem; border-radius: 6px; text-decoration: none; }
+.acciones-solicitud details a:hover { background: var(--verde-claro); }
+/* Expediente por pasos: una fila por etapa del trámite, unidas por una línea. */
+.s2-linea-vida { list-style: none; margin: 0; padding: 0; }
+.s2-linea-vida li { position: relative; display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 12px; padding-bottom: 16px; }
+.s2-linea-vida li:not(:last-child)::before { content: ""; position: absolute; left: 12px; top: 26px; bottom: 0; width: 2px; background: var(--s2-neutro); }
+.s2-linea-vida li > div { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.s2-linea-vida p { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; min-height: 26px; }
+.s2-linea-vida li.completada .s2-numero, .s2-linea-vida li.actual .s2-numero { background: var(--s2-verde); color: #fff; }
+.s2-linea-vida li.completada::before { background: var(--s2-verde); }
+.s2-linea-vida li.pendiente { color: var(--s2-secundario); }
+.s2-plegados { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 4px 0 0 12px; }
+.s2-boton.compacto { min-height: 30px; padding: 0 10px; font-size: 12px; }
+.s2-plegable summary { color: var(--s2-secundario); cursor: pointer; font-size: 12px; }
+.s2-plegable .s2-enlace { font-size: 12px; }

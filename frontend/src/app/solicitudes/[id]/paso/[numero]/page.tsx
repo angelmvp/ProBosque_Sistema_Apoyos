@@ -23,7 +23,7 @@ type Datos501 = {
   superficie_total: string; superficies: Record<string, string>;
   otro_programa_beneficiado: string; otro_programa_detalle: string;
   mantenimiento_navidena_anio: string; declaratoria_no_litigio: boolean;
-  representante_legal: string;
+  representante_legal: string; mfs_modalidad: string;
 };
 type Datos502 = Record<string, string>;
 type CampoError = { campo: string; mensaje: string };
@@ -61,6 +61,19 @@ const PASOS = [
   "Documentos: identidad y representación",
   "Documentos: propiedad, posesión y requisitos",
   "Revisar y enviar",
+];
+// Reglas de Operación MFS 2026, numeral 7.2 (el monto y el rango de superficie los revisa el servidor).
+const MODALIDADES_MFS: [string, string][] = [
+  ["1", "1. PMF maderable, más de 250 ha · $165,000"],
+  ["2", "2. PMF maderable y no maderable, más de 250 ha · $175,000"],
+  ["3", "3. PMF maderable, más de 95 y hasta 250 ha · $65,000"],
+  ["4", "4. PMF maderable y no maderable, más de 95 y hasta 250 ha · $75,000"],
+  ["5", "5. PMF maderable, más de 7 y hasta 95 ha · $30,000"],
+  ["6", "6. PMF maderable y no maderable, más de 7 y hasta 95 ha · $30,000"],
+  ["7", "7. Estudio técnico no maderable · $25,000"],
+  ["8", "8. Documento Técnico Unificado · $175,000"],
+  ["9", "9. Unidad de Manejo de Vida Silvestre · $30,000"],
+  ["10", "10. Informe preventivo · $30,000"],
 ];
 const DECLARATORIA = "Bajo protesta de decir verdad, manifiesto que el predio descrito en esta solicitud, no presenta problemas de litigio de cualquier índole, ni gravamen, así mismo manifiesto que la documentación que se presenta no es apócrifa o falsa, ni se cuenta con problemas de representación, ni conflictos sociales, además de no tener como condicionante por parte de las autoridades en materia forestal, la restauración de la superficie que se propone, derivado de autorizaciones de aprovechamiento forestal, de cambio de uso del suelo o de cualquier otro tipo, así como pago por servicios ambientales por concepto de captura de carbono de otras dependencias gubernamentales o no gubernamentales.";
 const AVISO_PRIVACIDAD = "Los datos personales recabados se incorporan a las bases de datos personales de los programas de PROBOSQUE 2026 para cumplir los requisitos de participación y dar seguimiento. La entrega de los datos es obligatoria; sin ellos no se puede atender el trámite. Se entiende consentimiento si no manifiesta disconformidad. Derechos ARCO: Unidad de Transparencia y UIPPE de PROBOSQUE, Metepec, Estado de México; texto completo en el formato FO-PB-502.";
@@ -118,6 +131,7 @@ function crearDatos501(valor: unknown): Datos501 {
     mantenimiento_navidena_anio: texto(datos.mantenimiento_navidena_anio),
     declaratoria_no_litigio: datos.declaratoria_no_litigio === true,
     representante_legal: texto(datos.representante_legal),
+    mfs_modalidad: texto(datos.mfs_modalidad),
   };
 }
 
@@ -146,7 +160,9 @@ function crearDatos502(valor: unknown): Datos502 {
     "y_calle", "otra_referencia", "localidad", "municipio", "entidad", "codigo_postal",
     "lugar_fecha", "nombre_beneficiario", "fecha_elaboracion", "lugar_elaboracion",
   ];
-  return Object.fromEntries(campos.map((campo) => [campo, texto(datos[campo])]));
+  const formulario: Datos502 = Object.fromEntries(campos.map((campo) => [campo, texto(datos[campo])]));
+  formulario.tipo_identificacion ||= "INE";  // pedido del equipo: INE por defecto
+  return formulario;
 }
 
 function Contenido() {
@@ -274,6 +290,18 @@ function Contenido() {
         await cargar();
       }
       setMensaje("Datos de prueba cargados. Revisa y continúa: se aplican las mismas validaciones.");
+    } catch (error) {
+      setMensaje((error as Error).message);
+    }
+  }
+
+  /** Solo desarrollo: al elegir INE se llena la clave de elector de prueba. */
+  async function autollenarClaveElector() {
+    try {
+      const respuesta = await api.accion<{ datos_502: unknown }>(`/api/solicitudes/${id}/autollenar/2`);
+      const prueba = crearDatos502(respuesta.datos_502);
+      setDatos502((actual) => actual.tipo_identificacion !== "INE" ? actual
+        : conDeducidos({ ...actual, folio_identificacion: prueba.folio_identificacion }));
     } catch (error) {
       setMensaje((error as Error).message);
     }
@@ -436,7 +464,7 @@ function Contenido() {
               <Campo etiqueta="Convocatoria" valor={solicitud.convocatoria?.titulo ?? ""} soloLectura />
             </div>
             <p className="s2-nota">El folio y la fecha de recepción los asigna el sistema cuando la Delegación recibe la solicitud.</p>
-            <Refrendos refrendo={datos501.refrendo} anios={solicitud.anios_refrendo} editable={!!editable}
+            <Refrendos solicitudId={id} refrendo={datos501.refrendo} anios={solicitud.anios_refrendo} editable={!!editable}
               errores={erroresPorCampo}
               onChange={(refrendo) => setDatos501((actual) => ({ ...actual, refrendo }))} />
           </Seccion>
@@ -565,6 +593,14 @@ function Contenido() {
                 valor={datos501.superficie_total} deshabilitado={!editable}
                 onChange={(valor) => setDatos501((actual) => ({ ...actual, superficie_total: valor }))} />
             </div>
+            {solicitud.programa_clave === "manejo_forestal_sustentable" && (
+              <Selector etiqueta="Modalidad de apoyo (Estudios Técnicos Forestales)" valor={datos501.mfs_modalidad}
+                opciones={MODALIDADES_MFS} deshabilitado={!editable} campo="datos_501.mfs_modalidad"
+                error={erroresPorCampo.get("datos_501.mfs_modalidad")}
+                onChange={(valor) => setDatos501((actual) => ({ ...actual, mfs_modalidad: valor }))} />
+            )}
+            {solicitud.programa_clave === "servicios_ambientales_hidrologicos" &&
+              <p className="s2-nota">Se necesitan al menos 20 ha. El monto se conoce con el dictamen técnico, según la cuenca del predio.</p>}
             <div className="s2-rejilla tres">
               {conceptos.map((concepto) => (
                 <Campo key={concepto.clave} etiqueta={`${concepto.nombre} (ha)`} tipo="number" minimo="0"
@@ -651,16 +687,15 @@ function Contenido() {
                 opciones={TIPOS_IDENTIFICACION}
                 campo={`${prefijo}tipo_identificacion`} error={erroresPorCampo.get(`${prefijo}tipo_identificacion`)}
                 deshabilitado={!editable}
-                onChange={(valor) => setDatos502((actual) => conDeducidos({
-                  ...actual, tipo_identificacion: valor,
-                  folio_identificacion: valor === "CURP" ? actual.curp : "",
-                }))} />
+                onChange={(valor) => {
+                  setDatos502((actual) => conDeducidos({ ...actual, tipo_identificacion: valor, folio_identificacion: "" }));
+                  if (autollenado && valor === "INE") void autollenarClaveElector();
+                }} />
               <Campo etiqueta={datos502.tipo_identificacion === "INE"
                   ? "Clave de elector (18 caracteres)" : "Clave o folio del documento oficial"}
-                valor={datos502.tipo_identificacion === "CURP" ? datos502.curp : datos502.folio_identificacion}
+                valor={datos502.folio_identificacion}
                 ejemplo={datos502.tipo_identificacion === "INE" ? "Ej. PRGRJN84031515H400"
-                  : datos502.tipo_identificacion === "CURP" ? "Se toma de la CURP" : "Elige primero el tipo"}
-                soloLectura={datos502.tipo_identificacion === "CURP"}
+                  : datos502.tipo_identificacion === "Pasaporte" ? "Ej. G12345678" : "Elige primero el tipo"}
                 campo={`${prefijo}folio_identificacion`} error={erroresPorCampo.get(`${prefijo}folio_identificacion`)}
                 deshabilitado={!editable || !datos502.tipo_identificacion}
                 onChange={(valor) => setDatos502((actual) => conDeducidos({
@@ -683,7 +718,7 @@ function Contenido() {
                   const curp = valor.toUpperCase().replace(/\s/g, "").slice(0, 18);
                   return conDeducidos({
                     ...actual, curp,
-                    folio_identificacion: actual.tipo_identificacion === "CURP" ? curp : actual.folio_identificacion,
+                    folio_identificacion: actual.folio_identificacion,
                   });
                 })} />
               {([
@@ -920,9 +955,18 @@ function SelectorAsentamiento({ etiqueta, valor, opciones, onChange, deshabilita
 }
 
 /** Folios de refrendo/mantenimiento: lista dinámica sobre los tres años previos a la convocatoria. */
-function Refrendos({ refrendo, anios, editable, errores, onChange }:
-  { refrendo: Refrendo; anios: number[]; editable: boolean; errores: Map<string, string>;
+function Refrendos({ solicitudId, refrendo, anios, editable, errores, onChange }:
+  { solicitudId: string; refrendo: Refrendo; anios: number[]; editable: boolean; errores: Map<string, string>;
     onChange: (refrendo: Refrendo) => void }) {
+  const [hallazgos, setHallazgos] = useState<Record<number, string>>({});
+  async function buscar(indice: number) {
+    const fila = refrendo.folios[indice];
+    try {
+      const r = await api.enviarJson<{ nombre: string; predio: string; municipio: string; superficie_ha: string | null }>(
+        `/api/solicitudes/${solicitudId}/refrendo/buscar`, { anio: fila.anio, folio: fila.folio });
+      setHallazgos((h) => ({ ...h, [indice]: `Encontrado: ${r.nombre} · ${r.predio} · ${r.municipio}${r.superficie_ha ? ` · ${r.superficie_ha} ha` : ""}. Revisa que los datos coincidan.` }));
+    } catch (e) { setHallazgos((h) => ({ ...h, [indice]: (e as Error).message })); }
+  }
   const usados = refrendo.folios.map((fila) => fila.anio);
   const libres = anios.filter((anio) => !usados.includes(String(anio)));
   return (
@@ -943,8 +987,11 @@ function Refrendos({ refrendo, anios, editable, errores, onChange }:
               campo={`datos_501.refrendo.folios.${indice}.folio`}
               error={errores.get(`datos_501.refrendo.folios.${indice}.folio`)}
               onChange={(folio) => onChange({ ...refrendo, folios: refrendo.folios.map((f, i) => i === indice ? { ...f, folio } : f) })} />
+            {editable && <button type="button" className="s2-boton secundario" disabled={!fila.folio.trim()}
+              onClick={() => void buscar(indice)}>Buscar</button>}
             {editable && <button type="button" className="s2-boton secundario"
               onClick={() => onChange({ ...refrendo, folios: refrendo.folios.filter((_, i) => i !== indice) })}>Quitar</button>}
+            {hallazgos[indice] && <p className="s2-nota" role="status">{hallazgos[indice]}</p>}
           </div>
         ))}
         {editable && !!libres.length && <button type="button" className="s2-boton secundario"

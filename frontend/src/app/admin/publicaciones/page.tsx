@@ -26,7 +26,7 @@ function Contenido() {
       {error && <div className="error">{error}</div>}
       {filas?.length === 0 && <div className="aviso">Todavía no hay publicaciones.</div>}
       {!!filas?.length && (
-        <table>
+        <div className="tabla-desplazable"><table>
           <thead><tr><th>Programa</th><th>Título</th><th>Archivos</th><th>Vigencia</th><th>Estado</th><th>Acciones</th></tr></thead>
           <tbody>{filas.map((p) => (
             <tr key={p.id}>
@@ -34,17 +34,17 @@ function Contenido() {
               <td>{p.archivos.length}</td>
               <td>{fechaCorta(p.vigencia_inicio)} – {fechaCorta(p.vigencia_fin)}</td>
               <td><span className={`etiqueta ${p.estado}`}>{ETIQUETA_ESTADO[p.estado] ?? p.estado}</span></td>
-              <td className="acciones">
+              <td><div className="acciones en-fila">
                 {p.url_pdf && <a href={p.url_pdf} target="_blank" rel="noreferrer">PDF</a>}
                 {p.estado === "borrador" && (<>
                   <Link href={`/admin/publicaciones/${p.id}`}>Editar</Link>
                   <button className="boton" onClick={() => accion(`/api/publicaciones/${p.id}/publicar`, "POST", "Una vez publicada ya no se puede modificar ni despublicar. ¿Publicar?")}>Publicar</button>
                   <button className="boton peligro" onClick={() => accion(`/api/publicaciones/${p.id}`, "DELETE", "¿Eliminar este borrador?")}>Eliminar</button>
                 </>)}
-              </td>
+              </div></td>
             </tr>))}
           </tbody>
-        </table>
+        </table></div>
       )}
     </>
   );

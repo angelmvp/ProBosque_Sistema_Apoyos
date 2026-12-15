@@ -6,7 +6,7 @@ from datetime import date, timedelta
 def publicar_si_falta(como, programa="capturando_carbono", pdf: bytes | None = None,
                       priorizacion: dict | None = None):
     """Garantiza una convocatoria vigente del programa (solo se puede solicitar con una vigente).
-    `priorizacion` agrega `presupuesto_total`, `cupos_maximos` y `tarifa_por_ha` al crearla."""
+    `priorizacion` agrega `presupuesto_total` y `tarifa_por_ha` al crearla."""
     from app.semillas.pdf_demo import generar_pdf
     director = como("direccion.general")
     for pub in director.get("/api/publicaciones").json():
@@ -197,7 +197,7 @@ ESPECIFICACIONES = (("solicitante", 5, {"zona_prioritaria": True, "sin_sobreposi
                     ("solicitante2", 2, {"zona_prioritaria": True, "sin_sobreposicion": True, "primera_vez": True}),
                     ("solicitante3", 10, {"zona_prioritaria": True}),
                     ("solicitante4", 5, {}))
-PRIORIZACION_DEMO = {"presupuesto_total": "100000", "cupos_maximos": 3, "tarifa_por_ha": "8000"}
+PRIORIZACION_DEMO = {"presupuesto_total": "100000", "tarifa_por_ha": "8000"}
 
 
 def hasta_propuesta_enviada(como, pdf, programa="capturando_carbono", especificaciones=ESPECIFICACIONES,
@@ -220,8 +220,8 @@ def hasta_propuesta_enviada(como, pdf, programa="capturando_carbono", especifica
     return publicacion_id, ids
 
 
-def registrar_votos(como, publicacion_id, a_favor=5, en_contra=0, abstenciones=0, ausentes=0):
-    """La Secretaría Técnica captura asistencia y votos de los integrantes ficticios."""
+def registrar_votos(como, publicacion_id, a_favor=6, en_contra=0, abstenciones=0, ausentes=0):
+    """La Secretaría Técnica captura asistencia y votos de los integrantes."""
     secretaria = como("direccion.general")
     integrantes = secretaria.get(f"/api/comite/convocatorias/{publicacion_id}").json()["integrantes"]
     votos = (["a_favor"] * a_favor + ["en_contra"] * en_contra + ["abstencion"] * abstenciones)
@@ -249,9 +249,15 @@ def hasta_acta(como, pdf, acuerdos=None, **kwargs):
 
 
 # ---------- ciclo de vida completo (3 programas completos) ----------
-PRIORIZACION_CICLO = {"presupuesto_total": "1000000", "cupos_maximos": 3, "tarifa_por_ha": "8000"}
+PRIORIZACION_CICLO = {"presupuesto_total": "1000000", "tarifa_por_ha": "8000"}
 VIABILIDAD_CICLO = {"zona_prioritaria": True, "sin_sobreposicion": True, "primera_vez": True}
-ACTIVIDADES = "Establecimiento y mantenimiento de la superficie apoyada."
+
+
+def marcar_actividades(direccion, contrato):
+    """Marca toda la lista de actividades del contrato."""
+    claves = [a["clave"] for g in contrato["actividades_opciones"] for a in g["actividades"]]
+    r = direccion.put(f"/api/contratos/{contrato['id']}", json={"actividades": claves})
+    assert r.status_code == 200, r.text
 
 
 def _pdf(contenido: bytes):
@@ -269,9 +275,10 @@ def hasta_aprobada(como, pdf, programa="capturando_carbono", hectareas=5, usuari
 def contrato_hasta_liberado(como, solicitud_id, observar_primero=False):
     """Dirección elabora y envía; Jurídica (observa y luego) libera. Devuelve el id del contrato."""
     direccion = como("direccion.restauracion")
-    r = direccion.post(f"/api/contratos/solicitudes/{solicitud_id}", json={"actividades": ACTIVIDADES})
+    r = direccion.post(f"/api/contratos/solicitudes/{solicitud_id}", json={})
     assert r.status_code == 201, r.text
     contrato_id = r.json()["id"]
+    marcar_actividades(direccion, r.json())
     juridica = como("unidad.juridica")
     if observar_primero:
         assert direccion.post(f"/api/contratos/{contrato_id}/enviar").status_code == 200
@@ -324,7 +331,18 @@ def entregar_informe(como, pdf, solicitud_id, usuario="solicitante"):
     return r.json()
 
 
+def visitar_en_campo(como, solicitud_id, porcentaje="100", observaciones="Cumple lo pactado."):
+    """Etapa 1 de HU-21: el técnico de campo registra su visita."""
+    return como("tecnico.campo").post(f"/api/cumplimiento/solicitudes/{solicitud_id}/visita", data={
+        "porcentaje_cumplimiento": str(porcentaje), "observaciones": observaciones})
+
+
 def verificar_en_campo(como, solicitud_id, porcentaje="100", observaciones="Cumple lo pactado."):
+    """Etapa 2: la Delegación resuelve con la visita del técnico (la registra antes si todavía no existe)."""
+    if como("delegacion.toluca").get(f"/api/cumplimiento/solicitudes/{solicitud_id}").json().get("visita") is None:
+        r = visitar_en_campo(como, solicitud_id, porcentaje, observaciones)
+        if r.status_code != 201:
+            return r
     return como("delegacion.toluca").post(f"/api/cumplimiento/solicitudes/{solicitud_id}/verificacion", json={
         "porcentaje_cumplimiento": str(porcentaje), "observaciones": observaciones})
 
